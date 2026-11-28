@@ -3,6 +3,7 @@
 import { FileSpreadsheetIcon, Loader2Icon, PlusIcon, SearchIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 
+import { EditModeToggle } from '@/components/edit-mode-toggle'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
@@ -25,8 +26,10 @@ const itemVariants = {
 
 type QuoteToolAreaProps = {
   keywordInput: string
+  isEditMode: boolean
   isExporting: boolean
   onKeywordInputChange: (value: string) => void
+  onEditModeChange: (isEditMode: boolean) => void
   onSearch: () => void
   onCreate: () => void
   onExport: () => void
@@ -34,8 +37,10 @@ type QuoteToolAreaProps = {
 
 export function QuoteToolArea({
   keywordInput,
+  isEditMode,
   isExporting,
   onKeywordInputChange,
+  onEditModeChange,
   onSearch,
   onCreate,
   onExport,
@@ -63,6 +68,8 @@ export function QuoteToolArea({
       </motion.div>
 
       <motion.div className="flex flex-wrap items-center gap-2" variants={itemVariants}>
+        <EditModeToggle isEditMode={isEditMode} onChange={onEditModeChange} />
+
         <Button type="button" onClick={onCreate} variant="outline">
           <PlusIcon />
           新增摘录

@@ -12,6 +12,7 @@ import type { QuoteManageItem } from '@/types'
 
 type QuoteManageContentProps = {
   items: QuoteManageItem[]
+  isEditMode: boolean
   isLoading: boolean
   isRefetching: boolean
   isError: boolean
@@ -26,6 +27,7 @@ type QuoteManageContentProps = {
 
 export function QuoteManageContent({
   items,
+  isEditMode,
   isLoading,
   isRefetching,
   isError,
@@ -91,7 +93,13 @@ export function QuoteManageContent({
         {columns.map((columnItems, columnIndex) => (
           <div key={columnIndex} className="flex min-w-0 flex-1 flex-col gap-5">
             {columnItems.map((item) => (
-              <QuoteNoteCard key={item.id} item={item} onEdit={onEdit} onDelete={onDelete} />
+              <QuoteNoteCard
+                key={item.id}
+                item={item}
+                isEditMode={isEditMode}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
             ))}
           </div>
         ))}

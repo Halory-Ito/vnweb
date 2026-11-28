@@ -39,8 +39,10 @@ export default function QuotePage() {
       <motion.div variants={itemVariants}>
         <QuoteToolArea
           keywordInput={manage.keywordInput}
+          isEditMode={manage.isEditMode}
           isExporting={manage.exportDialog.isExporting}
           onKeywordInputChange={manage.setKeywordInput}
+          onEditModeChange={manage.setIsEditMode}
           onSearch={() => {}}
           onCreate={manage.openCreateDialog}
           onExport={manage.exportDialog.openDialog}
@@ -51,6 +53,7 @@ export default function QuotePage() {
         <QuoteManageContent
           key={manage.searchKeyword}
           items={manage.items}
+          isEditMode={manage.isEditMode}
           isLoading={manage.isLoading}
           isRefetching={manage.isRefetching}
           isError={manage.isError}
