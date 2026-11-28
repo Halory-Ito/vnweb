@@ -9,13 +9,13 @@ import {
   getAvailableOptionalColumns,
   getPlatformImportSource,
 } from '../data/platform-import-sources'
-import { selectDirectory } from '../lib/scan-utils'
 import {
   detectPlatformImportPathsApi,
   discardPlatformImportSessionApi,
   executePlatformImportApi,
   previewPlatformImportFileApi,
   previewPlatformImportPathApi,
+  selectDirectory,
 } from '@/api'
 
 import type {

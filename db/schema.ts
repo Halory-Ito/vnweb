@@ -261,6 +261,7 @@ export const ScannerTable = sqliteTable('scanner', {
   scanMode: int().default(0), // 分为按照层级和按照可执行文件两种扫描方式，0层级扫描、1可执行文件扫描
   scanLevel: int().default(0), // 层级扫描深度，0 表示第一层子目录
   excludeDirs: text().default(''), // 扫描时排除的目录，逗号分隔
+  downloadCharacters: int().default(0), // 扫描时是否自动下载角色信息，0否1是
   createdAt: text()
     .default('')
     .$defaultFn(() => dayjs().toString()), // 创建时间

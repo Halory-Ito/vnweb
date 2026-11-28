@@ -1,247 +1,133 @@
 import dayjs from 'dayjs'
-import { eq } from 'drizzle-orm'
+import { and, count, eq, inArray, or } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import {
+  CharacterTable,
   GameIdMapTable,
   GameInfoTable,
+  GamePlayTable,
   ScanErrorTable,
   ScannerTable,
   relateWebsiteTable,
 } from '@/db/schema'
-import { mapBGMSubjectToGameInfo } from '@/features/game/import-api'
 import { db } from '@/lib/drizzle'
+import { getCharacterProvider } from '@/lib/providers/characters'
 import { localizeGameImageFields } from '@/lib/server/game-image-storage'
-import { BGMClient, SGDBClient } from '@/lib/vndb-client'
+import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
+import {
+  collectScanCandidates,
+  findFirstExeInDir,
+  isAccessibleDirectory,
+  isSubPathInsideRoot,
+  mergeExcludePatterns,
+  normalizePathForCompare,
+  type ScanCandidate,
+} from '@/lib/server/scan-fs'
+import {
+  fetchGameInfoByProvider,
+  isAbortError,
+  isValidScanProvider,
+  SCAN_PROVIDER_LABELS,
+  searchGameIdByProvider,
+} from '@/lib/server/scan-providers'
+import { finishRunningScan, registerRunningScan } from '@/lib/server/scan-runtime'
+import { readScanSettings } from '@/lib/server/scan-settings'
+import { ensureScannerSchema } from '@/lib/server/scanner-schema'
+import { syncVndbCharactersByGameId } from '@/lib/server/vndb-character-sync'
 
 import type { GameInfo } from '@/types/game'
 
-type BGMSubject = {
-  id?: number
+type StartScanPayload = {
+  selectedPaths?: string[]
 }
 
-type BGMSearchResponse = {
-  data?: BGMSubject[]
-}
-
-type SGDBGame = {
-  id?: number
-  name?: string
-  release_date?: number
-}
-
-type SGDBImage = {
-  url?: string | URL
-}
-
-const parseExcludeDirs = (value: string | null) =>
-  (value || '')
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean)
-
-const toSGDBGameInfo = (game?: SGDBGame, grids: SGDBImage[] = []): GameInfo => {
-  const rawCover = grids[0]?.url
-  const cover = typeof rawCover === 'string' ? rawCover : rawCover?.toString() || ''
-  const releaseDate =
-    typeof game?.release_date === 'number' && game.release_date > 0
-      ? new Date(game.release_date * 1000).toISOString().slice(0, 10)
-      : ''
-
-  return {
-    date: releaseDate,
-    cover,
-    summary: '',
-    name: game?.name ?? '',
-    nameCn: game?.name ?? '',
-    tags: [],
-    nsfw: false,
-    ailases: [],
-    platforms: [],
-    gameType: '',
-    gameEngine: '',
-    websites: [],
-    links: [],
-    music: '',
-    script: '',
-    graphic: '',
-    originalPainter: '',
-    animationProduction: '',
-    developer: '',
-    publisher: '',
-    programmer: '',
-  }
-}
-
-const collectDirectoriesByLevel = async (root: string, level: number, excludes: string[]) => {
-  const targetDepth = level + 1
-  const queue: Array<{ dir: string; depth: number }> = [
-    {
-      dir: root,
-      depth: 0,
-    },
-  ]
-  const names: string[] = []
-
-  while (queue.length > 0) {
-    const current = queue.shift()
-    if (!current) {
-      continue
-    }
-
-    const entries = await fs.readdir(current.dir, { withFileTypes: true })
-    for (const entry of entries) {
-      if (!entry.isDirectory()) {
-        continue
-      }
-
-      const fullPath = path.join(current.dir, entry.name)
-      if (excludes.includes(entry.name) || excludes.includes(fullPath)) {
-        continue
-      }
-
-      const nextDepth = current.depth + 1
-      if (nextDepth === targetDepth) {
-        names.push(entry.name)
-        continue
-      }
-
-      if (nextDepth < targetDepth) {
-        queue.push({ dir: fullPath, depth: nextDepth })
-      }
-    }
-  }
-
-  return names
-}
-
-const collectDirectoriesByExe = async (root: string, excludes: string[]) => {
-  const stack = [root]
-  const names: string[] = []
-
-  while (stack.length > 0) {
-    const current = stack.pop()
-    if (!current) {
-      continue
-    }
-
-    const entries = await fs.readdir(current, { withFileTypes: true })
-
-    const containsExe = entries.some(
-      (entry) => entry.isFile() && path.extname(entry.name).toLowerCase() === '.exe',
-    )
-
-    if (containsExe) {
-      names.push(path.basename(current))
-      continue
-    }
-
-    for (const entry of entries) {
-      if (!entry.isDirectory()) {
-        continue
-      }
-
-      const fullPath = path.join(current, entry.name)
-      if (excludes.includes(entry.name) || excludes.includes(fullPath)) {
-        continue
-      }
-
-      stack.push(fullPath)
-    }
-  }
-
-  return names
-}
-
-const searchByProvider = async (provider: string, keyword: string) => {
-  if (provider === 'bangumi') {
-    const response = await BGMClient.request({
-      method: 'POST',
-      url: '/v0/search/subjects',
-      data: {
-        keyword,
-        filter: {
-          type: [4],
-        },
-      },
-      params: {
-        offset: 0,
-        limit: 1,
-      },
-    })
-
-    const payload = response.data as BGMSearchResponse
-    return payload.data?.[0]?.id ? String(payload.data[0].id) : null
-  }
-
-  if (provider === 'steamgriddb') {
-    const games = await SGDBClient.searchGame(keyword)
-    const first = games[0] as { id?: number } | undefined
-    return first?.id ? String(first.id) : null
-  }
-
-  throw new Error(`暂不支持数据源: ${provider}`)
-}
-
-const fetchGameInfoByProvider = async (provider: string, id: string) => {
-  if (provider === 'bangumi') {
-    const response = await BGMClient.request({
-      method: 'GET',
-      url: `/v0/subjects/${id}`,
-    })
-    return mapBGMSubjectToGameInfo(response.data as never)
-  }
-
-  if (provider === 'steamgriddb') {
-    const gameId = Number(id)
-    const game = (await SGDBClient.getGameById(gameId)) as SGDBGame
-    const grids = (await SGDBClient.getGridsById(gameId)) as unknown as SGDBImage[]
-    return toSGDBGameInfo(game, grids)
-  }
-
-  return null
-}
-
-const saveGameInfo = async (gameInfo: GameInfo, provider?: string, externalId?: string) => {
+const saveGameInfo = async (
+  gameInfo: GameInfo,
+  provider: string,
+  externalId: string,
+  exePath: string,
+): Promise<{ gameId: number | null; inserted: boolean }> => {
   const uniqueName = (gameInfo.nameCn || gameInfo.name || '').trim()
   if (!uniqueName) {
-    return false
+    return { gameId: null, inserted: false }
   }
+
+  const normalizedProvider = provider.trim()
+  const normalizedExternalId = externalId.trim()
+
+  if (normalizedProvider && normalizedExternalId) {
+    const existsByMap = await db
+      .select({ id: GameIdMapTable.id, gameId: GameIdMapTable.gameId })
+      .from(GameIdMapTable)
+      .where(
+        and(
+          eq(GameIdMapTable.provider, normalizedProvider),
+          eq(GameIdMapTable.externalId, normalizedExternalId),
+        ),
+      )
+      .limit(1)
+
+    if (existsByMap[0]) {
+      return { gameId: existsByMap[0].gameId, inserted: false }
+    }
+  }
+
+  const candidateNames = Array.from(
+    new Set([uniqueName, gameInfo.name.trim(), gameInfo.nameCn.trim()].filter(Boolean)),
+  )
 
   const existsByName = await db
     .select({ id: GameInfoTable.id })
     .from(GameInfoTable)
-    .where(eq(GameInfoTable.name, uniqueName))
+    .where(
+      or(
+        inArray(GameInfoTable.name, candidateNames),
+        inArray(GameInfoTable.nameCn, candidateNames),
+      ),
+    )
     .limit(1)
 
   if (existsByName[0]) {
-    return false
+    if (normalizedProvider && normalizedExternalId) {
+      await db
+        .insert(GameIdMapTable)
+        .values({
+          gameId: existsByName[0].id,
+          provider: normalizedProvider,
+          externalId: normalizedExternalId,
+        })
+        .onConflictDoNothing({
+          target: [GameIdMapTable.gameId, GameIdMapTable.provider, GameIdMapTable.externalId],
+        })
+    }
+    return { gameId: existsByName[0].id, inserted: false }
   }
 
-  const existsByNameCn = await db
-    .select({ id: GameInfoTable.id })
-    .from(GameInfoTable)
-    .where(eq(GameInfoTable.nameCn, uniqueName))
-    .limit(1)
-
-  if (existsByNameCn[0]) {
-    return false
+  let localizedCover = gameInfo.cover || ''
+  if (localizedCover) {
+    try {
+      const localizedImages = await localizeGameImageFields({
+        gameName: gameInfo.nameCn || gameInfo.name || uniqueName,
+        releaseDate: gameInfo.date,
+        cover: localizedCover,
+      })
+      if (localizedImages.cover) {
+        localizedCover = localizedImages.cover
+      }
+    } catch {
+      // 保留原始封面地址，避免因图片拉取超时导致游戏资料丢失
+    }
   }
 
   const now = dayjs().toISOString()
-  const localizedImages = await localizeGameImageFields({
-    gameName: gameInfo.nameCn || gameInfo.name || uniqueName,
-    releaseDate: gameInfo.date,
-    cover: gameInfo.cover || '',
-  })
-
   const inserted = await db
     .insert(GameInfoTable)
     .values({
       date: gameInfo.date || '',
-      cover: localizedImages.cover || gameInfo.cover || '',
+      cover: localizedCover,
       icon: '',
       logo: '',
       bg: '',
@@ -269,11 +155,14 @@ const saveGameInfo = async (gameInfo: GameInfo, provider?: string, externalId?: 
 
   const gameId = inserted[0]?.id
   if (!gameId) {
-    return false
+    return { gameId: null, inserted: false }
   }
 
-  const normalizedProvider = (provider || '').trim()
-  const normalizedExternalId = (externalId || '').trim()
+  await db.insert(GamePlayTable).values({
+    gameId,
+    exePath: exePath || '',
+  })
+
   if (normalizedProvider && normalizedExternalId) {
     await db
       .insert(GameIdMapTable)
@@ -297,11 +186,7 @@ const saveGameInfo = async (gameInfo: GameInfo, provider?: string, externalId?: 
       if (!name || !url) {
         return null
       }
-      return {
-        gameId,
-        name,
-        url,
-      }
+      return { gameId, name, url }
     })
     .filter((item): item is { gameId: number; name: string; url: string } => item !== null)
 
@@ -309,26 +194,165 @@ const saveGameInfo = async (gameInfo: GameInfo, provider?: string, externalId?: 
     await db.insert(relateWebsiteTable).values(websites)
   }
 
-  return true
+  return { gameId, inserted: true }
 }
 
-const startScan = async (_req: NextRequest, context: { params: Promise<{ id: string }> }) => {
+const syncCharactersIfNeeded = async (
+  gameId: number,
+  inserted: boolean,
+  provider: string,
+): Promise<number> => {
+  if (!inserted) {
+    const existingRows = await db
+      .select({ total: count() })
+      .from(CharacterTable)
+      .where(eq(CharacterTable.gameId, gameId))
+    if (Number(existingRows[0]?.total ?? 0) > 0) {
+      return 0
+    }
+  }
+
+  try {
+    const syncResult = await syncVndbCharactersByGameId(gameId, {
+      source: provider,
+      saveImagesToLocal: true,
+    })
+    return syncResult.inserted + syncResult.updated
+  } catch (error) {
+    console.error('Scan character sync failed:', { gameId, provider, error })
+    return 0
+  }
+}
+
+async function clearPreviousScanErrors(
+  scannerDirectory: string,
+  partialTargetDirs: string[] | null,
+): Promise<void> {
+  const existingErrors = await db
+    .select({ id: ScanErrorTable.id, directory: ScanErrorTable.directory })
+    .from(ScanErrorTable)
+
+  const targetNormSet = partialTargetDirs
+    ? new Set(partialTargetDirs.map((dir) => normalizePathForCompare(dir)))
+    : null
+
+  const idsToDelete = existingErrors
+    .filter((row) => {
+      if (targetNormSet) {
+        return targetNormSet.has(normalizePathForCompare(row.directory))
+      }
+      return isSubPathInsideRoot(scannerDirectory, row.directory)
+    })
+    .map((row) => row.id)
+
+  if (idsToDelete.length > 0) {
+    await db.delete(ScanErrorTable).where(inArray(ScanErrorTable.id, idsToDelete))
+  }
+}
+
+async function resolveTargetCandidates(
+  scanner: {
+    directory: string
+    scanMode: number | null
+    scanLevel: number | null
+    excludeDirs: string | null
+  },
+  selectedPaths: string[],
+  excludes: string[],
+  signal: AbortSignal,
+): Promise<{ targets: ScanCandidate[]; invalidPathError?: string }> {
+  if (selectedPaths.length === 0) {
+    const allCandidates = await collectScanCandidates(
+      scanner.directory,
+      scanner.scanMode ?? 0,
+      scanner.scanLevel ?? 0,
+      excludes,
+      signal,
+    )
+    return { targets: allCandidates }
+  }
+
+  for (const selectedPath of selectedPaths) {
+    if (!isSubPathInsideRoot(scanner.directory, selectedPath)) {
+      return {
+        targets: [],
+        invalidPathError: `子目录路径不在当前扫描目录内：${selectedPath}`,
+      }
+    }
+  }
+
+  const allCandidates = await collectScanCandidates(
+    scanner.directory,
+    scanner.scanMode ?? 0,
+    scanner.scanLevel ?? 0,
+    excludes,
+    signal,
+  )
+  const candidateMap = new Map(
+    allCandidates.map((item) => [normalizePathForCompare(item.dirPath), item]),
+  )
+
+  const seen = new Set<string>()
+  const resolved: ScanCandidate[] = []
+  for (const rawPath of selectedPaths) {
+    const trimmed = rawPath.trim()
+    const norm = normalizePathForCompare(trimmed)
+    if (!norm || seen.has(norm)) {
+      continue
+    }
+    seen.add(norm)
+
+    const matched = candidateMap.get(norm)
+    if (matched) {
+      resolved.push(matched)
+      continue
+    }
+
+    if (await isAccessibleDirectory(trimmed)) {
+      const exePath = await findFirstExeInDir(trimmed)
+      resolved.push({
+        name: path.basename(trimmed) || trimmed,
+        dirPath: trimmed,
+        exePath,
+      })
+    }
+  }
+
+  return { targets: resolved }
+}
+
+const startScan = async (req: NextRequest, context: { params: Promise<{ id: string }> }) => {
+  let registeredScannerId: number | null = null
+  let registeredController: AbortController | null = null
+
   try {
     const { id } = await context.params
     const scannerId = Number(id)
 
     if (!Number.isInteger(scannerId) || scannerId <= 0) {
-      return NextResponse.json({ error: 'Invalid scanner id' }, { status: 400 })
+      return NextResponse.json({ error: '无效的扫描器 ID' }, { status: 400 })
     }
+
+    await ensureScannerSchema()
+
+    const body = (await req.json().catch(() => ({}))) as StartScanPayload
+    const selectedPaths = Array.isArray(body.selectedPaths)
+      ? body.selectedPaths
+          .filter((item): item is string => typeof item === 'string')
+          .map((item) => item.trim())
+          .filter(Boolean)
+      : []
 
     const rows = await db
       .select({
         id: ScannerTable.id,
         directory: ScannerTable.directory,
         provider: ScannerTable.provider,
+        gameCount: ScannerTable.gameCount,
         scanMode: ScannerTable.scanMode,
         scanLevel: ScannerTable.scanLevel,
         excludeDirs: ScannerTable.excludeDirs,
+        downloadCharacters: ScannerTable.downloadCharacters,
       })
       .from(ScannerTable)
       .where(eq(ScannerTable.id, scannerId))
@@ -339,85 +363,189 @@ const startScan = async (_req: NextRequest, context: { params: Promise<{ id: str
       return NextResponse.json({ error: '扫描目录不存在' }, { status: 404 })
     }
 
-    if (!['bangumi', 'steamgriddb'].includes(scanner.provider)) {
+    if (!isValidScanProvider(scanner.provider)) {
+      return NextResponse.json({ error: `不支持的数据源：${scanner.provider}` }, { status: 400 })
+    }
+
+    const providerEnabled = await isPlatformEnabledOnServer(scanner.provider, 'game-metadata')
+    if (!providerEnabled) {
       return NextResponse.json(
-        { error: `当前暂不支持数据源 ${scanner.provider} 的自动扫描` },
+        {
+          error: `数据源 ${SCAN_PROVIDER_LABELS[scanner.provider]} 未在「设置 → 平台 → 游戏资料」中启用`,
+        },
         { status: 400 },
       )
     }
 
-    const excludes = parseExcludeDirs(scanner.excludeDirs)
-    const now = dayjs().toISOString()
+    const controller = registerRunningScan(scannerId)
+    if (!controller) {
+      return NextResponse.json({ error: '该扫描目录正在扫描中' }, { status: 409 })
+    }
+    registeredScannerId = scannerId
+    registeredController = controller
 
-    await fs.access(scanner.directory)
+    try {
+      await fs.access(/*turbopackIgnore: true*/ scanner.directory)
+    } catch {
+      return NextResponse.json({ error: '扫描目录不存在或无法访问' }, { status: 400 })
+    }
 
-    const candidates =
-      scanner.scanMode === 0
-        ? await collectDirectoriesByLevel(
-            scanner.directory,
-            Math.max(0, scanner.scanLevel || 0),
-            excludes,
-          )
-        : await collectDirectoriesByExe(scanner.directory, excludes)
+    const globalSettings = await readScanSettings()
+    const excludes = mergeExcludePatterns(scanner.excludeDirs, globalSettings.excludePaths)
+    const isPartialScan = selectedPaths.length > 0
 
-    const uniqueCandidates = Array.from(
-      new Set(candidates.map((item) => item.trim()).filter(Boolean)),
+    let targets: ScanCandidate[] = []
+    try {
+      const resolved = await resolveTargetCandidates(
+        scanner,
+        selectedPaths,
+        excludes,
+        controller.signal,
+      )
+      if (resolved.invalidPathError) {
+        return NextResponse.json({ error: resolved.invalidPathError }, { status: 400 })
+      }
+      targets = resolved.targets
+    } catch (error) {
+      if (isAbortError(error) || controller.signal.aborted) {
+        return NextResponse.json({
+          data: {
+            scannerId,
+            scannedCount: 0,
+            totalCount: 0,
+            matchedCount: 0,
+            addedCount: 0,
+            skippedCount: 0,
+            failedCount: 0,
+            characterCount: 0,
+            aborted: true,
+          },
+        })
+      }
+      throw error
+    }
+
+    await clearPreviousScanErrors(
+      scanner.directory,
+      isPartialScan ? targets.map((item) => item.dirPath) : null,
     )
 
-    const totalCount = uniqueCandidates.length
+    const shouldDownloadCharacters =
+      Boolean(scanner.downloadCharacters) && Boolean(getCharacterProvider(scanner.provider))
+    const totalCount = targets.length
+    const nextGameCount = isPartialScan ? Math.max(scanner.gameCount ?? 0, totalCount) : totalCount
     let matchedCount = 0
     let addedCount = 0
+    let skippedCount = 0
+    let failedCount = 0
+    let characterCount = 0
     let processed = 0
+    let aborted = false
 
     await db
       .update(ScannerTable)
       .set({
-        progress: totalCount === 0 ? 100 : 0,
-        gameCount: totalCount,
+        progress: !isPartialScan && totalCount === 0 ? 100 : 0,
+        gameCount: nextGameCount,
         updatedAt: dayjs().toISOString(),
       })
       .where(eq(ScannerTable.id, scannerId))
 
-    for (const name of uniqueCandidates) {
+    for (const candidate of targets) {
+      if (controller.signal.aborted) {
+        aborted = true
+        break
+      }
+
+      const recordTimestamp = dayjs().toISOString()
       try {
-        const matchedId = await searchByProvider(scanner.provider, name)
-        if (matchedId) {
-          matchedCount += 1
-          const gameInfo = await fetchGameInfoByProvider(scanner.provider, matchedId)
-          if (gameInfo) {
-            const inserted = await saveGameInfo(gameInfo, scanner.provider, matchedId)
-            if (inserted) {
+        const matchedId = await searchGameIdByProvider(
+          scanner.provider,
+          candidate.name,
+          controller.signal,
+        )
+
+        if (!matchedId) {
+          failedCount += 1
+          await db.insert(ScanErrorTable).values({
+            directory: candidate.dirPath,
+            error: `${candidate.name}: 未在 ${SCAN_PROVIDER_LABELS[scanner.provider]} 找到匹配条目`,
+            status: 0,
+            createdAt: recordTimestamp,
+            updatedAt: recordTimestamp,
+          })
+        } else {
+          const gameInfo = await fetchGameInfoByProvider(
+            scanner.provider,
+            matchedId,
+            controller.signal,
+          )
+          if (!gameInfo) {
+            failedCount += 1
+            await db.insert(ScanErrorTable).values({
+              directory: candidate.dirPath,
+              error: `${candidate.name}: 获取 ${SCAN_PROVIDER_LABELS[scanner.provider]} 游戏详情失败`,
+              status: 0,
+              createdAt: recordTimestamp,
+              updatedAt: recordTimestamp,
+            })
+          } else {
+            matchedCount += 1
+            const saved = await saveGameInfo(
+              gameInfo,
+              scanner.provider,
+              matchedId,
+              candidate.exePath,
+            )
+            if (saved.inserted) {
               addedCount += 1
+            } else {
+              skippedCount += 1
+            }
+            if (saved.gameId && shouldDownloadCharacters && !controller.signal.aborted) {
+              characterCount += await syncCharactersIfNeeded(
+                saved.gameId,
+                saved.inserted,
+                scanner.provider,
+              )
             }
           }
         }
       } catch (error) {
+        if (isAbortError(error) || controller.signal.aborted) {
+          aborted = true
+          break
+        }
+        failedCount += 1
         await db.insert(ScanErrorTable).values({
-          directory: scanner.directory,
-          error: `${name}: ${(error as Error).message}`,
+          directory: candidate.dirPath,
+          error: `${candidate.name}: ${(error as Error).message || '扫描失败'}`,
           status: 0,
-          createdAt: now,
-          updatedAt: now,
+          createdAt: recordTimestamp,
+          updatedAt: recordTimestamp,
         })
       }
 
       processed += 1
-      const progress =
-        uniqueCandidates.length === 0
-          ? 100
-          : Math.min(100, Math.floor((processed / uniqueCandidates.length) * 100))
+      if (controller.signal.aborted) {
+        aborted = true
+        break
+      }
+
+      const nextProgress =
+        totalCount === 0 ? 100 : Math.min(100, Math.floor((processed / totalCount) * 100))
 
       await db
         .update(ScannerTable)
         .set({
-          progress,
-          gameCount: totalCount,
+          progress: nextProgress,
+          gameCount: nextGameCount,
           updatedAt: dayjs().toISOString(),
         })
         .where(eq(ScannerTable.id, scannerId))
     }
 
-    if (uniqueCandidates.length === 0) {
+    if (!aborted && totalCount === 0 && !isPartialScan) {
       await db
         .update(ScannerTable)
         .set({
@@ -431,17 +559,23 @@ const startScan = async (_req: NextRequest, context: { params: Promise<{ id: str
     return NextResponse.json({
       data: {
         scannerId,
-        scannedCount: totalCount,
+        scannedCount: processed,
+        totalCount,
         matchedCount,
         addedCount,
+        skippedCount,
+        failedCount,
+        characterCount,
+        aborted,
       },
     })
   } catch (error) {
     console.error('Start scanner failed:', error)
-    return NextResponse.json(
-      { error: (error as Error).message || 'Failed to start scan' },
-      { status: 500 },
-    )
+    return NextResponse.json({ error: (error as Error).message || '启动扫描失败' }, { status: 500 })
+  } finally {
+    if (registeredScannerId !== null && registeredController !== null) {
+      finishRunningScan(registeredScannerId, registeredController)
+    }
   }
 }
 

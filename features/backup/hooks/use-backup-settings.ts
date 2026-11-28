@@ -4,11 +4,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { selectDirectory } from '@/api'
 import {
   getBackupContentConfigApi,
   updateBackupContentConfigApi,
 } from '@/features/backup/sync-server-api'
-import { selectDirectory } from '@/features/game/lib/scan-utils'
 import { DEFAULT_BACKUP_CONTENT_OPTIONS } from '@/lib/backup-content'
 import { api } from '@/lib/request-utils'
 import { saveExport } from '@/lib/save-export'

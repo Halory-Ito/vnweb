@@ -3,9 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { ScannerTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
-
-// 存储正在运行的扫描控制器
-const runningScans = new Map<number, AbortController>()
+import { abortRunningScan } from '@/lib/server/scan-runtime'
 
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -16,9 +14,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: '无效的扫描器 ID' }, { status: 400 })
     }
 
-    // 检查扫描器是否存在
     const scanner = await db
-      .select()
+      .select({ id: ScannerTable.id })
       .from(ScannerTable)
       .where(eq(ScannerTable.id, scannerId))
       .limit(1)
@@ -27,17 +24,13 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: '扫描器不存在' }, { status: 404 })
     }
 
-    // 中断正在运行的扫描
-    const controller = runningScans.get(scannerId)
-    if (controller) {
-      controller.abort()
-      runningScans.delete(scannerId)
-    }
+    const stopped = abortRunningScan(scannerId)
 
     return NextResponse.json({
       data: {
         success: true,
-        message: '扫描已中断',
+        stopped,
+        message: stopped ? '扫描已中断' : '当前没有运行中的扫描任务',
       },
     })
   } catch (error) {
