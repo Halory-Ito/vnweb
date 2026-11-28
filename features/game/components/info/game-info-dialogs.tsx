@@ -30,7 +30,7 @@ export default function GameInfoDialogs({
     <>
       <GameSettingsPanel {...settings} />
       <GamePlayTimeDialog {...playTime} />
-      <GameRatingDialog {...rating} />
+      {rating.open && <GameRatingDialog key={rating.gameId} {...rating} />}
       <GameOSTDialog {...ost} />
       {playStatus.open && <GamePlayStatusDialog key={playStatus.gameId} {...playStatus} />}
       <Dialog open={exePath.open} onOpenChange={exePath.onOpenChange}>

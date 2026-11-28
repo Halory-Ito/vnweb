@@ -54,7 +54,7 @@ async function pushStatus(
   )
 }
 
-function resolveEntry(
+export function resolveGameSyncEntry(
   provider: GameStatusSyncProvider,
   bindings: { provider: string; externalId: string }[],
 ) {
@@ -76,7 +76,7 @@ export async function bindGameStatusSyncEntry(
   provider: GameStatusSyncProvider,
   externalId: string,
 ) {
-  const entry = resolveEntry(provider, [{ provider, externalId }])
+  const entry = resolveGameSyncEntry(provider, [{ provider, externalId }])
   if (!entry) return 'invalid-entry'
 
   return db.transaction(async (tx) => {
@@ -112,7 +112,7 @@ async function readSyncConfiguration(gameId: number) {
     mappings,
     platforms: GAME_STATUS_SYNC_PROVIDERS.map((provider) => ({
       provider,
-      entry: resolveEntry(provider, bindings),
+      entry: resolveGameSyncEntry(provider, bindings),
     })),
   }
 }

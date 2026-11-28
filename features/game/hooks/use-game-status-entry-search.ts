@@ -30,6 +30,7 @@ export function useGameStatusEntrySearch(
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['game-status-sync-availability', gameId] }),
+        queryClient.invalidateQueries({ queryKey: ['game-rating-sync-availability', gameId] }),
         queryClient.invalidateQueries({ queryKey: ['game', String(gameId)] }),
       ])
       toast.success('已关联平台条目')

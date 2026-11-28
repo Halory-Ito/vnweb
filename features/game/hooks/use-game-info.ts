@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useGamePlaySession } from './use-game-play-session'
-import { updateGamePlayStatusById } from '@/api'
+import { updateGamePlayStatusById, updateGameRatingById } from '@/api'
 
 import type { GameDetail } from '@/types'
 
@@ -55,6 +55,22 @@ export function useGameInfo(game: GameDetail) {
     statusMutation.mutate(nextStatus)
   }
 
+  const ratingMutation = useMutation({
+    mutationFn: (nextRating: number) => updateGameRatingById(game.id, nextRating),
+    onSuccess: async ({ data: { rating: savedRating } }) => {
+      setRating(savedRating)
+      await queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] })
+      await queryClient.invalidateQueries({ queryKey: ['game-cards'] })
+      await queryClient.invalidateQueries({ queryKey: ['game-rating-sync-availability', game.id] })
+      router.refresh()
+      toast.success('评分已更新')
+    },
+    onError: (error) => {
+      const detail = isAxiosError<{ error?: string }>(error) ? error.response?.data : undefined
+      toast.error(detail?.error || error.message || '更新评分失败')
+    },
+  })
+
   const totalSeconds = game.totalPlayTime + (session.isRunning ? session.sessionSeconds : 0)
   const totalPlayTimeText = `${(Math.max(0, Number(totalSeconds) || 0) / 3600).toFixed(1)} 小时`
 
@@ -81,7 +97,14 @@ export function useGameInfo(game: GameDetail) {
     dialogs: {
       settings: { ...settings, gameId: game.id, gameTitle: title },
       playTime: { ...playTime, gameId: game.id },
-      rating: { ...ratingDialog, gameId: game.id, rating },
+      rating: {
+        ...ratingDialog,
+        gameId: game.id,
+        gameName: game.name || game.nameCn,
+        currentRating: rating,
+        onRatingChange: (nextRating: number) => ratingMutation.mutate(nextRating),
+        disabled: ratingMutation.isPending,
+      },
       ost: { ...ost, gameId: game.id },
       playStatus: {
         ...playStatusDialog,

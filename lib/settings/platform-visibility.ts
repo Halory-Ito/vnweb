@@ -46,6 +46,11 @@ export const platformFeatureCategories = [
     platforms: ['bangumi', 'vndb'],
   },
   {
+    id: 'rating-sync',
+    label: '评分同步',
+    platforms: ['bangumi', 'vndb'],
+  },
+  {
     id: 'game-cover',
     label: '游戏封面',
     platforms: [

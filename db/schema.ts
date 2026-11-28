@@ -117,6 +117,20 @@ export const GameStatusPushTable = sqliteTable(
   (table) => [primaryKey({ columns: [table.gameId, table.provider] })],
 )
 
+// 游戏评分平台推送记录表
+export const GameRatingPushTable = sqliteTable(
+  'game_rating_push',
+  {
+    gameId: int('game_id').notNull(),
+    provider: text().notNull(),
+    accountId: text('account_id').notNull(),
+    externalId: text('external_id').notNull(),
+    rating: int().notNull(),
+    pushedAt: text('pushed_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.gameId, table.provider] })],
+)
+
 export const GamePlayTable = sqliteTable('game_play', {
   id: int().primaryKey({ autoIncrement: true }),
   gameId: int().notNull(),
