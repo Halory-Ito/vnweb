@@ -1,8 +1,9 @@
 import dayjs from 'dayjs'
 import { Metadata } from 'next'
+import { ThemeProvider } from 'next-themes'
 
 import '@/app/globals.css'
-import { ThemeProvider } from 'next-themes'
+import Script from 'next/script'
 
 import { GlobalSongPlayer } from '@/features/ost/components/global-song-player'
 import 'dayjs/locale/zh-cn' // 导入本地化语言
@@ -110,11 +111,13 @@ export default function RootLayout({
       data-borderless={DEFAULT_LAYOUT_SETTINGS.borderless ? '' : undefined}
       suppressHydrationWarning
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: borderlessScript }} />
-        <script dangerouslySetInnerHTML={{ __html: appBrandingScript }} />
-      </head>
       <body>
+        <Script id="vnweb-borderless-init" strategy="beforeInteractive">
+          {borderlessScript}
+        </Script>
+        <Script id="vnweb-app-branding-init" strategy="beforeInteractive">
+          {appBrandingScript}
+        </Script>
         <TanStackProvider>
           <JotaiProvider>
             <ThemeProvider
