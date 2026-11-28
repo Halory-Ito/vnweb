@@ -7,6 +7,7 @@ import {
   ScanIcon,
   SettingsIcon,
   TextQuoteIcon,
+  UsersIcon,
   VideoIcon,
 } from 'lucide-react'
 
@@ -15,6 +16,7 @@ export const primaryNavigation = [
   { title: '游戏库', href: '/game/home', icon: Gamepad2Icon },
   { title: '记录', href: '/record/overview', icon: BoxIcon },
   { title: '扫描', href: '/scan', icon: ScanIcon },
+  { title: '角色', href: '/character', icon: UsersIcon },
   { title: '攻略', href: '/guide', icon: MapIcon },
   { title: 'PV', href: '/pv', icon: VideoIcon },
   { title: 'OST', href: '/ost', icon: MusicIcon },

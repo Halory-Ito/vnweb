@@ -2,6 +2,7 @@ import { api } from '@/lib/request-utils'
 
 import type {
   CharacterMergeStrategy,
+  CharacterSyncMode,
   CharacterSyncSource,
   VndbCharacterDetail,
   VndbCharacterListItem,
@@ -30,6 +31,7 @@ export const syncVndbCharactersByGameId = async (
     source?: CharacterSyncSource
     mergeStrategy?: CharacterMergeStrategy
     saveImagesToLocal?: boolean
+    syncMode?: CharacterSyncMode
   },
 ) => {
   const response = await api.post('/db/vndb/characters', {
@@ -37,6 +39,7 @@ export const syncVndbCharactersByGameId = async (
     source: options?.source,
     mergeStrategy: options?.mergeStrategy,
     saveImagesToLocal: options?.saveImagesToLocal,
+    syncMode: options?.syncMode,
   })
   return (
     response.data as {
@@ -47,6 +50,7 @@ export const syncVndbCharactersByGameId = async (
         total: number
         inserted: number
         updated: number
+        removed?: number
       }
     }
   ).data

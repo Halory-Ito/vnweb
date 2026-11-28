@@ -8,6 +8,8 @@ import { db } from '@/lib/drizzle'
 import { getAssetsDir, getLegacyPublicAssetsDir } from '@/lib/server/runtime-paths.mjs'
 import { syncVndbCharactersByGameId } from '@/lib/server/vndb-character-sync'
 
+import type { CharacterSyncMode } from '@/types/character'
+
 const normalizeVnId = (rawId: string) => {
   const trimmed = rawId.trim()
   if (!trimmed) {
@@ -112,6 +114,7 @@ const syncCharactersToDb = async (req: NextRequest) => {
       source?: string
       mergeStrategy?: 'prefer_vndb' | 'prefer_bangumi' | 'prefer_bangumi_with_vndb_fallback'
       saveImagesToLocal?: boolean
+      syncMode?: CharacterSyncMode
     }
     const gameId = Number(payload.gameId)
 
@@ -119,10 +122,13 @@ const syncCharactersToDb = async (req: NextRequest) => {
       return NextResponse.json({ error: 'Invalid game id' }, { status: 400 })
     }
 
+    const syncMode: CharacterSyncMode = payload.syncMode === 'replace' ? 'replace' : 'merge'
+
     const result = await syncVndbCharactersByGameId(gameId, {
       source: payload.source,
       mergeStrategy: payload.mergeStrategy,
       saveImagesToLocal: payload.saveImagesToLocal,
+      syncMode,
     })
     return NextResponse.json({ data: result })
   } catch (error) {

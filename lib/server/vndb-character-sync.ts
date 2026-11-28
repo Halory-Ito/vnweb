@@ -1,11 +1,13 @@
 import dayjs from 'dayjs'
 import { and, eq } from 'drizzle-orm'
 
-import { CharacterTable } from '@/db/schema'
+import { CharacterTable, GameQuoteTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
 import { getCharacterProvider } from '@/lib/providers/characters'
+import { cleanupUnusedCharacterImages } from '@/lib/server/character-image-cleanup'
 
 import type { NormalizedCharacterRow } from '@/lib/providers'
+import type { CharacterSyncMode } from '@/types/character'
 
 export type { NormalizedCharacterRow }
 
@@ -21,6 +23,9 @@ const normalizeNameKey = (value: string) =>
 
 const isBlank = (value: string | null | undefined) => !value || !value.trim()
 
+const pickText = (incoming: string, existing: string | null) =>
+  !isBlank(incoming) ? incoming : (existing ?? '')
+
 const toNameKeys = (name: string, original: string) => {
   const keys = new Set<string>()
   const normalizedName = normalizeNameKey(name)
@@ -35,6 +40,18 @@ const toNameKeys = (name: string, original: string) => {
   }
 
   return Array.from(keys)
+}
+
+const dedupeByVndbId = (rows: NormalizedCharacterRow[]) => {
+  const seen = new Set<string>()
+  const result: NormalizedCharacterRow[] = []
+  for (const row of rows) {
+    if (!seen.has(row.vndbId)) {
+      seen.add(row.vndbId)
+      result.push(row)
+    }
+  }
+  return result
 }
 
 // ── 多源合并 ──────────────────────────────────────────────
@@ -126,11 +143,13 @@ export const syncVndbCharactersByGameId = async (
     source?: CharacterSource
     mergeStrategy?: CharacterMergeStrategy
     saveImagesToLocal?: boolean
+    syncMode?: CharacterSyncMode
   },
 ) => {
   const source = options?.source ?? 'vndb'
   const mergeStrategy = options?.mergeStrategy ?? 'prefer_bangumi_with_vndb_fallback'
   const saveImagesToLocal = options?.saveImagesToLocal ?? true
+  const syncMode: CharacterSyncMode = options?.syncMode === 'replace' ? 'replace' : 'merge'
 
   const now = dayjs().toISOString()
 
@@ -152,6 +171,7 @@ export const syncVndbCharactersByGameId = async (
         total: 0,
         inserted: 0,
         updated: 0,
+        removed: 0,
       }
     }
 
@@ -174,8 +194,8 @@ export const syncVndbCharactersByGameId = async (
           })
         : []
 
-    const rows = mergeCharacterRows(vndbRows, bgmRows, mergeStrategy)
-    const result = await upsertCharacters(gameId, rows, now)
+    const rows = dedupeByVndbId(mergeCharacterRows(vndbRows, bgmRows, mergeStrategy))
+    const result = await upsertCharacters(gameId, rows, now, syncMode)
     return { gameId, vnId, bgmSubjectId, ...result }
   }
 
@@ -189,6 +209,7 @@ export const syncVndbCharactersByGameId = async (
       total: 0,
       inserted: 0,
       updated: 0,
+      removed: 0,
     }
   }
 
@@ -201,16 +222,19 @@ export const syncVndbCharactersByGameId = async (
       total: 0,
       inserted: 0,
       updated: 0,
+      removed: 0,
     }
   }
 
-  const rows = await provider.fetchCharacters({
-    gameId,
-    externalId,
-    saveImagesToLocal,
-    now,
-  })
-  const result = await upsertCharacters(gameId, rows, now)
+  const rows = dedupeByVndbId(
+    await provider.fetchCharacters({
+      gameId,
+      externalId,
+      saveImagesToLocal,
+      now,
+    }),
+  )
+  const result = await upsertCharacters(gameId, rows, now, syncMode)
 
   // 兼容返回格式：根据 source 填充 vnId 或 bgmSubjectId
   return {
@@ -223,54 +247,214 @@ export const syncVndbCharactersByGameId = async (
 
 // ── 数据库写入 ────────────────────────────────────────────
 
-const upsertCharacters = async (gameId: number, rows: NormalizedCharacterRow[], now: string) => {
-  if (!rows.length) {
-    return { total: 0, inserted: 0, updated: 0 }
+type ExistingCharacterRow = typeof CharacterTable.$inferSelect
+
+const resolveUniqueReplacementTarget = (
+  existing: ExistingCharacterRow,
+  incomingByNameKey: Map<string, NormalizedCharacterRow[]>,
+) => {
+  const matchedIds = new Set<string>()
+  for (const key of toNameKeys(existing.name, existing.original ?? '')) {
+    const matches = incomingByNameKey.get(key)
+    if (!matches) {
+      continue
+    }
+    for (const item of matches) {
+      matchedIds.add(item.vndbId)
+    }
+  }
+  return matchedIds.size === 1 ? Array.from(matchedIds)[0] : null
+}
+
+const replaceCharacters = async (
+  gameId: number,
+  rows: NormalizedCharacterRow[],
+  existingRows: ExistingCharacterRow[],
+) => {
+  const existingByVndbId = new Map(existingRows.map((item) => [item.vndbId, item]))
+  const incomingIds = new Set(rows.map((item) => item.vndbId))
+  const incomingByNameKey = new Map<string, NormalizedCharacterRow[]>()
+
+  for (const row of rows) {
+    for (const key of toNameKeys(row.name, row.original)) {
+      const list = incomingByNameKey.get(key) ?? []
+      list.push(row)
+      incomingByNameKey.set(key, list)
+    }
   }
 
-  const existing = await db
-    .select({ vndbId: CharacterTable.vndbId })
-    .from(CharacterTable)
-    .where(eq(CharacterTable.gameId, gameId))
+  const quoteMigrations: Array<{ fromVndbId: string; toVndbId: string }> = []
+  for (const existing of existingRows) {
+    if (incomingIds.has(existing.vndbId)) {
+      continue
+    }
+    const targetVndbId = resolveUniqueReplacementTarget(existing, incomingByNameKey)
+    if (targetVndbId) {
+      quoteMigrations.push({ fromVndbId: existing.vndbId, toVndbId: targetVndbId })
+    }
+  }
 
-  const existingIds = new Set(existing.map((item) => item.vndbId))
+  const insertPayload = rows.map((row) => {
+    const preservedCreatedAt = existingByVndbId.get(row.vndbId)?.createdAt
+    return preservedCreatedAt ? { ...row, createdAt: preservedCreatedAt } : row
+  })
 
-  const insertRows = rows.filter((item) => !existingIds.has(item.vndbId))
-  const updateRows = rows.filter((item) => existingIds.has(item.vndbId))
+  await db.transaction(async (tx) => {
+    for (const migration of quoteMigrations) {
+      await tx
+        .update(GameQuoteTable)
+        .set({ characterId: migration.toVndbId })
+        .where(
+          and(
+            eq(GameQuoteTable.gameId, gameId),
+            eq(GameQuoteTable.characterId, migration.fromVndbId),
+          ),
+        )
+    }
+
+    if (existingRows.length > 0) {
+      await tx.delete(CharacterTable).where(eq(CharacterTable.gameId, gameId))
+    }
+    await tx.insert(CharacterTable).values(insertPayload)
+  })
+
+  await cleanupUnusedCharacterImages(existingRows)
+
+  const updated = rows.filter((row) => existingByVndbId.has(row.vndbId)).length
+  return {
+    total: rows.length,
+    inserted: rows.length - updated,
+    updated,
+    removed: existingRows.length - updated,
+  }
+}
+
+const buildMergedUpdateValues = (
+  incoming: NormalizedCharacterRow,
+  existing: ExistingCharacterRow,
+  now: string,
+) => ({
+  name: pickText(incoming.name, existing.name),
+  original: pickText(incoming.original, existing.original),
+  description: pickText(incoming.description, existing.description),
+  imageUrl: pickText(incoming.imageUrl, existing.imageUrl),
+  bloodType: pickText(incoming.bloodType, existing.bloodType),
+  height: incoming.height ?? existing.height,
+  weight: incoming.weight ?? existing.weight,
+  bust: incoming.bust ?? existing.bust,
+  waist: incoming.waist ?? existing.waist,
+  hips: incoming.hips ?? existing.hips,
+  age: incoming.age ?? existing.age,
+  birthdayMonth: incoming.birthdayMonth ?? existing.birthdayMonth,
+  birthdayDay: incoming.birthdayDay ?? existing.birthdayDay,
+  sex: pickText(incoming.sex, existing.sex),
+  gender: pickText(incoming.gender, existing.gender),
+  updatedAt: now,
+})
+
+const mergeIntoCharacters = async (
+  gameId: number,
+  rows: NormalizedCharacterRow[],
+  existingRows: ExistingCharacterRow[],
+  now: string,
+) => {
+  const existingByVndbId = new Map(existingRows.map((item) => [item.vndbId, item]))
+  const existingByNameKey = new Map<string, ExistingCharacterRow[]>()
+
+  for (const row of existingRows) {
+    for (const key of toNameKeys(row.name, row.original ?? '')) {
+      const list = existingByNameKey.get(key) ?? []
+      list.push(row)
+      existingByNameKey.set(key, list)
+    }
+  }
+
+  const matchedExistingIds = new Set<number>()
+  const updatePairs: Array<{ existing: ExistingCharacterRow; incoming: NormalizedCharacterRow }> =
+    []
+  const unmatchedAfterId: NormalizedCharacterRow[] = []
+
+  // Pass 1: exact vndbId match
+  for (const row of rows) {
+    const matched = existingByVndbId.get(row.vndbId)
+    if (matched && !matchedExistingIds.has(matched.id)) {
+      matchedExistingIds.add(matched.id)
+      updatePairs.push({ existing: matched, incoming: row })
+    } else {
+      unmatchedAfterId.push(row)
+    }
+  }
+
+  // Pass 2: normalized name / original name match across providers
+  const insertRows: NormalizedCharacterRow[] = []
+  for (const row of unmatchedAfterId) {
+    let matchedByName: ExistingCharacterRow | undefined
+    for (const key of toNameKeys(row.name, row.original)) {
+      const candidate = (existingByNameKey.get(key) ?? []).find(
+        (item) => !matchedExistingIds.has(item.id),
+      )
+      if (candidate) {
+        matchedByName = candidate
+        break
+      }
+    }
+
+    if (matchedByName) {
+      matchedExistingIds.add(matchedByName.id)
+      updatePairs.push({ existing: matchedByName, incoming: row })
+    } else {
+      insertRows.push(row)
+    }
+  }
+
+  const obsoleteImages: Array<{ gameId: number; imageUrl: string | null }> = []
+  const updatePayloads = updatePairs.map(({ existing, incoming }) => {
+    const values = buildMergedUpdateValues(incoming, existing, now)
+    if (existing.imageUrl && existing.imageUrl !== values.imageUrl) {
+      obsoleteImages.push({ gameId, imageUrl: existing.imageUrl })
+    }
+    return { existingId: existing.id, values }
+  })
 
   await db.transaction(async (tx) => {
     if (insertRows.length > 0) {
       await tx.insert(CharacterTable).values(insertRows)
     }
 
-    for (const row of updateRows) {
-      await tx
-        .update(CharacterTable)
-        .set({
-          name: row.name,
-          original: row.original,
-          description: row.description,
-          imageUrl: row.imageUrl,
-          bloodType: row.bloodType,
-          height: row.height,
-          weight: row.weight,
-          bust: row.bust,
-          waist: row.waist,
-          hips: row.hips,
-          age: row.age,
-          birthdayMonth: row.birthdayMonth,
-          birthdayDay: row.birthdayDay,
-          sex: row.sex,
-          gender: row.gender,
-          updatedAt: now,
-        })
-        .where(and(eq(CharacterTable.gameId, gameId), eq(CharacterTable.vndbId, row.vndbId)))
+    for (const item of updatePayloads) {
+      await tx.update(CharacterTable).set(item.values).where(eq(CharacterTable.id, item.existingId))
     }
   })
+
+  await cleanupUnusedCharacterImages(obsoleteImages)
 
   return {
     total: rows.length,
     inserted: insertRows.length,
-    updated: updateRows.length,
+    updated: updatePayloads.length,
+    removed: 0,
   }
+}
+
+const upsertCharacters = async (
+  gameId: number,
+  rows: NormalizedCharacterRow[],
+  now: string,
+  syncMode: CharacterSyncMode,
+) => {
+  if (!rows.length) {
+    return { total: 0, inserted: 0, updated: 0, removed: 0 }
+  }
+
+  const existingRows = await db
+    .select()
+    .from(CharacterTable)
+    .where(eq(CharacterTable.gameId, gameId))
+    .orderBy(CharacterTable.id)
+
+  if (syncMode === 'replace') {
+    return replaceCharacters(gameId, rows, existingRows)
+  }
+
+  return mergeIntoCharacters(gameId, rows, existingRows, now)
 }
