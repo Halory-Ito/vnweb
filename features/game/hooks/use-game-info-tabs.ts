@@ -3,7 +3,17 @@ import { useRouter, useSelectedLayoutSegment } from 'next/navigation'
 
 import { gameSearchAtom } from '@/atom/global'
 
-const GAME_INFO_TABS = ['overview', 'characters', 'pv', 'ost', 'record', 'memory', 'quote', 'guide']
+const GAME_INFO_TABS = [
+  'overview',
+  'characters',
+  'cg',
+  'pv',
+  'ost',
+  'record',
+  'memory',
+  'quote',
+  'guide',
+]
 
 export function useGameInfoTabs(gameId: number) {
   const segment = useSelectedLayoutSegment()

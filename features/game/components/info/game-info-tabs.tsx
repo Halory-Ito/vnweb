@@ -1,6 +1,7 @@
 'use client'
 
 import { useGameInfoTabs } from '../../hooks/use-game-info-tabs'
+import GameCg from './game-cg'
 import GameCharacters from './game-characters'
 import GameMemory from './game-memory'
 import GameOST from './game-ost'
@@ -22,6 +23,7 @@ export default function GameInfoTabs({ game }: { game: GameDetail }) {
         <TabsList className="mx-auto w-max dark:bg-transparent">
           <TabsTrigger value="overview">概览</TabsTrigger>
           <TabsTrigger value="characters">相关人物</TabsTrigger>
+          <TabsTrigger value="cg">CG</TabsTrigger>
           <TabsTrigger value="pv">PV</TabsTrigger>
           <TabsTrigger value="ost">OST</TabsTrigger>
           <TabsTrigger value="record">记录</TabsTrigger>
@@ -35,6 +37,9 @@ export default function GameInfoTabs({ game }: { game: GameDetail }) {
       </TabsContent>
       <TabsContent value="characters">
         <GameCharacters gameId={game.id} />
+      </TabsContent>
+      <TabsContent value="cg">
+        <GameCg gameId={game.id} />
       </TabsContent>
       <TabsContent value="pv">
         <GamePV gameId={game.id} />

@@ -1,5 +1,6 @@
 export * from './agent'
 export * from './backup'
+export * from './cg'
 export * from './character'
 export * from './collection'
 export * from './game'

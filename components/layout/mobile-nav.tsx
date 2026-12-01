@@ -54,7 +54,7 @@ export default function MobileNav({ showTrigger }: { showTrigger: boolean }) {
             <span className="truncate">{appSettings.name}</span>
           </SheetTitle>
           <SheetDescription className="sr-only">
-            站点主导航，包含主页、游戏库、记录、扫描、角色、攻略、PV、OST、摘录与设置等入口
+            站点主导航，包含主页、游戏库、记录、扫描、角色、攻略、CG、PV、OST、摘录与设置等入口
           </SheetDescription>
         </SheetHeader>
         <nav className="flex-1 overflow-y-auto p-4">

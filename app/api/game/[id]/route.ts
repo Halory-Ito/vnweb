@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import path from 'node:path'
 
 import {
+  CGTable,
   CharacterTable,
   CollectionGameTable,
   GameIdMapTable,
@@ -22,6 +23,7 @@ import {
   normalizeGameTrackingMode,
   normalizeTrackingTargetForMode,
 } from '@/lib/game-tracking'
+import { cleanupUnusedCgImages } from '@/lib/server/cg-storage'
 import { ensureGameCompletionSchema, resolveCompletedAt } from '@/lib/server/game-completion'
 import { localizeGameImageFieldsInBackground } from '@/lib/server/game-image-storage'
 import { getLatestTimerEndAt } from '@/lib/server/game-last-run'
@@ -636,7 +638,16 @@ const deleteGameById = async (_req: NextRequest, context: { params: Promise<{ id
       return NextResponse.json({ error: 'Game not found' }, { status: 404 })
     }
 
+    const cgRows = await db
+      .select({
+        url: CGTable.url,
+        thumbnail: CGTable.thumbnail,
+      })
+      .from(CGTable)
+      .where(eq(CGTable.gameId, gameId))
+
     await db.transaction(async (tx) => {
+      await tx.delete(CGTable).where(eq(CGTable.gameId, gameId))
       await tx.delete(GamePlayTable).where(eq(GamePlayTable.gameId, gameId))
       await tx.delete(GameRecordTable).where(eq(GameRecordTable.gameId, gameId))
       await tx.delete(GamePvTable).where(eq(GamePvTable.gameId, gameId))
@@ -648,6 +659,10 @@ const deleteGameById = async (_req: NextRequest, context: { params: Promise<{ id
       await tx.delete(relateWebsiteTable).where(eq(relateWebsiteTable.gameId, gameId))
       await tx.delete(GameInfoTable).where(eq(GameInfoTable.id, gameId))
     })
+
+    if (cgRows.length > 0) {
+      await cleanupUnusedCgImages(cgRows)
+    }
 
     return NextResponse.json({
       data: {
