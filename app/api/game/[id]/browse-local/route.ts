@@ -1,26 +1,20 @@
 import { eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 import { spawn } from 'node:child_process'
-import fs from 'node:fs'
 import path from 'node:path'
 
 import { GamePlayTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
-
-const normalizeWindowsPathInput = (value: string) => {
-  const trimmed = value.trim()
-  if (!trimmed) {
-    return ''
-  }
-
-  const withBackslash = trimmed.replace(/\//g, '\\')
-  return path.win32.normalize(withBackslash)
-}
+import { isLocalGameRequest, resolveLocalGameExecutable } from '@/lib/server/game-launch-security'
 
 const openGameLocalFile = async (
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) => {
+  if (!isLocalGameRequest(req)) {
+    return NextResponse.json({ error: '请从本机的 vnweb 页面打开游戏文件' }, { status: 403 })
+  }
+
   try {
     const { id } = await context.params
     const gameId = Number(id)
@@ -37,8 +31,8 @@ const openGameLocalFile = async (
       .where(eq(GamePlayTable.gameId, gameId))
       .limit(1)
 
-    const exePath = normalizeWindowsPathInput(playRows[0]?.exePath ?? '')
-    if (!exePath) {
+    const storedExePath = playRows[0]?.exePath?.trim()
+    if (!storedExePath) {
       return NextResponse.json(
         {
           error: '请先添加游戏可执行路径',
@@ -48,20 +42,21 @@ const openGameLocalFile = async (
       )
     }
 
-    if (!path.win32.isAbsolute(exePath)) {
-      return NextResponse.json({ error: '可执行路径必须是绝对路径' }, { status: 400 })
+    const exePath = await resolveLocalGameExecutable(storedExePath)
+    if (!exePath) {
+      return NextResponse.json({ error: '请选择有效的本地 .exe 文件' }, { status: 400 })
     }
 
-    await fs.promises.access(exePath, fs.constants.F_OK).catch(() => {
-      throw new Error(`可执行文件不存在: ${exePath}`)
-    })
-
-    const cmd = `start "" explorer.exe /select,"${exePath}"`
-    const child = spawn('cmd.exe', ['/c', cmd], {
+    const explorer = path.win32.join(process.env.SystemRoot || 'C:\\Windows', 'explorer.exe')
+    const child = spawn(explorer, [`/select,"${exePath}"`], {
       detached: true,
       stdio: 'ignore',
       windowsHide: true,
-      shell: false,
+      windowsVerbatimArguments: true,
+    })
+    await new Promise<void>((resolve, reject) => {
+      child.once('spawn', resolve)
+      child.once('error', reject)
     })
     child.unref()
 

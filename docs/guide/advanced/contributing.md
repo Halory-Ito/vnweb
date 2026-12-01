@@ -18,7 +18,7 @@ Production mode:
 
 ```bash
 npm run build
-npm run start        # http://localhost:8999, listening on 0.0.0.0
+npm run start        # http://localhost:8999, listening on 127.0.0.1
 ```
 
 On Windows you can also double-click `init.bat`: the script checks the environment, installs dependencies, fills in missing settings from `data/example/`, initializes the database, builds the app, and adds the project directory to the user's `PATH`.
@@ -37,9 +37,9 @@ This repository uses **Next.js 16**—its APIs, conventions, and file structure 
 
 | Script                | Actual command                                                                 | Purpose                                                      |
 | --------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------ |
-| `dev`                 | `next dev`                                                                     | Dev server on port 3000                                      |
+| `dev`                 | `next dev --hostname 127.0.0.1`                                              | Dev server on port 3000                                      |
 | `build`               | `next build`                                                                   | Production build (standalone output)                         |
-| `start`               | `next start -p 8999 --hostname 0.0.0.0`                                        | Start the production server                                  |
+| `start`               | `next start -p 8999 --hostname 127.0.0.1`                                        | Start the production server                                  |
 | `cli`                 | `tsx cmd/tui.ts`                                                               | Run the command-line tool                                    |
 | `build:cli`           | `node scripts/build-cli.mjs`                                                   | Build the standalone CLI bundle                              |
 | `build:standalone`    | `node scripts/build-standalone.mjs`                                            | Build a standalone package that runs without the source tree |

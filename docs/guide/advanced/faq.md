@@ -18,7 +18,7 @@ It rebuilds the database. The script first backs up the existing `local.db` and 
 
 ### Q4: Which ports do development and production use?
 
-`npm run dev` defaults to `http://localhost:3000`; `npm run start` defaults to `http://localhost:8999` and listens on `0.0.0.0`. The production port comes from the `-p` flag in the `start` script in `package.json`.
+`npm run dev` defaults to `http://localhost:3000`; `npm run start` defaults to `http://localhost:8999` and listens on `127.0.0.1`. You can change the production port in the app settings.
 
 ### Q5: Where is the database, and can I change it?
 

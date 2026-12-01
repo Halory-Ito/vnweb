@@ -60,7 +60,7 @@ Build and start it locally; the default address is `http://localhost:8999`.
 
 ```bash
 npm run build
-npm run start        # next start -p 8999 --hostname 0.0.0.0
+npm run start        # next start -p 8999 --hostname 127.0.0.1
 ```
 
 To run in development mode, use `npm run dev`; the default address is `http://localhost:3000`.
@@ -70,7 +70,7 @@ npm run dev          # http://localhost:3000
 ```
 
 ::: tip Development or Production?
-Development mode picks up changes immediately on port 3000—good for debugging. Production mode needs a build first, runs on port 8999, and listens on `0.0.0.0`—good for long-term use and LAN access.
+Development mode picks up changes immediately and defaults to port 3000. Production mode requires a build and defaults to port 8999. Both modes listen on `127.0.0.1` by default.
 :::
 
 ### Database Commands
@@ -128,10 +128,10 @@ npm run build:cli          # Build the command-line tool only
 | `VNWEB_APP_DIR`  | Directory containing the launcher | Application resource directory          |
 | `VNWEB_DATA_DIR` | `<app dir>/user-data`             | User data directory                     |
 | `PORT`           | `8999`                            | Listening port                          |
-| `HOSTNAME`       | `0.0.0.0`                         | Listening address                       |
+| `HOSTNAME`       | `127.0.0.1`                         | Listening address                       |
 | `VNWEB_DB_URL`   | `dbFileName` from `general.json`  | Database URL; overrides the config file |
 
-The production service listens on `0.0.0.0:8999` by default. If you expose it to the public internet, put a reverse proxy with authentication and HTTPS in front of it—don't expose a service holding credentials directly.
+The production service listens on `127.0.0.1:8999` by default. For access from other devices, set the listening address explicitly and use a reverse proxy with authentication and HTTPS. To launch games from the web interface, open the app's local address directly on the Windows host.
 
 ## Database and Directory Structure
 

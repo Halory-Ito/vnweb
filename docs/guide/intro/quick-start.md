@@ -39,7 +39,7 @@ npm run build && npm run start   # http://localhost:8999
 <!-- Screenshot placeholder: the vnweb home dashboard in a browser, showing the last 7 days, streak days, total playtime, and completed games -->
 
 ::: warning The Page Won't Open
-First confirm the service is still running and the port is correct. Production defaults to 8999 and listens on `0.0.0.0`; development defaults to 3000. For port conflicts see [Installation and Configuration → Common Installation Issues](/guide/intro/installation-and-configuration#common-installation-issues).
+First confirm the service is still running and the port is correct. Production defaults to port 8999 and development defaults to port 3000. Both listen on `127.0.0.1` by default. For port conflicts see [Installation and Configuration → Common Installation Issues](/guide/intro/installation-and-configuration#common-installation-issues).
 :::
 
 ## Step 1: Scan Local Games
@@ -93,7 +93,7 @@ Command-line launching requires an absolute path on this machine to an existing 
 
 ## Step 4: Launch and Track Time
 
-Back on the detail page, click **Start Game**. vnweb launches the local program and monitors the play process. When you exit normally, the session is saved; to end it from vnweb, use **Stop Game** on the detail page.
+Open the game's detail page on the host computer and click **Start Game**. vnweb starts the program and tracks the session. When you exit normally, the session is saved; to end it from vnweb, use **Stop Game** on the detail page.
 
 ```bat
 rem You can also launch a specific game from the command line

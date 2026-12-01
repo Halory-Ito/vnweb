@@ -8,24 +8,13 @@ import path from 'node:path'
 import { GameInfoTable, GamePlayTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
 import { normalizeGameTrackingMode, resolveEffectiveTrackingTarget } from '@/lib/game-tracking'
+import { isLocalGameRequest } from '@/lib/server/game-launch-security'
 import { startTrackingGame } from '@/lib/server/game-tracker'
 import { ensureGameTrackingSchema } from '@/lib/server/game-tracking-schema'
 import { getAssetsDir } from '@/lib/server/runtime-paths.mjs'
 import extractIconFromExe from '@/win/extract-icon'
 
-type LaunchBody = {
-  exePath?: string
-}
-
-const normalizeWindowsPathInput = (value: string) => {
-  const trimmed = value.trim()
-  if (!trimmed) {
-    return ''
-  }
-
-  const withBackslash = trimmed.replace(/\//g, '\\')
-  return path.win32.normalize(withBackslash)
-}
+let launchInProgress = false
 
 const sanitizeFileName = (value: string) =>
   value
@@ -37,6 +26,27 @@ const sanitizeFileName = (value: string) =>
     .replace(/^_+|_+$/g, '') || 'game'
 
 const launchGame = async (req: NextRequest, context: { params: Promise<{ id: string }> }) => {
+  if (!isLocalGameRequest(req)) {
+    return NextResponse.json({ error: '请从本机的 vnweb 页面启动游戏' }, { status: 403 })
+  }
+  if (process.platform !== 'win32') {
+    return NextResponse.json({ error: '仅支持在 Windows 上通过网页启动游戏' }, { status: 400 })
+  }
+  const payload: unknown = req.body ? await req.json().catch(() => null) : {}
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return NextResponse.json({ error: '无效的启动参数' }, { status: 400 })
+  }
+  const input = 'exePath' in payload ? payload.exePath : ''
+  if (typeof input !== 'string') {
+    return NextResponse.json({ error: '无效的游戏可执行文件路径' }, { status: 400 })
+  }
+  const inputExePath = input.trim()
+
+  if (launchInProgress) {
+    return NextResponse.json({ error: '已有游戏启动请求待处理' }, { status: 409 })
+  }
+
+  launchInProgress = true
   try {
     const { id } = await context.params
     const gameId = Number(id)
@@ -44,9 +54,6 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
     if (!Number.isInteger(gameId) || gameId <= 0) {
       return NextResponse.json({ error: '无效的游戏 id' }, { status: 400 })
     }
-
-    const payload = (await req.json().catch(() => ({}))) as LaunchBody
-    const inputExePath = normalizeWindowsPathInput(payload?.exePath ?? '')
 
     const gameRows = await db
       .select({
@@ -82,10 +89,8 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
       return NextResponse.json({ error: '游戏已在运行中' }, { status: 400 })
     }
 
-    const storedExePath = normalizeWindowsPathInput(currentPlay?.exePath ?? '')
-    const finalExePath = inputExePath || storedExePath
-
-    if (!finalExePath) {
+    const storedExePath = currentPlay?.exePath?.trim() ?? ''
+    if (!inputExePath && !storedExePath) {
       return NextResponse.json(
         {
           error: '请先填写游戏可执行文件路径',
@@ -95,16 +100,7 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
       )
     }
 
-    if (!path.win32.isAbsolute(finalExePath)) {
-      return NextResponse.json(
-        { error: '可执行路径必须是绝对路径（例如 E:\\Games\\xxx.exe）' },
-        { status: 400 },
-      )
-    }
-
-    await fs.promises.access(finalExePath, fs.constants.F_OK).catch(() => {
-      throw new Error(`可执行文件不存在: ${finalExePath}`)
-    })
+    const finalExePath = path.win32.resolve(storedExePath || inputExePath)
 
     const safeName = sanitizeFileName(game.name)
     const safeDate = sanitizeFileName(game.date || dayjs().format('YYYY-MM-DD'))
@@ -141,6 +137,10 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
       detached: true,
       stdio: 'ignore',
       windowsHide: false,
+    })
+    await new Promise<void>((resolve, reject) => {
+      child.once('spawn', resolve)
+      child.once('error', reject)
     })
     child.unref()
 
@@ -191,6 +191,8 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
   } catch (error) {
     console.error('Launch game failed:', error)
     return NextResponse.json({ error: (error as Error).message || '启动游戏失败' }, { status: 500 })
+  } finally {
+    launchInProgress = false
   }
 }
 

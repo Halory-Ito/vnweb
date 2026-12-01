@@ -18,7 +18,7 @@ npm run dev          # 开发模式 http://localhost:3000
 
 ```bash
 npm run build
-npm run start        # http://localhost:8999，监听 0.0.0.0
+npm run start        # http://localhost:8999，监听 127.0.0.1
 ```
 
 Windows 用户也可以双击 `init.bat`：脚本会检查环境、安装依赖、从 `data/example/` 补齐缺失设置、初始化数据库、构建应用，并把项目目录加入用户 `PATH`。
@@ -37,9 +37,9 @@ Windows 用户也可以双击 `init.bat`：脚本会检查环境、安装依赖�
 
 | 脚本                  | 实际命令                                                                       | 用途                           |
 | --------------------- | ------------------------------------------------------------------------------ | ------------------------------ |
-| `dev`                 | `next dev`                                                                     | 开发服务，端口 3000            |
+| `dev`                 | `next dev --hostname 127.0.0.1`                                              | 开发服务，端口 3000            |
 | `build`               | `next build`                                                                   | 生产构建（standalone 输出）    |
-| `start`               | `next start -p 8999 --hostname 0.0.0.0`                                        | 启动生产服务                   |
+| `start`               | `next start -p 8999 --hostname 127.0.0.1`                                        | 启动生产服务                   |
 | `cli`                 | `tsx cmd/tui.ts`                                                               | 运行命令行工具                 |
 | `build:cli`           | `node scripts/build-cli.mjs`                                                   | 构建独立 CLI bundle            |
 | `build:standalone`    | `node scripts/build-standalone.mjs`                                            | 构建可脱离源码的 standalone 包 |

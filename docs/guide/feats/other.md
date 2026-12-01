@@ -29,7 +29,7 @@ It resolves directories in this order:
 - `VNWEB_APP_DIR`: application directory (containing `standalone/server.js`).
 - `VNWEB_DATA_DIR`: user data directory. When not set explicitly, portable installs use `user-data` under the install directory and normal Windows installs use `%APPDATA%\vnweb`.
 - `VNWEB_NODE_PATH`: embedded Node runtime path, defaulting to `runtime/node.exe` under the install directory, then falling back to `node` on PATH.
-- `PORT` / `HOSTNAME`: listen parameters when starting the service with no arguments, defaulting to `8999` / `0.0.0.0`.
+- `PORT` / `HOSTNAME`: listen parameters when starting the service with no arguments, defaulting to `8999` / `127.0.0.1`.
 
 ## Command Reference
 

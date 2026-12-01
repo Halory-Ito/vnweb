@@ -15,7 +15,7 @@ setlocal EnableExtensions
 set "VNWEB_APP_DIR=%~dp0"
 if "%VNWEB_APP_DIR:~-1%"=="\\" set "VNWEB_APP_DIR=%VNWEB_APP_DIR:~0,-1%"
 if not defined VNWEB_DATA_DIR set "VNWEB_DATA_DIR=%VNWEB_APP_DIR%\\user-data"
-if not defined HOSTNAME set "HOSTNAME=0.0.0.0"
+if not defined HOSTNAME set "HOSTNAME=127.0.0.1"
 
 set "NODE_BIN=node"
 if exist "%VNWEB_APP_DIR%\\runtime\\node.exe" set "NODE_BIN=%VNWEB_APP_DIR%\\runtime\\node.exe"
@@ -102,6 +102,8 @@ async function main() {
   if (!fs.existsSync(serverEntry)) {
     throw new Error(`找不到 Next.js standalone 入口文件: ${serverEntry}`)
   }
+
+  if (skipNextBuild) await import('./set-standalone-default-host.mjs')
 
   console.log('[2/5] Copying static assets, public, data/example, and drizzle migrations...')
   await copyIfExists(

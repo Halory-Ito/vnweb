@@ -4,7 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "scripts": {
-    "build": "next build",
+    "build": "next build && node scripts/set-standalone-default-host.mjs",
     "build:cli": "node scripts/build-cli.mjs",
     "build:standalone": "node scripts/build-standalone.mjs",
     "cli": "tsx cmd/tui.ts",
@@ -13,7 +13,7 @@
     "db:migrate": "tsx cmd/migrate-db.ts",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio --port 5123 --host 127.0.0.1",
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
     "docs:build": "vitepress build docs",
     "docs:dev": "vitepress dev docs",
     "docs:preview": "vitepress preview docs",

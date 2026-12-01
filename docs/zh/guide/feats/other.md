@@ -29,7 +29,7 @@
 - `VNWEB_APP_DIR`：应用目录（内含 `standalone/server.js`）。
 - `VNWEB_DATA_DIR`：用户数据目录。未显式设置时，便携安装使用安装目录下的 `user-data`，Windows 普通安装使用 `%APPDATA%\vnweb`。
 - `VNWEB_NODE_PATH`：内嵌 Node 运行时路径，默认使用安装目录下的 `runtime/node.exe`，再回退到 PATH 中的 `node`。
-- `PORT` / `HOSTNAME`：无参数启动服务时的监听参数，默认 `8999` / `0.0.0.0`。
+- `PORT` / `HOSTNAME`：无参数启动服务时的监听参数，默认 `8999` / `127.0.0.1`。
 
 ## 命令大全
 

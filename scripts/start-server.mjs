@@ -21,7 +21,7 @@ if (!hasPortFlag) {
   args.push('-p', String(resolveServerPortSync()))
 }
 if (!hasHostFlag) {
-  args.push('--hostname', process.env.HOSTNAME?.trim() || '0.0.0.0')
+  args.push('--hostname', process.env.HOSTNAME?.trim() || '127.0.0.1')
 }
 args.push(...extraArgs)
 

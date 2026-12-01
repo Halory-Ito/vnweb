@@ -147,7 +147,7 @@ fn run() -> Result<i32, String> {
 
     if args.is_empty() {
         let port = resolve_server_port(&data_dir);
-        let hostname = non_empty_env("HOSTNAME").unwrap_or_else(|| OsString::from("0.0.0.0"));
+        let hostname = non_empty_env("HOSTNAME").unwrap_or_else(|| OsString::from("127.0.0.1"));
         cmd.arg(app_dir.join("server.js"))
             .env("PORT", port)
             .env("HOSTNAME", hostname);

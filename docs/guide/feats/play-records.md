@@ -5,7 +5,7 @@ vnweb doesn't just open games for you—it turns every session into data you can
 ## Launch the Game and Start Tracking
 
 1. Open a game in the **Game Library**, go to **Settings**, and confirm **Executable Path** points to the program you want to run.
-2. Back on the detail page, click **Start Game**. vnweb launches the local program and monitors the play process.
+2. Open the game's detail page on the host computer and click **Start Game**. vnweb starts the game and tracks the session.
 3. After you exit the game normally, check the game's **Records** tab for the session. To end a game from vnweb, use **End Game** on the detail page.
 
 ![Game detail page showing playtime and the last launched time](/overview.png)
@@ -55,18 +55,19 @@ Each game can configure its own tracking rule under **Detail Page → Settings �
 
 ### Comparison of the Three Tracking Modes
 
-| Tracking Mode | How It Matches | Default Derived Target | Pros | Trade-offs & Caveats |
-| --- | --- | --- | --- | --- |
-| **By File (Default)** | Exact full executable path match | **Executable Path** itself | Highest precision; engine executables with identical names in different folders never collide; uninstallers or tools in the same folder are ignored | If a launcher starts a separate main `.exe` and exits, timing stops early unless **Tracking Target** points to the real `.exe` (or you switch to Directory mode); moving folders requires updating paths |
-| **By Directory** | Checks whether any active executable runs inside the target directory tree | Parent folder of **Executable Path** | Handles launchers, Locale Emulator, Steam wrappers, and multi-exe chapters without guessing which `.exe` stays alive; filters out common crash handlers, uninstallers, and redistributables | Avoid mixing multiple games in one flat root folder, and note that standalone emulators running outside the game directory won't match; sensitive to folder renames |
-| **By Process** | Matches running process names (supports comma, Chinese comma, semicolon, or enumeration comma for multiple names; case-insensitive; `.exe` suffix optional) | Filename of **Executable Path** | Independent of disk drive or folder path after moving files; works when launcher and main process live in separate folders | Generic engine names (`game.exe`, `SiglusEngine.exe`, `BGI.exe`, `krkr.exe`, `nw.exe`) can collide with other games or tools; lingering crash/CEF subprocesses can extend timing |
+| Tracking Mode         | How It Matches                                                                                                                                              | Default Derived Target               | Pros                                                                                                                                                                                        | Trade-offs & Caveats                                                                                                                                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **By File (Default)** | Exact full executable path match                                                                                                                            | **Executable Path** itself           | Highest precision; engine executables with identical names in different folders never collide; uninstallers or tools in the same folder are ignored                                         | If a launcher starts a separate main `.exe` and exits, timing stops early unless **Tracking Target** points to the real `.exe` (or you switch to Directory mode); moving folders requires updating paths |
+| **By Directory**      | Checks whether any active executable runs inside the target directory tree                                                                                  | Parent folder of **Executable Path** | Handles launchers, Locale Emulator, Steam wrappers, and multi-exe chapters without guessing which `.exe` stays alive; filters out common crash handlers, uninstallers, and redistributables | Avoid mixing multiple games in one flat root folder, and note that standalone emulators running outside the game directory won't match; sensitive to folder renames                                      |
+| **By Process**        | Matches running process names (supports comma, Chinese comma, semicolon, or enumeration comma for multiple names; case-insensitive; `.exe` suffix optional) | Filename of **Executable Path**      | Independent of disk drive or folder path after moving files; works when launcher and main process live in separate folders                                                                  | Generic engine names (`game.exe`, `SiglusEngine.exe`, `BGI.exe`, `krkr.exe`, `nw.exe`) can collide with other games or tools; lingering crash/CEF subprocesses can extend timing                         |
 
 ::: tip Choosing the Right Mode
+
 - **Standard standalone `.exe` games**: Keep the default **By File** mode for zero false positives.
 - **Games started through launchers, Locale Emulator, or store wrappers**: Switch that game to **By Directory** using its game root directory.
 - **Cross-directory runtimes or custom multi-process chains**: Choose **By Process** with a distinct executable name.
 - **Permission note (UAC)**: If a game runs elevated as Administrator while vnweb runs unprivileged, Windows may block querying full image paths across privilege boundaries. vnweb still falls back to the spawned process PID while that initial process lives; for launcher chains under elevation, run both at matching privilege levels or avoid unnecessary elevation.
-:::
+  :::
 
 ## Reading Session Records
 

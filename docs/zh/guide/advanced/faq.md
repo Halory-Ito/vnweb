@@ -18,7 +18,7 @@ Node.js 20.9 或更新版本、npm，推荐 Windows。本地目录扫描、可�
 
 ### Q4：开发模式和生产模式的端口分别是多少？
 
-`npm run dev` 默认 `http://localhost:3000`；`npm run start` 默认 `http://localhost:8999`，监听 `0.0.0.0`。生产端口由 `package.json` 的 `start` 脚本中的 `-p` 参数决定。
+`npm run dev` 默认 `http://localhost:3000`；`npm run start` 默认 `http://localhost:8999`，监听 `127.0.0.1`。可在应用设置中修改生产端口。
 
 ### Q5：数据库放在哪里，能改吗？
 
