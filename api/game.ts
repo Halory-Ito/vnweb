@@ -13,6 +13,7 @@ import type {
   GameTimerRecordItem,
   GameTrackingMode,
 } from '@/types/game'
+import type { GameMagpieConfig, MagpieLaunchResult, MagpieSyncSummary } from '@/types/magpie'
 
 export const getGameFilterOptions = async () => {
   const response = await api.get('/game/filter-options')
@@ -64,6 +65,7 @@ export const launchGameById = async (id: number, exePath?: string) => {
     data: {
       exePath: string
       iconPath: string
+      magpie?: MagpieLaunchResult
     }
   }
 }
@@ -158,6 +160,7 @@ export const updateGameSettingsById = async (
     saveDir: string
     trackingMode: GameTrackingMode
     trackingTarget: string
+    magpieConfig: GameMagpieConfig
     cover: string
     bg: string
     icon: string
@@ -168,6 +171,7 @@ export const updateGameSettingsById = async (
   return response.data as {
     data: {
       updated: boolean
+      magpieSync?: MagpieSyncSummary
     }
   }
 }
@@ -219,6 +223,7 @@ export const updateGameInfoById = async (
   return response.data as {
     data: {
       updated: boolean
+      magpieSync?: MagpieSyncSummary
     }
   }
 }

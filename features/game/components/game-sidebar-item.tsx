@@ -105,13 +105,16 @@ export const GameSidebarItem = memo(function GameSidebarItem({
 
     setIsLaunching(true)
     try {
-      await launchGameById(gameId, exePath)
+      const result = await launchGameById(gameId, exePath)
       await queryClient.invalidateQueries({
         queryKey: ['game', String(gameId)],
       })
       navigateToInfoPage()
       router.refresh()
       toast.success('游戏已启动')
+      if (result.data.magpie?.warning) {
+        toast.warning(result.data.magpie.warning)
+      }
     } catch (error) {
       const err = error as {
         response?: {

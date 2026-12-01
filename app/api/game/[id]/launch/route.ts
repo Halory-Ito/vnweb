@@ -11,6 +11,7 @@ import { normalizeGameTrackingMode, resolveEffectiveTrackingTarget } from '@/lib
 import { isLocalGameRequest } from '@/lib/server/game-launch-security'
 import { startTrackingGame } from '@/lib/server/game-tracker'
 import { ensureGameTrackingSchema } from '@/lib/server/game-tracking-schema'
+import { launchMagpieIfEnabled } from '@/lib/server/magpie-launcher'
 import { getAssetsDir } from '@/lib/server/runtime-paths.mjs'
 import extractIconFromExe from '@/win/extract-icon'
 
@@ -131,6 +132,8 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
       })
       .where(eq(GameInfoTable.id, gameId))
 
+    const magpie = await launchMagpieIfEnabled({ gameId })
+
     // 启动游戏
     const child = spawn(/*turbopackIgnore: true*/ finalExePath, [], {
       cwd: path.dirname(finalExePath),
@@ -186,6 +189,7 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
       data: {
         exePath: finalExePath,
         iconPath: iconPublicPath,
+        magpie,
       },
     })
   } catch (error) {

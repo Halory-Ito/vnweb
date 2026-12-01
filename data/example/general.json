@@ -13,5 +13,12 @@
     "iconPath": "",
     "desktopIconPath": "",
     "port": 8999
+  },
+  "magpie": {
+    "enabled": false,
+    "exePath": "",
+    "configPath": "",
+    "defaultPresetId": "",
+    "presets": []
   }
 }

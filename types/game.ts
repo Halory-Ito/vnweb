@@ -1,4 +1,5 @@
 import type { GameMetadataField } from '@/lib/game-metadata-fields'
+import type { GameMagpieConfig } from '@/types/magpie'
 
 export type GameTrackingMode = 'file' | 'directory' | 'process'
 
@@ -39,6 +40,7 @@ export type GameDetail = {
   currentSessionSeconds: number
   trackingMode: GameTrackingMode
   trackingTarget: string
+  magpieConfig: GameMagpieConfig
   externalSourceIds: string
   websites: Array<{
     id: number

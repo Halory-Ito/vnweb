@@ -27,9 +27,11 @@ import { cleanupUnusedCgImages } from '@/lib/server/cg-storage'
 import { ensureGameCompletionSchema, resolveCompletedAt } from '@/lib/server/game-completion'
 import { localizeGameImageFieldsInBackground } from '@/lib/server/game-image-storage'
 import { getLatestTimerEndAt } from '@/lib/server/game-last-run'
+import { ensureGameMagpieSchema } from '@/lib/server/game-magpie-schema'
 import { ensureGameStatusSchema, runGameStatusTransaction } from '@/lib/server/game-status-settings'
 import { ensureGameTrackingSchema } from '@/lib/server/game-tracking-schema'
 import { syncVndbCharactersByGameId } from '@/lib/server/vndb-character-sync'
+import { normalizeGameMagpieConfig } from '@/lib/settings/magpie-settings'
 
 const parseCsv = (value: string) =>
   value
@@ -98,7 +100,7 @@ const getGameById = async (_req: NextRequest, context: { params: Promise<{ id: s
       .from(relateWebsiteTable)
       .where(eq(relateWebsiteTable.gameId, gameId))
 
-    await ensureGameTrackingSchema()
+    await Promise.all([ensureGameTrackingSchema(), ensureGameMagpieSchema()])
 
     const playRows = await db
       .select({
@@ -112,6 +114,7 @@ const getGameById = async (_req: NextRequest, context: { params: Promise<{ id: s
         exePath: GamePlayTable.exePath,
         trackingMode: GamePlayTable.trackingMode,
         trackingTarget: GamePlayTable.trackingTarget,
+        magpieConfig: GamePlayTable.magpieConfig,
       })
       .from(GamePlayTable)
       .where(eq(GamePlayTable.gameId, gameId))
@@ -181,6 +184,7 @@ const getGameById = async (_req: NextRequest, context: { params: Promise<{ id: s
         currentSessionSeconds,
         trackingMode: normalizeGameTrackingMode(playData?.trackingMode),
         trackingTarget: playData?.trackingTarget ?? '',
+        magpieConfig: normalizeGameMagpieConfig(playData?.magpieConfig),
         externalSourceIds: idMapRows.map((item) => `${item.provider}:${item.externalId}`).join(';'),
       },
     })
@@ -206,6 +210,7 @@ const updateGame = async (req: NextRequest, context: { params: Promise<{ id: str
       saveDir?: string
       trackingMode?: string
       trackingTarget?: string
+      magpieConfig?: unknown
       cover?: string
       bg?: string
       icon?: string
@@ -255,6 +260,7 @@ const updateGame = async (req: NextRequest, context: { params: Promise<{ id: str
       payload.saveDir !== undefined ||
       payload.trackingMode !== undefined ||
       payload.trackingTarget !== undefined ||
+      payload.magpieConfig !== undefined ||
       payload.cover !== undefined ||
       payload.bg !== undefined ||
       payload.icon !== undefined ||
@@ -474,9 +480,10 @@ const updateGame = async (req: NextRequest, context: { params: Promise<{ id: str
       if (
         payload.exePath !== undefined ||
         payload.trackingMode !== undefined ||
-        payload.trackingTarget !== undefined
+        payload.trackingTarget !== undefined ||
+        payload.magpieConfig !== undefined
       ) {
-        await ensureGameTrackingSchema()
+        await Promise.all([ensureGameTrackingSchema(), ensureGameMagpieSchema()])
         const playRows = await db
           .select({
             id: GamePlayTable.id,
@@ -496,6 +503,7 @@ const updateGame = async (req: NextRequest, context: { params: Promise<{ id: str
           exePath: string
           trackingMode: string
           trackingTarget: string
+          magpieConfig: string
         }> = {}
 
         if (payload.exePath !== undefined) {
@@ -510,6 +518,14 @@ const updateGame = async (req: NextRequest, context: { params: Promise<{ id: str
             payload.trackingTarget,
           )
         }
+        const normalizedGameMagpieConfig =
+          payload.magpieConfig !== undefined
+            ? normalizeGameMagpieConfig(payload.magpieConfig)
+            : null
+
+        if (normalizedGameMagpieConfig) {
+          playPatch.magpieConfig = JSON.stringify(normalizedGameMagpieConfig)
+        }
 
         if (play) {
           await db.update(GamePlayTable).set(playPatch).where(eq(GamePlayTable.id, play.id))
@@ -519,8 +535,15 @@ const updateGame = async (req: NextRequest, context: { params: Promise<{ id: str
             exePath: playPatch.exePath ?? '',
             trackingMode: playPatch.trackingMode ?? 'file',
             trackingTarget: playPatch.trackingTarget ?? '',
+            magpieConfig: playPatch.magpieConfig ?? '',
           })
         }
+
+        return NextResponse.json({
+          data: {
+            updated: true,
+          },
+        })
       }
 
       return NextResponse.json({

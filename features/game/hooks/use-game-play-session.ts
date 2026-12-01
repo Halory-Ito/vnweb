@@ -35,7 +35,7 @@ export function useGamePlaySession(game: GameDetail) {
 
   const launchMutation = useMutation({
     mutationFn: (exePath?: string) => launchGameById(game.id, exePath),
-    onSuccess: async () => {
+    onSuccess: async (result) => {
       autoStopLockRef.current = false
       queryClient.setQueryData(['game-runtime', game.id], {
         isRunning: true,
@@ -46,6 +46,9 @@ export function useGamePlaySession(game: GameDetail) {
       await queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] })
       router.refresh()
       toast.success('游戏已启动')
+      if (result.data.magpie?.warning) {
+        toast.warning(result.data.magpie.warning)
+      }
     },
     onError: (error) => {
       const detail = isAxiosError<{ error?: string; requireExePath?: boolean }>(error)

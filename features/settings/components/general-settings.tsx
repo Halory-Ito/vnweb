@@ -1,13 +1,16 @@
 'use client'
 
 import { useAppSettingsEditor } from '../hooks/use-app-settings-editor'
+import { useMagpieSettings } from '../hooks/use-magpie-settings'
 import { AppBrandingSection } from './app-branding-section'
 import { AppPortSection } from './app-port-section'
+import { MagpieSettingsSection } from './magpie-settings-section'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export function GeneralSettings() {
   const editor = useAppSettingsEditor()
+  const magpie = useMagpieSettings()
   const { query, savedSettings } = editor
 
   if (query.isLoading) {
@@ -15,6 +18,7 @@ export function GeneralSettings() {
       <div className="space-y-6">
         <Skeleton className="h-52 w-full rounded-xl" />
         <Skeleton className="h-48 w-full rounded-xl" />
+        <Skeleton className="h-44 w-full rounded-xl" />
       </div>
     )
   }
@@ -66,6 +70,19 @@ export function GeneralSettings() {
         onResetPort={editor.handleResetPort}
         onRestartServer={editor.handleRestartServer}
       />
+
+      {magpie.query.isLoading ? (
+        <Skeleton className="h-44 w-full rounded-xl" />
+      ) : magpie.query.isLoadingError ? (
+        <section className="dark:border-input dark:bg-input/20 flex flex-wrap items-center justify-between gap-4 rounded-xl border p-6">
+          <p className="text-destructive text-sm">读取 Magpie 设置失败</p>
+          <Button type="button" variant="outline" onClick={() => void magpie.query.refetch()}>
+            重试
+          </Button>
+        </section>
+      ) : (
+        <MagpieSettingsSection magpie={magpie} />
+      )}
     </div>
   )
 }

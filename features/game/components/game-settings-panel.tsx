@@ -4,9 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 
 import { GameBasicInfoForm } from './game-basic-info-form'
 import { GameSettingsExecution } from './game-settings-execution'
+import { GameSettingsMagpie } from './game-settings-magpie'
 import { GameSettingsMedia } from './game-settings-media'
 import { getGameById } from '@/api'
 import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
 import {
   Sheet,
   SheetContent,
@@ -75,7 +77,16 @@ export default function GameSettingsPanel({
               value="execution"
               className="min-h-0 overflow-y-auto p-1 data-[state=inactive]:hidden"
             >
-              <GameSettingsExecution game={game} />
+              <div className="flex flex-col gap-6">
+                <GameSettingsExecution game={game} />
+                <Separator />
+                <section aria-labelledby="game-settings-magpie-title" className="space-y-3">
+                  <h3 id="game-settings-magpie-title" className="text-sm font-medium">
+                    Magpie
+                  </h3>
+                  <GameSettingsMagpie game={game} />
+                </section>
+              </div>
             </TabsContent>
           </Tabs>
         )}

@@ -314,6 +314,18 @@ const launchGameRow = async (game: {
   if ((game.isRunning ?? 0) === 1) {
     console.log(`游戏 ${gameTitle} 已在运行，已附加计时。`)
   } else {
+    const { launchMagpieIfEnabled } = await import('../lib/server/magpie-launcher')
+    const magpieResult = await launchMagpieIfEnabled({
+      gameId: game.id,
+      gameName: gameTitle,
+      exePath: finalExePath,
+    })
+    if (magpieResult.status === 'launched') {
+      console.log('已联动启动 Magpie')
+    } else if (magpieResult.warning) {
+      console.warn(`Magpie 联动提示: ${magpieResult.warning}`)
+    }
+
     console.log(`正在启动游戏: ${gameTitle}`)
     const child = spawn(finalExePath, [], {
       cwd: path.dirname(finalExePath),
