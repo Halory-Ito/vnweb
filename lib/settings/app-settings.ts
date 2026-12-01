@@ -9,6 +9,7 @@ export const MAX_APP_PORT = 65535
 export const APP_NAME_MAX_LENGTH = 60
 export const APP_SETTINGS_STORAGE_KEY = 'vnweb:app-settings'
 export const APP_SETTINGS_EVENT = 'vnweb:app-settings-changed'
+export const SPOILER_PROTECTION_EVENT = 'vnweb:spoiler-protection-changed'
 
 export const ALLOWED_APP_ICON_EXTENSIONS = [
   '.png',
@@ -27,6 +28,7 @@ export type AppSettings = {
   iconPath: string
   desktopIconPath: string
   port: number
+  spoilerProtection: boolean
 }
 
 export type AppSettingsPatch = Partial<AppSettings>
@@ -41,6 +43,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   iconPath: '',
   desktopIconPath: '',
   port: DEFAULT_APP_PORT,
+  spoilerProtection: false,
 }
 
 const APP_ICON_PREFIX = '/assets/app/'
@@ -140,6 +143,7 @@ export function normalizeAppSettings(input: unknown): AppSettings {
     iconPath,
     desktopIconPath,
     port: isValidAppPort(rawPort) ? rawPort : DEFAULT_APP_PORT,
+    spoilerProtection: source.spoilerProtection === true,
   }
 }
 
@@ -159,7 +163,8 @@ function areAppSettingsEqual(a: AppSettings, b: AppSettings): boolean {
     a.name === b.name &&
     a.iconPath === b.iconPath &&
     a.desktopIconPath === b.desktopIconPath &&
-    a.port === b.port
+    a.port === b.port &&
+    a.spoilerProtection === b.spoilerProtection
   )
 }
 
@@ -204,6 +209,7 @@ export function writeAppSettings(settings: AppSettings) {
     return
   }
 
+  const prevSpoiler = cachedSnapshot.spoilerProtection
   const normalized = normalizeAppSettings(settings)
   const serialized = JSON.stringify(normalized)
   try {
@@ -215,6 +221,29 @@ export function writeAppSettings(settings: AppSettings) {
   if (!areAppSettingsEqual(cachedSnapshot, normalized)) {
     cachedSnapshot = normalized
   }
+  if (prevSpoiler !== normalized.spoilerProtection) {
+    notifySpoilerProtectionChanged()
+  }
+}
+
+export function writeSpoilerProtection(spoilerProtection: boolean) {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  const current = readAppSettings()
+  const next = normalizeAppSettings({ ...current, spoilerProtection })
+  const serialized = JSON.stringify(next)
+  try {
+    window.localStorage.setItem(APP_SETTINGS_STORAGE_KEY, serialized)
+  } catch {
+    // Ignore storage access failures.
+  }
+  cachedRaw = serialized
+  if (current.spoilerProtection !== next.spoilerProtection) {
+    cachedSnapshot = next
+    notifySpoilerProtectionChanged()
+  }
 }
 
 export function notifyAppSettingsChanged() {
@@ -223,6 +252,14 @@ export function notifyAppSettingsChanged() {
   }
 
   window.dispatchEvent(new Event(APP_SETTINGS_EVENT))
+}
+
+export function notifySpoilerProtectionChanged() {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  window.dispatchEvent(new Event(SPOILER_PROTECTION_EVENT))
 }
 
 export function subscribeAppSettings(listener: () => void): () => void {
@@ -240,6 +277,25 @@ export function subscribeAppSettings(listener: () => void): () => void {
   window.addEventListener('storage', handleStorage)
   return () => {
     window.removeEventListener(APP_SETTINGS_EVENT, listener)
+    window.removeEventListener('storage', handleStorage)
+  }
+}
+
+export function subscribeSpoilerProtection(listener: () => void): () => void {
+  if (typeof window === 'undefined') {
+    return () => {}
+  }
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === APP_SETTINGS_STORAGE_KEY) {
+      listener()
+    }
+  }
+
+  window.addEventListener(SPOILER_PROTECTION_EVENT, listener)
+  window.addEventListener('storage', handleStorage)
+  return () => {
+    window.removeEventListener(SPOILER_PROTECTION_EVENT, listener)
     window.removeEventListener('storage', handleStorage)
   }
 }

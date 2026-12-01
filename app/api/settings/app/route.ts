@@ -94,6 +94,13 @@ export async function POST(req: NextRequest) {
       merged.desktopIconPath = trimmedDesktopIcon
     }
 
+    if ('spoilerProtection' in body && body.spoilerProtection !== undefined) {
+      if (typeof body.spoilerProtection !== 'boolean') {
+        return NextResponse.json({ error: '防剧透开关格式无效' }, { status: 400 })
+      }
+      merged.spoilerProtection = body.spoilerProtection
+    }
+
     const next = normalizeAppSettings(merged)
     await updateConfigSection(['settings', 'app'], next)
     await cleanupUnusedAppIcons(next)

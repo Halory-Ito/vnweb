@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useParams, useSearchParams } from 'next/navigation'
 
 import { getVndbCharacterById } from '@/api'
+import { SpoilerText } from '@/components/spoiler-blur'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { buildVndbCharacterInfoRows } from '@/features/character/lib/character-format'
@@ -183,9 +184,13 @@ export default function CharacterDetailPage() {
 
       <div className="mb-6">
         <div className="mb-3 text-base font-medium">角色简介</div>
-        <div className="text-muted-foreground text-sm leading-6 whitespace-pre-wrap">
+        <SpoilerText
+          key={data.id}
+          enabled={Boolean(data.description?.trim())}
+          className="text-muted-foreground text-sm leading-6 whitespace-pre-wrap"
+        >
           {data.description || '暂无简介'}
-        </div>
+        </SpoilerText>
       </div>
 
       <div>

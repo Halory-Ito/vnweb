@@ -4,6 +4,7 @@ import { useAppSettingsEditor } from '../hooks/use-app-settings-editor'
 import { useMagpieSettings } from '../hooks/use-magpie-settings'
 import { AppBrandingSection } from './app-branding-section'
 import { AppPortSection } from './app-port-section'
+import { AppSpoilerSection } from './app-spoiler-section'
 import { MagpieSettingsSection } from './magpie-settings-section'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -70,6 +71,8 @@ export function GeneralSettings() {
         onResetPort={editor.handleResetPort}
         onRestartServer={editor.handleRestartServer}
       />
+
+      <AppSpoilerSection />
 
       {magpie.query.isLoading ? (
         <Skeleton className="h-44 w-full rounded-xl" />

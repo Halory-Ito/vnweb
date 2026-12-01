@@ -2,6 +2,9 @@
 
 import Link from 'next/link'
 
+import { SpoilerText } from '@/components/spoiler-blur'
+import { useSpoilerProtection } from '@/hooks/use-app-settings'
+
 import type { GameDetail } from '@/types'
 
 type GameOverviewProps = {
@@ -15,14 +18,30 @@ const splitBySeparator = (value?: string) =>
     .map((item) => item.trim())
     .filter(Boolean)
 
-const OutlineTag = ({ value, onClick }: { value: string; onClick?: () => void }) => (
+const OutlineTag = ({
+  value,
+  onClick,
+  blurText = false,
+}: {
+  value: string
+  onClick?: () => void
+  blurText?: boolean
+}) => (
   <button
     type="button"
     onClick={onClick}
     disabled={!onClick}
-    className="bg-background text-foreground dark:bg-input/30 dark:border-input focus-visible:ring-ring after:bg-primary/5 relative inline-flex overflow-hidden rounded-md border px-2 py-0.5 text-xs shadow-xs after:pointer-events-none after:absolute after:inset-0 after:opacity-0 focus-visible:ring-2 focus-visible:outline-none enabled:hover:after:opacity-100 disabled:pointer-events-none motion-safe:after:transition-opacity motion-safe:after:duration-300"
+    className="group/tag bg-background text-foreground dark:bg-input/30 dark:border-input focus-visible:ring-ring after:bg-primary/5 relative inline-flex overflow-hidden rounded-md border px-2 py-0.5 text-xs shadow-xs after:pointer-events-none after:absolute after:inset-0 after:opacity-0 focus-visible:ring-2 focus-visible:outline-none enabled:hover:after:opacity-100 disabled:pointer-events-none motion-safe:after:transition-opacity motion-safe:after:duration-300"
   >
-    {value}
+    <span
+      className={
+        blurText
+          ? 'blur-[4px] transition-[filter] duration-200 select-none group-hover/tag:blur-none group-focus-visible/tag:blur-none'
+          : undefined
+      }
+    >
+      {value}
+    </span>
   </button>
 )
 
@@ -56,14 +75,20 @@ const InfoRow = ({
 )
 
 export default function GameOverview({ game, onSearch }: GameOverviewProps) {
+  const spoilerProtection = useSpoilerProtection()
+
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="space-y-4 rounded-md border p-4">
         <div>
           <div className="mb-2 text-base font-semibold">游戏简介</div>
-          <div className="text-foreground/90 text-sm leading-6 whitespace-pre-wrap">
+          <SpoilerText
+            key={game.id}
+            enabled={Boolean(game.summary?.trim())}
+            className="text-foreground/90 text-sm leading-6 whitespace-pre-wrap"
+          >
             {game.summary || '-'}
-          </div>
+          </SpoilerText>
         </div>
 
         <div>
@@ -71,7 +96,12 @@ export default function GameOverview({ game, onSearch }: GameOverviewProps) {
           <div className="flex flex-wrap gap-2">
             {game.tags.length > 0 ? (
               game.tags.map((tag) => (
-                <OutlineTag key={tag} value={tag} onClick={() => onSearch(tag)} />
+                <OutlineTag
+                  key={tag}
+                  value={tag}
+                  blurText={spoilerProtection}
+                  onClick={() => onSearch(tag)}
+                />
               ))
             ) : (
               <OutlineTag value="-" />

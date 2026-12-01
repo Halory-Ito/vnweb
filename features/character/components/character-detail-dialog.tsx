@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { SpoilerText } from '@/components/spoiler-blur'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -168,9 +169,13 @@ export function CharacterDetailDialog({
 
           <div className="space-y-2 border-t pt-4">
             <div className="text-sm font-semibold">角色简介</div>
-            <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-wrap">
+            <SpoilerText
+              key={character.id}
+              enabled={Boolean(character.description?.trim())}
+              className="text-muted-foreground text-sm leading-relaxed whitespace-pre-wrap"
+            >
               {character.description || '暂无简介'}
-            </p>
+            </SpoilerText>
           </div>
 
           <div className="space-y-2 border-t pt-4">
