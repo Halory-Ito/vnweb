@@ -1,6 +1,7 @@
-import archiver from 'archiver'
 import { NextRequest, NextResponse } from 'next/server'
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
+import path from 'node:path'
 
 import {
   collectBackupSettingsFiles,
@@ -11,81 +12,65 @@ import {
   readGameSaveBackupConfig as getGameSaveConfig,
 } from '@/lib/server/config-rw'
 import { getDbPath } from '@/lib/server/database-config.mjs'
+import { getTempDir } from '@/lib/server/runtime-paths.mjs'
+import { createSyncBackupArchive } from '@/lib/server/sync-backup-archive'
+import { measurePathStats } from '@/lib/server/sync-backup-summary'
 
 export async function POST(_req: NextRequest) {
+  const workDir = path.join(getTempDir(), `local-export-${randomUUID()}`)
   try {
     const options = await readBackupContentConfig()
+
+    const dbPath = getDbPath()
+    if (!fs.existsSync(dbPath)) {
+      return NextResponse.json({ error: '数据库文件不存在，无法导出' }, { status: 400 })
+    }
+
+    const gameSaveConfig = await getGameSaveConfig()
+    const gameSaveDir =
+      gameSaveConfig.enabled && gameSaveConfig.directory ? gameSaveConfig.directory.trim() : ''
+    if (
+      options.gameSaves &&
+      gameSaveConfig.enabled &&
+      (!gameSaveDir || !fs.existsSync(gameSaveDir))
+    ) {
+      return NextResponse.json(
+        { error: '游戏存档目录未设置或不存在，请先在设置中配置游戏存档或取消勾选游戏存档' },
+        { status: 400 },
+      )
+    }
+    const shouldExportGameSaves = Boolean(
+      options.gameSaves && gameSaveConfig.enabled && gameSaveDir && fs.existsSync(gameSaveDir),
+    )
+
     const [assetFiles, settingsFiles] = await Promise.all([
       collectSelectedBackupAssets(options),
       collectBackupSettingsFiles(),
     ])
 
-    // 创建归档
-    const archive = archiver('zip', { zlib: { level: 9 } })
+    const dbSize = (await fs.promises.stat(dbPath)).size
+    const gameSaveStats = shouldExportGameSaves
+      ? await measurePathStats(gameSaveDir)
+      : { size: 0, fileCount: 0 }
+    const assetsTotalSize = assetFiles.reduce((sum, file) => sum + file.size, 0)
+    const settingsTotalSize = settingsFiles.reduce((sum, file) => sum + file.size, 0)
+    const totalSize = dbSize + settingsTotalSize + gameSaveStats.size + assetsTotalSize
 
-    // 设置响应头
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
     const fileName = `vnweb-backup-${timestamp}.zip`
+    const outputPath = path.join(workDir, fileName)
 
-    const chunks: Uint8Array[] = []
-    archive.on('data', (chunk: Uint8Array) => {
-      chunks.push(chunk)
+    await createSyncBackupArchive({
+      dbPath,
+      assetFiles,
+      settingsFiles,
+      gameSaveDir: shouldExportGameSaves ? gameSaveDir : null,
+      options,
+      outputPath,
+      uncompressedTotalSize: totalSize,
     })
 
-    // 1. 导出数据库
-    const dbPath = getDbPath()
-    if (fs.existsSync(dbPath)) {
-      const dbBuffer = fs.readFileSync(dbPath)
-      archive.append(dbBuffer, { name: 'database/local.db' })
-    }
-
-    // 2. 按所选分类导出静态资源
-    for (const file of assetFiles) {
-      archive.file(file.localPath, { name: file.archivePath })
-    }
-
-    // 3. 导出所有设置文件
-    for (const file of settingsFiles) {
-      archive.file(file.localPath, { name: file.archivePath })
-    }
-
-    // 4. 导出游戏存档目录
-    if (options.gameSaves) {
-      const gameSaveConfig = await getGameSaveConfig()
-      if (gameSaveConfig.enabled && gameSaveConfig.directory) {
-        const saveDir = gameSaveConfig.directory.trim()
-        if (saveDir && fs.existsSync(saveDir)) {
-          archive.directory(saveDir, 'game-saves')
-        }
-      }
-    }
-
-    // 4. 添加备份元信息
-    const backupInfo = {
-      version: '1.0.0',
-      createdAt: new Date().toISOString(),
-      description: 'VNWeb Database Backup',
-      content: options,
-    }
-    archive.append(JSON.stringify(backupInfo, null, 2), {
-      name: 'backup-info.json',
-    })
-
-    // 完成归档
-    await new Promise<void>((resolve, reject) => {
-      archive.on('end', () => resolve())
-      archive.on('error', (err: Error) => reject(err))
-      archive.finalize()
-    })
-
-    // 合并所有 chunks
-    const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0)
-    const result = new Uint8Array(totalLength)
-    let offset = 0
-    for (const chunk of chunks) {
-      result.set(chunk, offset)
-      offset += chunk.length
-    }
+    const result = await fs.promises.readFile(outputPath)
 
     return new NextResponse(result, {
       headers: {
@@ -96,5 +81,7 @@ export async function POST(_req: NextRequest) {
   } catch (error) {
     console.error('Export backup failed:', error)
     return NextResponse.json({ error: (error as Error).message || '导出备份失败' }, { status: 500 })
+  } finally {
+    await fs.promises.rm(workDir, { recursive: true, force: true }).catch(() => {})
   }
 }

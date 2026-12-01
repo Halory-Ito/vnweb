@@ -1,9 +1,7 @@
 import {
   BackupContentSection,
   BackupSettingsProvider,
-  ExportSection,
   GameSaveSection,
-  ImportSection,
   LocalBackupSection,
   PlatformImportSection,
   SyncServerPanel,
@@ -23,8 +21,6 @@ export default function BackupPage() {
         <BackupContentSection />
         <GameSaveSection />
         <LocalBackupSection />
-        <ExportSection />
-        <ImportSection />
         <PlatformImportSection />
       </div>
     </BackupSettingsProvider>

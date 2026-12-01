@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
 import {
+  collectBackupSettingsFiles,
   mergeBackupAssetDirectory,
   restoreBackupSettingsDirectory,
 } from '@/lib/server/backup-content'
@@ -10,77 +13,82 @@ import { readGameSaveBackupConfig as getGameSaveConfig } from '@/lib/server/conf
 import { getDbPath } from '@/lib/server/database-config.mjs'
 import { migrateLegacyLibraryLogoDirectory } from '@/lib/server/library-folder-logo-files'
 import { getAssetsDir, getLegacyPublicAssetsDir, getTempDir } from '@/lib/server/runtime-paths.mjs'
+import {
+  extractSyncBackupArchive,
+  inspectSyncBackupArchive,
+  type InspectedSyncArchive,
+} from '@/lib/server/sync-backup-archive'
 
-// 获取 assets 目录路径
-function getAssetsPath() {
-  return getAssetsDir()
+function getLocalBackupDir() {
+  return path.join(os.homedir(), 'Documents', 'VnBackups')
 }
 
-// 获取 public/assets 目录路径
-function getPublicAssetsPath() {
-  return getLegacyPublicAssetsDir()
+async function backupTargetedSubEntries(
+  localRootDir: string,
+  backupSubRootDir: string,
+  subEntries: string[],
+) {
+  if (!fs.existsSync(localRootDir)) return
+  for (const name of subEntries) {
+    const srcPath = path.join(localRootDir, name)
+    if (!fs.existsSync(srcPath)) continue
+    const destPath = path.join(backupSubRootDir, name)
+    await fs.promises.mkdir(path.dirname(destPath), { recursive: true })
+    await fs.promises.cp(srcPath, destPath, { recursive: true })
+  }
 }
 
-// 解压 zip 文件
-async function extractZip(
-  buffer: Buffer,
-  targetDir: string,
-): Promise<{
-  dbPath: string | null
-  assetsDir: string | null
-  publicAssetsDir: string | null
-  gameSavesDir: string | null
-  settingsDir: string | null
-}> {
-  // 动态导入 adm-zip
-  const AdmZip = (await import('adm-zip')).default
-  const zip = new AdmZip(buffer)
-  const resolvedRoot = path.resolve(targetDir)
+async function backupLocalFilesBeforeImport(timestamp: string, inspected: InspectedSyncArchive) {
+  const backupDir = path.join(getLocalBackupDir(), `local-restore-before-${timestamp}`)
+  await fs.promises.mkdir(backupDir, { recursive: true })
 
-  let dbPath: string | null = null
-
-  // 提取所有文件
-  const entries = zip.getEntries()
-  for (const entry of entries) {
-    const entryPath = entry.entryName
-
-    // 跳过目录
-    if (entry.isDirectory) {
-      continue
-    }
-
-    if (
-      !entryPath.startsWith('database/') &&
-      !entryPath.startsWith('assets/') &&
-      !entryPath.startsWith('public-assets/') &&
-      !entryPath.startsWith('game-saves/') &&
-      !entryPath.startsWith('settings/')
-    ) {
-      continue
-    }
-
-    const targetPath = path.resolve(targetDir, entryPath)
-    if (!targetPath.startsWith(resolvedRoot + path.sep)) {
-      continue
-    }
-
-    await fs.promises.mkdir(path.dirname(targetPath), { recursive: true })
-    await fs.promises.writeFile(targetPath, entry.getData())
-    if (entryPath.startsWith('database/')) {
-      dbPath = targetPath
+  if (inspected.hasGameSaves) {
+    const gameSaveConfig = await getGameSaveConfig()
+    if (gameSaveConfig.enabled && gameSaveConfig.directory) {
+      const saveDir = gameSaveConfig.directory.trim()
+      if (saveDir && fs.existsSync(saveDir)) {
+        await fs.promises.cp(saveDir, path.join(backupDir, 'game-saves'), { recursive: true })
+      }
     }
   }
 
-  return {
-    dbPath,
-    assetsDir: path.join(targetDir, 'assets'),
-    publicAssetsDir: path.join(targetDir, 'public-assets'),
-    gameSavesDir: path.join(targetDir, 'game-saves'),
-    settingsDir: path.join(targetDir, 'settings'),
+  if (inspected.hasLocalDb) {
+    const dbPath = getDbPath()
+    if (fs.existsSync(dbPath)) {
+      await fs.promises.copyFile(dbPath, path.join(backupDir, 'local.db'))
+    }
   }
+
+  if (inspected.hasAssets) {
+    await backupTargetedSubEntries(
+      getAssetsDir(),
+      path.join(backupDir, 'assets'),
+      inspected.assetSubEntries,
+    )
+  }
+
+  if (inspected.hasPublicAssets) {
+    await backupTargetedSubEntries(
+      getLegacyPublicAssetsDir(),
+      path.join(backupDir, 'public-assets'),
+      inspected.publicAssetSubEntries,
+    )
+  }
+
+  if (inspected.hasSettings) {
+    const settingsFiles = await collectBackupSettingsFiles()
+    for (const file of settingsFiles) {
+      const destPath = path.join(backupDir, ...file.archivePath.split('/'))
+      await fs.promises.mkdir(path.dirname(destPath), { recursive: true })
+      await fs.promises.copyFile(file.localPath, destPath)
+    }
+  }
+
+  return backupDir
 }
 
 export async function POST(req: NextRequest) {
+  const workDir = path.join(getTempDir(), `local-import-${randomUUID()}`)
   try {
     const formData = await req.formData()
     const file = formData.get('file')
@@ -89,86 +97,66 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '未检测到上传文件' }, { status: 400 })
     }
 
-    if (!file.name.endsWith('.zip')) {
+    if (!file.name.toLowerCase().endsWith('.zip')) {
       return NextResponse.json({ error: '仅支持 ZIP 格式的备份文件' }, { status: 400 })
     }
 
-    // 读取文件内容
     const arrayBuffer = await file.arrayBuffer()
     const buffer = Buffer.from(arrayBuffer)
 
-    // 创建临时目录
-    const tempDir = getTempDir()
-    await fs.promises.mkdir(tempDir, { recursive: true })
+    await fs.promises.mkdir(workDir, { recursive: true })
+    const localZipPath = path.join(workDir, 'backup.zip')
+    const extractDir = path.join(workDir, 'extracted')
+    await fs.promises.writeFile(localZipPath, buffer)
 
-    try {
-      // 解压文件
-      const {
-        dbPath: extractedDbPath,
-        assetsDir: extractedAssetsPath,
-        publicAssetsDir: extractedPublicAssetsPath,
-        gameSavesDir: extractedGameSavesDir,
-        settingsDir: extractedSettingsDir,
-      } = await extractZip(buffer, tempDir)
-
-      // 替换数据库文件
-      const currentDbPath = getDbPath()
-      if (extractedDbPath && fs.existsSync(/*turbopackIgnore: true*/ extractedDbPath)) {
-        // 备份当前数据库
-        const backupPath = currentDbPath + '.bak'
-        if (fs.existsSync(currentDbPath)) {
-          await fs.promises.copyFile(currentDbPath, backupPath)
-        }
-
-        // 替换数据库
-        await fs.promises.copyFile(extractedDbPath, currentDbPath)
-      }
-
-      // 合并恢复 assets 与 public/assets 目录
-      if (extractedAssetsPath) {
-        await mergeBackupAssetDirectory(extractedAssetsPath, getAssetsPath())
-      }
-      if (extractedPublicAssetsPath) {
-        await mergeBackupAssetDirectory(extractedPublicAssetsPath, getPublicAssetsPath())
-      }
-      await migrateLegacyLibraryLogoDirectory()
-
-      // 恢复游戏存档目录
-      if (extractedGameSavesDir && fs.existsSync(/*turbopackIgnore: true*/ extractedGameSavesDir)) {
-        const gameSaveConfig = await getGameSaveConfig()
-        if (gameSaveConfig.enabled && gameSaveConfig.directory) {
-          const currentSaveDir = gameSaveConfig.directory.trim()
-          if (currentSaveDir) {
-            // 备份当前存档目录
-            if (fs.existsSync(currentSaveDir)) {
-              const backupSaveDir = currentSaveDir + '.bak'
-              await fs.promises.rm(backupSaveDir, { force: true })
-              await fs.promises.rename(currentSaveDir, backupSaveDir)
-            }
-
-            // 复制新存档
-            await fs.promises.cp(extractedGameSavesDir, currentSaveDir, {
-              recursive: true,
-            })
-          }
-        }
-      }
-
-      // 恢复设置文件
-      if (extractedSettingsDir) {
-        await restoreBackupSettingsDirectory(extractedSettingsDir)
-      }
-
-      return NextResponse.json({
-        success: true,
-        message: '备份导入成功',
-      })
-    } finally {
-      // 清理临时目录
-      await fs.promises.rm(tempDir, { recursive: true, force: true })
+    const inspected = await inspectSyncBackupArchive(localZipPath)
+    if (inspected.entryCount === 0) {
+      return NextResponse.json({ error: '备份压缩包中未找到可恢复的数据文件' }, { status: 400 })
     }
+
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+    const backupDir = await backupLocalFilesBeforeImport(timestamp, inspected)
+    const extracted = await extractSyncBackupArchive(localZipPath, extractDir)
+
+    if (inspected.hasAssets) {
+      await mergeBackupAssetDirectory(extracted.assetsDir, getAssetsDir())
+      await migrateLegacyLibraryLogoDirectory()
+    }
+    if (inspected.hasPublicAssets) {
+      await mergeBackupAssetDirectory(extracted.publicAssetsDir, getLegacyPublicAssetsDir())
+    }
+    if (inspected.hasGameSaves && fs.existsSync(/*turbopackIgnore: true*/ extracted.gameSavesDir)) {
+      const gameSaveConfig = await getGameSaveConfig()
+      if (gameSaveConfig.enabled && gameSaveConfig.directory) {
+        const saveDir = gameSaveConfig.directory.trim()
+        if (saveDir) {
+          await fs.promises.mkdir(saveDir, { recursive: true })
+          await fs.promises.cp(extracted.gameSavesDir, saveDir, { recursive: true, force: true })
+        }
+      }
+    }
+    if (
+      inspected.hasLocalDb &&
+      extracted.dbPath &&
+      fs.existsSync(/*turbopackIgnore: true*/ extracted.dbPath)
+    ) {
+      const dbPath = getDbPath()
+      await fs.promises.mkdir(path.dirname(dbPath), { recursive: true })
+      await fs.promises.copyFile(extracted.dbPath, dbPath)
+    }
+    if (inspected.hasSettings) {
+      await restoreBackupSettingsDirectory(extracted.settingsDir)
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: '备份导入成功',
+      backupDir,
+    })
   } catch (error) {
     console.error('Import backup failed:', error)
     return NextResponse.json({ error: (error as Error).message || '导入备份失败' }, { status: 500 })
+  } finally {
+    await fs.promises.rm(workDir, { recursive: true, force: true }).catch(() => {})
   }
 }
