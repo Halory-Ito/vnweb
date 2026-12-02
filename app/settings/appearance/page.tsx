@@ -9,6 +9,7 @@ import {
   LayoutSection,
   StartupSection,
   StatusSection,
+  SurfaceSection,
 } from '@/features/appearance'
 
 import type { Metadata } from 'next'
@@ -29,6 +30,7 @@ export default function AppearancePage() {
         <BackgroundSection />
         <StartupSection />
         <GlassSection />
+        <SurfaceSection />
         <ChartSection />
         <GuideSection />
       </div>

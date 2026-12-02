@@ -64,6 +64,7 @@ export function EndingCard({ name, type, cover, progress, onClick }: EndingCardP
   return (
     <button
       type="button"
+      data-slot="card"
       onClick={onClick}
       className={cn(
         'group relative flex w-full items-center gap-5 rounded-xl border bg-background p-5 text-left shadow-xs dark:border-input dark:bg-input/30',

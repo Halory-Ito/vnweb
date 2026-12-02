@@ -37,6 +37,7 @@ export function GameMemoryCard({
   return (
     <Link
       href={`/game/info/${gameId}/memory/${item.id}`}
+      data-slot="card"
       onClick={(event) => {
         if (!onToggleSelect) {
           return

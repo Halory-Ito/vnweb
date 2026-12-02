@@ -46,6 +46,18 @@
     "blur": 4,
     "opacity": 80
   },
+  "surface": {
+    "card": {
+      "color": "",
+      "opacity": null,
+      "blur": 0
+    },
+    "button": {
+      "color": "",
+      "opacity": null,
+      "blur": 0
+    }
+  },
   "status": {
     "color": {},
     "names": {}

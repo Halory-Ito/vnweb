@@ -19,6 +19,11 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { APP_NAME_MAX_LENGTH, APP_SETTINGS_STORAGE_KEY } from '@/lib/settings/app-settings'
 import { BORDERLESS_STORAGE_KEY, DEFAULT_LAYOUT_SETTINGS } from '@/lib/settings/layout-settings'
+import {
+  DEFAULT_CUSTOM_SURFACE_OPACITY,
+  MAX_SURFACE_BLUR,
+  SURFACE_SETTINGS_STORAGE_KEY,
+} from '@/lib/settings/surface-settings'
 import { GameWebMcpTools } from '@/webmcp/game'
 import { GuideWebMcpTools } from '@/webmcp/guide'
 import { OstWebMcpTools } from '@/webmcp/ost'
@@ -39,6 +44,56 @@ const borderlessScript = `
     const value = JSON.parse(stored);
     if (typeof value === 'boolean') {
       document.documentElement.toggleAttribute('data-borderless', value);
+    }
+  } catch {}
+`
+
+const surfaceInitScript = `
+  try {
+    var rawSurface = localStorage.getItem(${JSON.stringify(SURFACE_SETTINGS_STORAGE_KEY)});
+    if (rawSurface) {
+      var parsedSurface = JSON.parse(rawSurface);
+      if (parsedSurface && typeof parsedSurface === 'object') {
+        var root = document.documentElement;
+        var normColor = function (val) {
+          if (typeof val !== 'string') return '';
+          var s = val.trim().toLowerCase();
+          if (/^#[0-9a-f]{6}$/.test(s)) return s;
+          if (/^#[0-9a-f]{3}$/.test(s)) return '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3];
+          return '';
+        };
+        var normInt = function (val, min, max) {
+          if (val === null || val === undefined || typeof val === 'boolean') return null;
+          if (typeof val === 'string' && !val.trim()) return null;
+          var n = typeof val === 'number' ? val : Number(val);
+          if (!isFinite(n)) return null;
+          return Math.min(max, Math.max(min, Math.round(n)));
+        };
+        var applySurface = function (prefix, rawItem, isButton) {
+          var item = rawItem && typeof rawItem === 'object' ? rawItem : {};
+          var color = normColor(item.color);
+          var opacity = normInt(item.opacity, 0, 100);
+          var blur = normInt(item.blur, 0, ${MAX_SURFACE_BLUR}) || 0;
+          if (color !== '' || opacity !== null) {
+            var base = color || 'var(--card)';
+            var alpha = opacity !== null ? opacity : ${DEFAULT_CUSTOM_SURFACE_OPACITY};
+            root.style.setProperty('--app-' + prefix + '-surface-bg', 'color-mix(in srgb, ' + base + ' ' + alpha + '%, transparent)');
+            if (isButton) {
+              var hoverBg = alpha <= 88
+                ? 'color-mix(in srgb, ' + base + ' ' + (alpha + 12) + '%, transparent)'
+                : 'color-mix(in srgb, ' + base + ' 88%, var(--foreground))';
+              root.style.setProperty('--app-button-surface-hover-bg', hoverBg);
+            }
+            root.setAttribute('data-custom-' + prefix + '-bg', '');
+          }
+          if (blur > 0) {
+            root.style.setProperty('--app-' + prefix + '-surface-blur', blur + 'px');
+            root.setAttribute('data-custom-' + prefix + '-blur', '');
+          }
+        };
+        applySurface('card', parsedSurface.card, false);
+        applySurface('button', parsedSurface.button, true);
+      }
     }
   } catch {}
 `
@@ -114,6 +169,9 @@ export default function RootLayout({
       <body>
         <Script id="vnweb-borderless-init" strategy="beforeInteractive">
           {borderlessScript}
+        </Script>
+        <Script id="vnweb-surface-init" strategy="beforeInteractive">
+          {surfaceInitScript}
         </Script>
         <Script id="vnweb-app-branding-init" strategy="beforeInteractive">
           {appBrandingScript}

@@ -76,6 +76,16 @@ import {
   notifyStartupSettingsChanged,
   writeStartupSettings,
 } from '@/lib/settings/startup-settings'
+import {
+  applySurfaceSettingsToDocument,
+  getSurfaceConfigApi,
+  normalizeSurfaceSettings,
+  notifySurfaceSettingsChanged,
+  readSurfaceSettings,
+  SURFACE_SETTINGS_EVENT,
+  SURFACE_SETTINGS_STORAGE_KEY,
+  writeSurfaceSettings,
+} from '@/lib/settings/surface-settings'
 
 const bootstrappedStores = new WeakSet<ReturnType<typeof useStore>>()
 const layoutBootstrapReadyAtom = atom(false)
@@ -138,6 +148,27 @@ export function useAppAppearance() {
 
     return () => {
       window.removeEventListener(GLASS_SETTINGS_EVENT, syncGlassSettings)
+      window.removeEventListener('storage', handleStorage)
+    }
+  }, [])
+
+  useEffect(() => {
+    const syncSurfaceSettings = () => {
+      applySurfaceSettingsToDocument(readSurfaceSettings())
+    }
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === SURFACE_SETTINGS_STORAGE_KEY) {
+        syncSurfaceSettings()
+      }
+    }
+
+    syncSurfaceSettings()
+    window.addEventListener(SURFACE_SETTINGS_EVENT, syncSurfaceSettings)
+    window.addEventListener('storage', handleStorage)
+
+    return () => {
+      window.removeEventListener(SURFACE_SETTINGS_EVENT, syncSurfaceSettings)
       window.removeEventListener('storage', handleStorage)
     }
   }, [])
@@ -359,6 +390,18 @@ export function useAppAppearance() {
       })
       .catch((error) => {
         console.error('Bootstrap app settings failed:', error)
+      })
+
+    void getSurfaceConfigApi()
+      .then((res) => {
+        if (!res?.data) return
+        const normalized = normalizeSurfaceSettings(res.data)
+        writeSurfaceSettings(normalized)
+        applySurfaceSettingsToDocument(normalized)
+        notifySurfaceSettingsChanged()
+      })
+      .catch((error) => {
+        console.error('Bootstrap surface settings failed:', error)
       })
   }, [store])
 }

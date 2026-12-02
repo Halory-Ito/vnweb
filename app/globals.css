@@ -98,6 +98,102 @@
   border-color: transparent;
 }
 
+:root[data-custom-card-bg]
+  :where(
+    [data-slot='card'],
+    [data-surface='card'],
+    [class~='dark:bg-input/20'],
+    [class~='dark:bg-input/30'],
+    [class~='bg-card'],
+    [class~='bg-card/75']
+  ):not(
+    :where(
+      [data-surface='button'],
+      [data-slot='button'],
+      [data-slot='input'],
+      [data-slot='textarea'],
+      [data-slot='select-trigger'],
+      [data-slot='checkbox'],
+      [data-slot='radio-group-item'],
+      [data-slot='input-group'],
+      [data-slot='input-otp-slot'],
+      [data-slot='combobox-chips'],
+      [data-slot='toggle'],
+      [data-slot='toggle-group-item'],
+      [data-slot='alert'],
+      button:not([data-slot='card'], [data-surface='card'])
+    )
+  ) {
+  background-color: var(--app-card-surface-bg);
+}
+
+:root[data-custom-card-blur]
+  :where(
+    [data-slot='card'],
+    [data-surface='card'],
+    [class~='dark:bg-input/20'],
+    [class~='dark:bg-input/30'],
+    [class~='bg-card'],
+    [class~='bg-card/75']
+  ):not(
+    :where(
+      [data-surface='button'],
+      [data-slot='button'],
+      [data-slot='input'],
+      [data-slot='textarea'],
+      [data-slot='select-trigger'],
+      [data-slot='checkbox'],
+      [data-slot='radio-group-item'],
+      [data-slot='input-group'],
+      [data-slot='input-otp-slot'],
+      [data-slot='combobox-chips'],
+      [data-slot='toggle'],
+      [data-slot='toggle-group-item'],
+      [data-slot='alert'],
+      button:not([data-slot='card'], [data-surface='card'])
+    )
+  ) {
+  -webkit-backdrop-filter: blur(var(--app-card-surface-blur));
+  backdrop-filter: blur(var(--app-card-surface-blur));
+}
+
+:root[data-custom-button-bg]
+  :where(
+    [data-surface='button'][data-variant='outline'],
+    [data-slot='button'][data-variant='outline'],
+    [data-slot='toggle'][data-variant='outline'],
+    [data-slot='toggle-group-item'][data-variant='outline']
+  ) {
+  background-color: var(--app-button-surface-bg);
+}
+
+:root[data-custom-button-bg]
+  :where(
+    [data-surface='button'][data-variant='outline']:not(:disabled, [aria-disabled='true']):hover,
+    [data-slot='button'][data-variant='outline']:not(:disabled, [aria-disabled='true']):hover,
+    [data-slot='toggle'][data-variant='outline']:not(:disabled, [aria-disabled='true']):hover,
+    [data-slot='toggle-group-item'][data-variant='outline']:not(
+        :disabled,
+        [aria-disabled='true']
+      ):hover,
+    [data-surface='button'][data-variant='outline'][data-state='on'],
+    [data-slot='toggle'][data-variant='outline'][data-state='on'],
+    [data-slot='toggle-group-item'][data-variant='outline'][data-state='on']
+  ) {
+  background-color: var(--app-button-surface-hover-bg);
+}
+
+:root[data-custom-button-blur]
+  :where(
+    [data-surface='button'][data-variant='outline'],
+    [data-slot='button'][data-variant='outline'],
+    [data-slot='toggle'][data-variant='outline'],
+    [data-slot='toggle-group-item'][data-variant='outline']
+  ) {
+  -webkit-backdrop-filter: blur(var(--app-button-surface-blur));
+  backdrop-filter: blur(var(--app-button-surface-blur));
+}
+
 .app-bg-image-layer {
   background-position: center;
   background-repeat: no-repeat;

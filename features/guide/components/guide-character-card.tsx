@@ -73,6 +73,7 @@ export function GuideCharacterCard({ ending, progress, onClick }: GuideCharacter
   return (
     <button
       type="button"
+      data-slot="card"
       onClick={onClick}
       className={cn(
         'group relative flex flex-col items-center gap-3 rounded-xl border p-4 transition-all duration-200 cursor-pointer text-left',

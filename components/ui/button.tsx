@@ -51,6 +51,7 @@ function Button({
   return (
     <Comp
       data-slot="button"
+      data-surface="button"
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}

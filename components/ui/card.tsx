@@ -23,7 +23,14 @@ function Card({
   variant = 'default',
   ...props
 }: React.ComponentProps<'div'> & { variant: 'default' | 'outline' }) {
-  return <div data-slot="card" className={cn(cardVariants({ variant }), className)} {...props} />
+  return (
+    <div
+      data-slot="card"
+      data-surface="card"
+      className={cn(cardVariants({ variant }), className)}
+      {...props}
+    />
+  )
 }
 
 function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
