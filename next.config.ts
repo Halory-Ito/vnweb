@@ -1,9 +1,50 @@
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import type { NextConfig } from 'next'
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url))
+
+function getLocalAllowedDevOrigins(): string[] {
+  const ips: string[] = []
+  const interfaces = os.networkInterfaces()
+
+  for (const entries of Object.values(interfaces)) {
+    if (!entries) continue
+    for (const entry of entries) {
+      if (entry.internal) continue
+      if (String(entry.family) !== 'IPv4' && String(entry.family) !== '4') continue
+      const mac = (entry.mac ?? '').trim().toLowerCase()
+      if (!mac || mac === '00:00:00:00:00:00') continue
+
+      const ip = entry.address
+      if (
+        ip === '0.0.0.0' ||
+        ip.startsWith('127.') ||
+        ip.startsWith('169.254.') ||
+        ip.startsWith('198.18.') ||
+        ip.startsWith('198.19.')
+      ) {
+        continue
+      }
+      ips.push(ip)
+    }
+  }
+
+  return ips
+}
+
+const staticAllowedDevOrigins = [
+  'http://localhost:8999',
+  'http://192.168.1.6:8999',
+  'http://192.168.1.6',
+  '10.180.55.235',
+]
+
+const allowedDevOrigins = Array.from(
+  new Set([...staticAllowedDevOrigins, ...getLocalAllowedDevOrigins()]),
+)
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -40,12 +81,7 @@ const nextConfig: NextConfig = {
   logging: {
     incomingRequests: false, // 关闭请求日志
   },
-  allowedDevOrigins: [
-    'http://localhost:8999',
-    'http://192.168.1.6:8999',
-    'http://192.168.1.6',
-    '10.180.55.235',
-  ],
+  allowedDevOrigins,
   images: {
     remotePatterns: [
       {

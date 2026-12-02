@@ -5,11 +5,14 @@ export async function register() {
   const { registerLocalGameRequestGuard } = await import('@/lib/server/game-launch-security')
   registerLocalGameRequestGuard()
 
+  const { registerIpAccessControlGuard } = await import('@/lib/server/ip-access-control')
+  registerIpAccessControlGuard()
+
   const { ensureRuntimeInitialized } = await import('@/lib/server/bootstrap')
   await ensureRuntimeInitialized()
 
   const { resumeRunningGameTrackers } = await import('@/lib/server/game-tracker')
-  void resumeRunningGameTrackers().catch((error) => {
+  await resumeRunningGameTrackers().catch((error) => {
     console.error('[Instrumentation] Resume game trackers failed:', error)
   })
 }

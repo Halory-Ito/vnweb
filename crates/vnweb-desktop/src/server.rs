@@ -8,7 +8,9 @@ use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use crate::paths::{read_app_settings, RuntimePaths, DEFAULT_APP_PORT};
+use crate::paths::{
+    is_loopback_only_allowed_ips, read_app_settings, AppSettings, RuntimePaths, DEFAULT_APP_PORT,
+};
 
 #[cfg(windows)]
 use std::os::windows::io::AsRawHandle;
@@ -102,7 +104,17 @@ impl Default for ServerManager {
     }
 }
 
-pub fn pick_available_port(preferred: u16) -> Result<u16, String> {
+fn is_port_available(bind_host: &str, port: u16) -> bool {
+    if TcpListener::bind((bind_host, port)).is_err() {
+        return false;
+    }
+    if bind_host != "127.0.0.1" && TcpListener::bind(("127.0.0.1", port)).is_err() {
+        return false;
+    }
+    true
+}
+
+pub fn pick_available_port(preferred: u16, bind_host: &str) -> Result<u16, String> {
     let start = if preferred == 0 {
         DEFAULT_APP_PORT
     } else {
@@ -111,18 +123,39 @@ pub fn pick_available_port(preferred: u16) -> Result<u16, String> {
     let end = start.saturating_add(100);
 
     for port in start..=end {
-        if TcpListener::bind(("127.0.0.1", port)).is_ok() {
+        if is_port_available(bind_host, port) {
             return Ok(port);
         }
     }
 
-    let listener = TcpListener::bind(("127.0.0.1", 0))
+    let listener = TcpListener::bind((bind_host, 0))
+        .or_else(|_| TcpListener::bind(("127.0.0.1", 0)))
         .map_err(|e| format!("无法分配可用的本地端口: {e}"))?;
     let port = listener
         .local_addr()
         .map_err(|e| format!("读取分配端口失败: {e}"))?
         .port();
     Ok(port)
+}
+
+fn resolve_server_host(app_settings: &AppSettings) -> String {
+    env::var("VNWEB_HOST")
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .or_else(|| {
+            env::var("HOSTNAME")
+                .ok()
+                .map(|v| v.trim().to_string())
+                .filter(|v| !v.is_empty())
+        })
+        .unwrap_or_else(|| {
+            if is_loopback_only_allowed_ips(&app_settings.allowed_ips) {
+                "127.0.0.1".to_string()
+            } else {
+                "0.0.0.0".to_string()
+            }
+        })
 }
 
 fn read_log_tail(log_file: &Path, max_lines: usize) -> String {
@@ -200,16 +233,14 @@ impl ServerManager {
             .try_clone()
             .map_err(|e| format!("复制日志文件句柄失败: {e}"))?;
 
+        let app_settings = read_app_settings(&paths.data_dir);
         let preferred_port = env::var("VNWEB_PORT")
             .ok()
             .and_then(|v| v.trim().parse::<u16>().ok())
             .filter(|&p| p > 0)
-            .unwrap_or_else(|| read_app_settings(&paths.data_dir).port);
-        let port = pick_available_port(preferred_port)?;
-        let hostname = env::var("VNWEB_HOST")
-            .ok()
-            .filter(|v| !v.trim().is_empty())
-            .unwrap_or_else(|| "127.0.0.1".to_string());
+            .unwrap_or(app_settings.port);
+        let hostname = resolve_server_host(&app_settings);
+        let port = pick_available_port(preferred_port, &hostname)?;
 
         let server_js = paths.app_dir.join("server.js");
         if !server_js.is_file() {
@@ -336,7 +367,7 @@ mod tests {
         let occupied = TcpListener::bind(("127.0.0.1", 0)).expect("bind test listener");
         let busy_port = occupied.local_addr().expect("addr").port();
 
-        let picked = pick_available_port(busy_port).expect("pick available port");
+        let picked = pick_available_port(busy_port, "127.0.0.1").expect("pick available port");
         assert_ne!(picked, busy_port);
         assert!(picked > 0);
     }

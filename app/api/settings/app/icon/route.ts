@@ -4,10 +4,10 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import {
+  buildAppSettingsResponse,
   cleanupUnusedAppIcons,
   getAppIconAssetDir,
   readAppSettingsFromConfig,
-  resolveRuntimePort,
 } from '@/lib/server/app-settings-store'
 import { updateConfigSection } from '@/lib/server/config-rw'
 import { ALLOWED_APP_ICON_EXTENSIONS, normalizeAppSettings } from '@/lib/settings/app-settings'
@@ -141,10 +141,7 @@ export async function POST(req: NextRequest) {
       return updated
     })
 
-    return NextResponse.json({
-      data: next,
-      runtimePort: resolveRuntimePort(req),
-    })
+    return NextResponse.json(buildAppSettingsResponse(next, req))
   } catch (error) {
     console.error('Upload app icon failed:', error)
     return NextResponse.json(
@@ -168,10 +165,7 @@ export async function DELETE(req: NextRequest) {
       return updated
     })
 
-    return NextResponse.json({
-      data: next,
-      runtimePort: resolveRuntimePort(req),
-    })
+    return NextResponse.json(buildAppSettingsResponse(next, req))
   } catch (error) {
     console.error('Reset app icon failed:', error)
     return NextResponse.json(

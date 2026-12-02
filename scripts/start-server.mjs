@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { resolveServerPortSync } from '../lib/server/app-settings.mjs'
+import { resolveServerHostSync, resolveServerPortSync } from '../lib/server/app-settings.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const nextBin = path.join(repoRoot, 'node_modules', 'next', 'dist', 'bin', 'next')
@@ -21,7 +21,7 @@ if (!hasPortFlag) {
   args.push('-p', String(resolveServerPortSync()))
 }
 if (!hasHostFlag) {
-  args.push('--hostname', process.env.HOSTNAME?.trim() || '127.0.0.1')
+  args.push('--hostname', resolveServerHostSync())
 }
 args.push(...extraArgs)
 

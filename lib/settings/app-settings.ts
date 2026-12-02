@@ -1,4 +1,9 @@
 import { api } from '@/lib/request-utils'
+import {
+  areAllowedIpsEqual,
+  DEFAULT_ALLOWED_IPS,
+  normalizeAllowedIps,
+} from '@/lib/settings/ip-allowlist'
 
 export const DEFAULT_APP_NAME = 'vnweb'
 export const DEFAULT_APP_ICON_URL = '/LOGO.png'
@@ -29,6 +34,7 @@ export type AppSettings = {
   desktopIconPath: string
   port: number
   spoilerProtection: boolean
+  allowedIps: string[]
 }
 
 export type AppSettingsPatch = Partial<AppSettings>
@@ -36,6 +42,8 @@ export type AppSettingsPatch = Partial<AppSettings>
 export type AppSettingsResponse = {
   data: AppSettings
   runtimePort: number | null
+  runtimeHost: string | null
+  lanUrls: string[]
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
@@ -44,6 +52,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   desktopIconPath: '',
   port: DEFAULT_APP_PORT,
   spoilerProtection: false,
+  allowedIps: DEFAULT_ALLOWED_IPS,
 }
 
 const APP_ICON_PREFIX = '/assets/app/'
@@ -144,6 +153,7 @@ export function normalizeAppSettings(input: unknown): AppSettings {
     desktopIconPath,
     port: isValidAppPort(rawPort) ? rawPort : DEFAULT_APP_PORT,
     spoilerProtection: source.spoilerProtection === true,
+    allowedIps: normalizeAllowedIps(source.allowedIps),
   }
 }
 
@@ -164,7 +174,8 @@ function areAppSettingsEqual(a: AppSettings, b: AppSettings): boolean {
     a.iconPath === b.iconPath &&
     a.desktopIconPath === b.desktopIconPath &&
     a.port === b.port &&
-    a.spoilerProtection === b.spoilerProtection
+    a.spoilerProtection === b.spoilerProtection &&
+    areAllowedIpsEqual(a.allowedIps, b.allowedIps)
   )
 }
 

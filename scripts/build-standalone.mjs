@@ -15,10 +15,18 @@ setlocal EnableExtensions
 set "VNWEB_APP_DIR=%~dp0"
 if "%VNWEB_APP_DIR:~-1%"=="\\" set "VNWEB_APP_DIR=%VNWEB_APP_DIR:~0,-1%"
 if not defined VNWEB_DATA_DIR set "VNWEB_DATA_DIR=%VNWEB_APP_DIR%\\user-data"
-if not defined HOSTNAME set "HOSTNAME=127.0.0.1"
 
 set "NODE_BIN=node"
 if exist "%VNWEB_APP_DIR%\\runtime\\node.exe" set "NODE_BIN=%VNWEB_APP_DIR%\\runtime\\node.exe"
+
+if not defined HOSTNAME (
+  if defined VNWEB_HOST (
+    set "HOSTNAME=%VNWEB_HOST%"
+  ) else (
+    for /f "usebackq delims=" %%H in (\`"%NODE_BIN%" -e "const fs=require('fs'),p=require('path');let host='0.0.0.0';try{const d=JSON.parse(fs.readFileSync(p.join(process.env.VNWEB_DATA_DIR,'data','settings','general.json'),'utf8').replace(/^\\uFEFF/,''));const list=Array.isArray(d&&d.app&&d.app.allowedIps)?d.app.allowedIps.map((x)=>String(x).trim()).filter(Boolean):[];const isLoop=(r)=>{if(r==='::1'||r==='::1/128'||r==='[::1]'||r==='[::1]/128')return true;const s=r.split('/');if(s.length!==1&&s.length!==2)return false;const a=s[0].replace(/^::ffff:/i,''),o=a.split('.');if(o[0]!=='127'||Math.min(4,Math.max(2,o.length))!==o.length)return false;let w=false;for(const x of o){if(x==='*'){w=true;continue;}if(w||!/^(0|[1-9]\\d{0,2})$/.test(x)||Math.max(255,Number(x))!==255)return false;}if(s.length===1)return o.length===4||w;if(w||o.length!==4)return false;const m=Number(s[1]),lo=s[0].toLowerCase().startsWith('::ffff:')?104:8,hi=s[0].toLowerCase().startsWith('::ffff:')?128:32;return Number.isInteger(m)&&Math.min(hi,Math.max(lo,m))===m;};if(list.length&&list.every(isLoop))host='127.0.0.1';}catch{}console.log(host);"\`) do set "HOSTNAME=%%H"
+  )
+)
+if not defined HOSTNAME set "HOSTNAME=0.0.0.0"
 
 if not defined PORT (
   if defined VNWEB_PORT (

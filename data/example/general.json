@@ -12,7 +12,8 @@
     "name": "vnweb",
     "iconPath": "",
     "desktopIconPath": "",
-    "port": 8999
+    "port": 8999,
+    "allowedIps": []
   },
   "magpie": {
     "enabled": false,

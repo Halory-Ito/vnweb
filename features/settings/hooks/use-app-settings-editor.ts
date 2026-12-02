@@ -107,6 +107,8 @@ export function useAppSettingsEditor() {
 
   const savedSettings = query.data?.data ?? DEFAULT_APP_SETTINGS
   const runtimePort = query.data?.runtimePort ?? null
+  const runtimeHost = query.data?.runtimeHost ?? null
+  const lanUrls = query.data?.lanUrls ?? []
   const nameInput = nameDraft ?? savedSettings.name
   const portInput = portDraft ?? String(savedSettings.port)
 
@@ -115,6 +117,8 @@ export function useAppSettingsEditor() {
     queryClient.setQueryData<AppSettingsResponse>(['app-settings'], {
       data: normalized,
       runtimePort: response.runtimePort,
+      runtimeHost: response.runtimeHost,
+      lanUrls: response.lanUrls,
     })
     writeAppSettings(normalized)
     notifyAppSettingsChanged()
@@ -280,7 +284,10 @@ export function useAppSettingsEditor() {
     query,
     savedSettings,
     runtimePort,
+    runtimeHost,
+    lanUrls,
     canRestartServer,
+    applyUpdatedResponse,
     fileInputRef,
     nameInput,
     setNameDraft,

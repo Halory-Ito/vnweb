@@ -60,6 +60,9 @@ export function GeneralSettings() {
         portInput={editor.portInput}
         savedPort={savedSettings.port}
         runtimePort={editor.runtimePort}
+        runtimeHost={editor.runtimeHost}
+        lanUrls={editor.lanUrls}
+        savedAllowedIps={savedSettings.allowedIps}
         canRestartServer={editor.canRestartServer}
         hasPortChanges={editor.hasPortChanges}
         hasCustomPort={editor.hasCustomPort}
@@ -70,6 +73,7 @@ export function GeneralSettings() {
         onSavePort={editor.handleSavePort}
         onResetPort={editor.handleResetPort}
         onRestartServer={editor.handleRestartServer}
+        onSettingsUpdated={editor.applyUpdatedResponse}
       />
 
       <AppSpoilerSection />

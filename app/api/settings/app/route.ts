@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import {
+  buildAppSettingsResponse,
   cleanupUnusedAppIcons,
   readAppSettingsFromConfig,
-  resolveRuntimePort,
 } from '@/lib/server/app-settings-store'
 import { updateConfigSection } from '@/lib/server/config-rw'
+import { setCachedAllowedIps } from '@/lib/server/ip-access-control'
 import {
   APP_NAME_MAX_LENGTH,
   hasControlCharacters,
@@ -17,14 +18,12 @@ import {
   normalizeAppName,
   normalizeAppSettings,
 } from '@/lib/settings/app-settings'
+import { validateAllowedIpsArray } from '@/lib/settings/ip-allowlist'
 
 export async function GET(req: NextRequest) {
   try {
     const data = await readAppSettingsFromConfig()
-    return NextResponse.json({
-      data,
-      runtimePort: resolveRuntimePort(req),
-    })
+    return NextResponse.json(buildAppSettingsResponse(data, req))
   } catch (error) {
     console.error('Get app settings failed:', error)
     return NextResponse.json(
@@ -101,14 +100,20 @@ export async function POST(req: NextRequest) {
       merged.spoilerProtection = body.spoilerProtection
     }
 
+    if ('allowedIps' in body && body.allowedIps !== undefined) {
+      const parsed = validateAllowedIpsArray(body.allowedIps)
+      if (!parsed.ok) {
+        return NextResponse.json({ error: parsed.error }, { status: 400 })
+      }
+      merged.allowedIps = parsed.value
+    }
+
     const next = normalizeAppSettings(merged)
     await updateConfigSection(['settings', 'app'], next)
+    setCachedAllowedIps(next.allowedIps)
     await cleanupUnusedAppIcons(next)
 
-    return NextResponse.json({
-      data: next,
-      runtimePort: resolveRuntimePort(req),
-    })
+    return NextResponse.json(buildAppSettingsResponse(next, req))
   } catch (error) {
     console.error('Update app settings failed:', error)
     return NextResponse.json(

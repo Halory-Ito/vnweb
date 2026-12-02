@@ -1,12 +1,15 @@
 use std::env;
 use std::ffi::OsString;
 use std::fs;
+use std::net::{Ipv4Addr, Ipv6Addr};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
 const DEFAULT_APP_PORT: u16 = 8999;
 const MIN_APP_PORT: u64 = 1024;
 const MAX_APP_PORT: u64 = 65535;
+const DEFAULT_APP_HOST: &str = "0.0.0.0";
+const LOOPBACK_APP_HOST: &str = "127.0.0.1";
 
 fn non_empty_env(name: &str) -> Option<OsString> {
     env::var_os(name).filter(|val| !val.to_string_lossy().trim().is_empty())
@@ -41,6 +44,128 @@ fn resolve_server_port(data_dir: &Path) -> OsString {
         .or_else(|| parse_env_port("PORT"))
         .unwrap_or_else(|| read_configured_port(data_dir));
     OsString::from(port.to_string())
+}
+
+fn read_configured_allowed_ips(data_dir: &Path) -> Vec<String> {
+    let settings_path = data_dir.join("data").join("settings").join("general.json");
+    let Ok(content) = fs::read_to_string(settings_path) else {
+        return Vec::new();
+    };
+    let clean = content.trim_start_matches('\u{FEFF}');
+    let Ok(parsed) = serde_json::from_str::<serde_json::Value>(clean) else {
+        return Vec::new();
+    };
+    let Some(items) = parsed
+        .get("app")
+        .and_then(|app| app.get("allowedIps"))
+        .and_then(|value| value.as_array())
+    else {
+        return Vec::new();
+    };
+
+    items
+        .iter()
+        .filter_map(|item| item.as_str())
+        .map(|item| item.trim().to_string())
+        .filter(|item| !item.is_empty())
+        .collect()
+}
+
+fn is_valid_ipv4_octet(part: &str) -> bool {
+    if part.is_empty() || (part.len() > 1 && part.starts_with('0')) {
+        return false;
+    }
+    part.parse::<u8>().is_ok()
+}
+
+fn is_loopback_rule(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed == "*" {
+        return false;
+    }
+
+    let (raw_addr, prefix_opt) = match trimmed.split_once('/') {
+        Some((addr, prefix_str)) => {
+            let prefix_clean = prefix_str.trim();
+            if prefix_clean.is_empty()
+                || (prefix_clean.len() > 1 && prefix_clean.starts_with('0'))
+            {
+                return false;
+            }
+            let Ok(prefix) = prefix_clean.parse::<u8>() else {
+                return false;
+            };
+            (addr, Some(prefix))
+        }
+        None => (trimmed, None),
+    };
+
+    let mut addr = raw_addr.trim();
+    if addr.starts_with('[') && addr.ends_with(']') && addr.len() >= 2 {
+        addr = addr[1..addr.len() - 1].trim();
+    }
+    if let Some((without_zone, _)) = addr.split_once('%') {
+        addr = without_zone.trim();
+    }
+
+    if let Ok(ipv6) = addr.parse::<Ipv6Addr>() {
+        if ipv6.is_loopback() {
+            return prefix_opt.is_none_or(|p| p == 128);
+        }
+        if let Some(mapped) = ipv6.to_ipv4_mapped() {
+            return mapped.is_loopback() && prefix_opt.is_none_or(|p| (104..=128).contains(&p));
+        }
+        return false;
+    }
+
+    if let Ok(ipv4) = addr.parse::<Ipv4Addr>() {
+        return ipv4.is_loopback() && prefix_opt.is_none_or(|p| (8..=32).contains(&p));
+    }
+
+    if prefix_opt.is_none() && addr.contains('*') {
+        let parts: Vec<&str> = addr.split('.').collect();
+        if !(2..=4).contains(&parts.len()) || parts[0] != "127" {
+            return false;
+        }
+        let mut seen_wildcard = false;
+        for part in parts {
+            if part == "*" {
+                seen_wildcard = true;
+                continue;
+            }
+            if seen_wildcard || !is_valid_ipv4_octet(part) {
+                return false;
+            }
+        }
+        return seen_wildcard;
+    }
+
+    false
+}
+
+fn is_loopback_only_allowed_ips(ips: &[String]) -> bool {
+    !ips.is_empty() && ips.iter().all(|rule| is_loopback_rule(rule))
+}
+
+fn resolve_server_host_with_env(
+    explicit_vnweb_host: Option<OsString>,
+    explicit_hostname: Option<OsString>,
+    data_dir: &Path,
+) -> OsString {
+    if let Some(host) = explicit_vnweb_host.or(explicit_hostname) {
+        return host;
+    }
+
+    let allowed_ips = read_configured_allowed_ips(data_dir);
+    if is_loopback_only_allowed_ips(&allowed_ips) {
+        OsString::from(LOOPBACK_APP_HOST)
+    } else {
+        OsString::from(DEFAULT_APP_HOST)
+    }
+}
+
+fn resolve_server_host(data_dir: &Path) -> OsString {
+    resolve_server_host_with_env(non_empty_env("VNWEB_HOST"), non_empty_env("HOSTNAME"), data_dir)
 }
 
 fn resolve_app_dir(install_dir: &Path, explicit_app_dir: Option<&Path>, cwd: Option<&Path>) -> Result<PathBuf, String> {
@@ -147,7 +272,7 @@ fn run() -> Result<i32, String> {
 
     if args.is_empty() {
         let port = resolve_server_port(&data_dir);
-        let hostname = non_empty_env("HOSTNAME").unwrap_or_else(|| OsString::from("127.0.0.1"));
+        let hostname = resolve_server_host(&data_dir);
         cmd.arg(app_dir.join("server.js"))
             .env("PORT", port)
             .env("HOSTNAME", hostname);
@@ -252,6 +377,57 @@ mod tests {
 
         fs::write(&general_path, b"{invalid json").expect("write invalid");
         assert_eq!(read_configured_port(&data_dir), DEFAULT_APP_PORT);
+
+        let _ = fs::remove_dir_all(&data_dir);
+    }
+
+    #[test]
+    fn resolves_server_host_from_allowed_ips() {
+        let data_dir = make_temp_dir("host");
+        assert_eq!(
+            resolve_server_host_with_env(None, None, &data_dir),
+            OsString::from("0.0.0.0")
+        );
+
+        let settings_dir = data_dir.join("data").join("settings");
+        fs::create_dir_all(&settings_dir).expect("settings dir");
+        let general_path = settings_dir.join("general.json");
+
+        fs::write(&general_path, br#"{"app":{"allowedIps":[]}}"#).expect("write empty");
+        assert_eq!(
+            resolve_server_host_with_env(None, None, &data_dir),
+            OsString::from("0.0.0.0")
+        );
+
+        fs::write(
+            &general_path,
+            br#"{"app":{"allowedIps":["192.168.1.0/24","127.0.0.1"]}}"#,
+        )
+        .expect("write lan ips");
+        assert_eq!(
+            resolve_server_host_with_env(None, None, &data_dir),
+            OsString::from("0.0.0.0")
+        );
+
+        fs::write(&general_path, br#"{"app":{"allowedIps":["*"]}}"#).expect("write wildcard all");
+        assert_eq!(
+            resolve_server_host_with_env(None, None, &data_dir),
+            OsString::from("0.0.0.0")
+        );
+
+        fs::write(
+            &general_path,
+            br#"{"app":{"allowedIps":["127.0.0.1","127.0.0.0/8","127.*","[::1]"]}}"#,
+        )
+        .expect("write loopback only");
+        assert_eq!(
+            resolve_server_host_with_env(None, None, &data_dir),
+            OsString::from("127.0.0.1")
+        );
+        assert_eq!(
+            resolve_server_host_with_env(Some(OsString::from("10.0.0.5")), None, &data_dir),
+            OsString::from("10.0.0.5")
+        );
 
         let _ = fs::remove_dir_all(&data_dir);
     }

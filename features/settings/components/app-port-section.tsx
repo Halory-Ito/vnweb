@@ -3,16 +3,22 @@
 import { Loader2 } from 'lucide-react'
 import { useId } from 'react'
 
+import { AppAllowedIpsForm } from './app-allowed-ips-form'
+import { AppLanAddressRow } from './app-lan-address-row'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { MAX_APP_PORT, MIN_APP_PORT } from '@/lib/settings/app-settings'
+import { MAX_APP_PORT, MIN_APP_PORT, type AppSettingsResponse } from '@/lib/settings/app-settings'
+import { isLoopbackListenHost, isLoopbackOnlyAllowedIps } from '@/lib/settings/ip-allowlist'
 
 type AppPortSectionProps = {
   portInput: string
   savedPort: number
   runtimePort: number | null
+  runtimeHost: string | null
+  lanUrls: string[]
+  savedAllowedIps: string[]
   canRestartServer: boolean
   hasPortChanges: boolean
   hasCustomPort: boolean
@@ -23,12 +29,16 @@ type AppPortSectionProps = {
   onSavePort: () => void
   onResetPort: () => void
   onRestartServer: () => void
+  onSettingsUpdated: (response: AppSettingsResponse) => void
 }
 
 export function AppPortSection({
   portInput,
   savedPort,
   runtimePort,
+  runtimeHost,
+  lanUrls,
+  savedAllowedIps,
   canRestartServer,
   hasPortChanges,
   hasCustomPort,
@@ -39,9 +49,14 @@ export function AppPortSection({
   onSavePort,
   onResetPort,
   onRestartServer,
+  onSettingsUpdated,
 }: AppPortSectionProps) {
   const portInputId = useId()
-  const needsRestart = canRestartServer && runtimePort !== null && savedPort !== runtimePort
+  const needsPortRestart = runtimePort !== null && savedPort !== runtimePort
+  const needsHostRestart =
+    runtimeHost !== null &&
+    isLoopbackListenHost(runtimeHost) !== isLoopbackOnlyAllowedIps(savedAllowedIps)
+  const needsRestart = canRestartServer && (needsPortRestart || needsHostRestart)
 
   return (
     <section
@@ -58,6 +73,8 @@ export function AppPortSection({
           <Badge variant="outline">{runtimePort}</Badge>
         </div>
       ) : null}
+
+      <AppLanAddressRow lanUrls={lanUrls} />
 
       <form
         className="flex flex-col gap-4"
@@ -96,6 +113,12 @@ export function AppPortSection({
           </Button>
         </div>
       </form>
+
+      <AppAllowedIpsForm
+        savedAllowedIps={savedAllowedIps}
+        isParentBusy={isBusy}
+        onSettingsUpdated={onSettingsUpdated}
+      />
     </section>
   )
 }

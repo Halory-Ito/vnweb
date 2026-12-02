@@ -1,5 +1,6 @@
 use std::env;
 use std::ffi::OsString;
+use std::net::{Ipv4Addr, Ipv6Addr};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -228,6 +229,7 @@ pub struct AppSettings {
     pub desktop_icon_path: String,
     pub icon_file: Option<String>,
     pub port: u16,
+    pub allowed_ips: Vec<String>,
 }
 
 impl Default for AppSettings {
@@ -238,6 +240,7 @@ impl Default for AppSettings {
             desktop_icon_path: String::new(),
             icon_file: None,
             port: DEFAULT_APP_PORT,
+            allowed_ips: Vec::new(),
         }
     }
 }
@@ -298,6 +301,109 @@ fn normalize_app_name(raw: Option<&serde_json::Value>) -> String {
     trimmed.chars().take(MAX_APP_NAME_CHARS).collect()
 }
 
+fn is_valid_ipv4_octet(part: &str) -> bool {
+    if part.is_empty() || (part.len() > 1 && part.starts_with('0')) {
+        return false;
+    }
+    part.parse::<u8>().is_ok()
+}
+
+fn is_loopback_rule(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed == "*" {
+        return false;
+    }
+
+    let (raw_addr, prefix_opt) = match trimmed.split_once('/') {
+        Some((addr, prefix_str)) => {
+            let prefix_clean = prefix_str.trim();
+            if prefix_clean.is_empty()
+                || (prefix_clean.len() > 1 && prefix_clean.starts_with('0'))
+            {
+                return false;
+            }
+            let Ok(prefix) = prefix_clean.parse::<u8>() else {
+                return false;
+            };
+            (addr, Some(prefix))
+        }
+        None => (trimmed, None),
+    };
+
+    let mut addr = raw_addr.trim();
+    if addr.starts_with('[') && addr.ends_with(']') && addr.len() >= 2 {
+        addr = addr[1..addr.len() - 1].trim();
+    }
+    if let Some((without_zone, _)) = addr.split_once('%') {
+        addr = without_zone.trim();
+    }
+
+    if let Ok(ipv6) = addr.parse::<Ipv6Addr>() {
+        if ipv6.is_loopback() {
+            return prefix_opt.is_none_or(|p| p == 128);
+        }
+        if let Some(mapped) = ipv6.to_ipv4_mapped() {
+            return mapped.is_loopback() && prefix_opt.is_none_or(|p| (104..=128).contains(&p));
+        }
+        return false;
+    }
+
+    if let Ok(ipv4) = addr.parse::<Ipv4Addr>() {
+        return ipv4.is_loopback() && prefix_opt.is_none_or(|p| (8..=32).contains(&p));
+    }
+
+    if prefix_opt.is_none() && addr.contains('*') {
+        let parts: Vec<&str> = addr.split('.').collect();
+        if !(2..=4).contains(&parts.len()) || parts[0] != "127" {
+            return false;
+        }
+        let mut seen_wildcard = false;
+        for part in parts {
+            if part == "*" {
+                seen_wildcard = true;
+                continue;
+            }
+            if seen_wildcard || !is_valid_ipv4_octet(part) {
+                return false;
+            }
+        }
+        return seen_wildcard;
+    }
+
+    false
+}
+
+pub fn is_loopback_only_allowed_ips(ips: &[String]) -> bool {
+    !ips.is_empty() && ips.iter().all(|rule| is_loopback_rule(rule))
+}
+
+fn parse_allowed_ips(raw: Option<&serde_json::Value>) -> Vec<String> {
+    let Some(items) = raw.and_then(|v| v.as_array()) else {
+        return Vec::new();
+    };
+
+    let mut result = Vec::new();
+    for item in items {
+        let Some(text) = item.as_str() else {
+            continue;
+        };
+        let trimmed = text.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if trimmed == "*" {
+            return Vec::new();
+        }
+        if !result.iter().any(|existing| existing == trimmed) {
+            result.push(trimmed.to_string());
+            if result.len() >= 200 {
+                break;
+            }
+        }
+    }
+    result
+}
+
 pub fn read_app_settings(data_dir: &Path) -> AppSettings {
     let general_path = data_dir.join("data").join("settings").join("general.json");
     let Ok(content) = std::fs::read_to_string(general_path) else {
@@ -339,12 +445,15 @@ pub fn read_app_settings(data_dir: &Path) -> AppSettings {
         String::new()
     };
 
+    let allowed_ips = parse_allowed_ips(app.get("allowedIps"));
+
     AppSettings {
         name,
         icon_path,
         desktop_icon_path,
         icon_file,
         port,
+        allowed_ips,
     }
 }
 
@@ -936,7 +1045,7 @@ mod tests {
         let general_path = settings_dir.join("general.json");
         fs::write(
             &general_path,
-            br#"{"app":{"name":"  My Studio  ","iconPath":"/assets/app/custom.svg?v=1","desktopIconPath":"/assets/app/desktop.png?v=1","port":9200}}"#,
+            br#"{"app":{"name":"  My Studio  ","iconPath":"/assets/app/custom.svg?v=1","desktopIconPath":"/assets/app/desktop.png?v=1","port":9200,"allowedIps":[" 192.168.1.0/24 ","","192.168.1.0/24","10.0.0.5"]}}"#,
         )
         .expect("write valid app settings");
 
@@ -946,6 +1055,10 @@ mod tests {
         assert_eq!(valid.desktop_icon_path, "/assets/app/desktop.png");
         assert_eq!(valid.icon_file.as_deref(), Some("custom.svg"));
         assert_eq!(valid.port, 9200);
+        assert_eq!(
+            valid.allowed_ips,
+            vec!["192.168.1.0/24".to_string(), "10.0.0.5".to_string()]
+        );
 
         fs::write(
             &general_path,
@@ -958,11 +1071,31 @@ mod tests {
 
         fs::write(
             &general_path,
-            br#"{"app":{"name":"","iconPath":"/assets/app/missing.png","port":70000}}"#,
+            br#"{"app":{"name":"","iconPath":"/assets/app/missing.png","port":70000,"allowedIps":["192.168.1.1","*"]}}"#,
         )
         .expect("write missing icon");
         assert_eq!(read_app_settings(&data_dir), AppSettings::default());
 
         let _ = fs::remove_dir_all(&data_dir);
+    }
+
+    #[test]
+    fn parses_allowed_ips_and_detects_loopback_only() {
+        assert!(!is_loopback_only_allowed_ips(&[]));
+        assert!(!is_loopback_only_allowed_ips(&[
+            "127.0.0.1".to_string(),
+            "192.168.1.2".to_string()
+        ]));
+        assert!(!is_loopback_only_allowed_ips(&["127.0.0.0/7".to_string()]));
+        assert!(!is_loopback_only_allowed_ips(&["*".to_string()]));
+
+        assert!(is_loopback_only_allowed_ips(&["127.0.0.1".to_string()]));
+        assert!(is_loopback_only_allowed_ips(&[
+            "127.0.0.0/8".to_string(),
+            "127.*".to_string(),
+            "[::1]".to_string(),
+            "::1/128".to_string(),
+            "::ffff:127.0.0.1".to_string()
+        ]));
     }
 }
