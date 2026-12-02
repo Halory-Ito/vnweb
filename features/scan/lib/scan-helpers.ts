@@ -40,6 +40,7 @@ export function supportsCharacterDownload(providerId: string): boolean {
 
 /** 将数据源 ID 映射为界面展示名称。 */
 export function getProviderDisplayName(providerId: string): string {
+  if (providerId === 'local') return '仅扫描本地文件'
   return getProviderById(providerId)?.name ?? providerId
 }
 

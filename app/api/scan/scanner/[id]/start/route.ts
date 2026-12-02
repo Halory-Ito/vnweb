@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import { and, count, eq, inArray, or } from 'drizzle-orm'
+import { and, count, eq, inArray, or, sql } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -30,7 +30,6 @@ import {
   fetchGameInfoByProvider,
   isAbortError,
   isValidScanProvider,
-  SCAN_PROVIDER_LABELS,
   searchGameIdByProvider,
 } from '@/lib/server/scan-providers'
 import { finishRunningScan, registerRunningScan } from '@/lib/server/scan-runtime'
@@ -42,6 +41,11 @@ import type { GameInfo } from '@/types/game'
 
 type StartScanPayload = {
   selectedPaths?: string[]
+}
+
+function matchesExecutable(exePath: string) {
+  const absolutePath = path.resolve(exePath).replaceAll('\\', '/')
+  return sql`lower(replace(${GamePlayTable.exePath}, char(92), '/')) = lower(${absolutePath})`
 }
 
 const saveGameInfo = async (
@@ -79,16 +83,26 @@ const saveGameInfo = async (
     new Set([uniqueName, gameInfo.name.trim(), gameInfo.nameCn.trim()].filter(Boolean)),
   )
 
-  const existsByName = await db
-    .select({ id: GameInfoTable.id })
-    .from(GameInfoTable)
-    .where(
-      or(
-        inArray(GameInfoTable.name, candidateNames),
-        inArray(GameInfoTable.nameCn, candidateNames),
-      ),
-    )
-    .limit(1)
+  const [existingPath] = exePath
+    ? await db
+        .select({ id: GamePlayTable.gameId })
+        .from(GamePlayTable)
+        .where(matchesExecutable(exePath))
+        .limit(1)
+    : []
+
+  const existsByName = existingPath
+    ? [existingPath]
+    : await db
+        .select({ id: GameInfoTable.id })
+        .from(GameInfoTable)
+        .where(
+          or(
+            inArray(GameInfoTable.name, candidateNames),
+            inArray(GameInfoTable.nameCn, candidateNames),
+          ),
+        )
+        .limit(1)
 
   if (existsByName[0]) {
     if (normalizedProvider && normalizedExternalId) {
@@ -195,6 +209,49 @@ const saveGameInfo = async (
   }
 
   return { gameId, inserted: true }
+}
+
+async function saveLocalGame(candidate: ScanCandidate): Promise<boolean> {
+  const name = candidate.name.trim()
+  if (!name || !candidate.exePath) throw new Error('没有找到可执行文件')
+
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ id: GamePlayTable.id })
+      .from(GamePlayTable)
+      .where(matchesExecutable(candidate.exePath))
+      .limit(1)
+    if (existing) return false
+
+    const now = dayjs().toISOString()
+    const [game] = await tx
+      .insert(GameInfoTable)
+      .values({
+        name,
+        nameCn: name,
+        date: '',
+        summary: '',
+        tags: '',
+        nsfw: 0,
+        ailases: '',
+        platforms: '',
+        gameType: '',
+        gameEngine: '',
+        music: '',
+        script: '',
+        graphic: '',
+        originalPainter: '',
+        animationProduction: '',
+        developer: '',
+        publisher: '',
+        programmer: '',
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: GameInfoTable.id })
+    await tx.insert(GamePlayTable).values({ gameId: game.id, exePath: candidate.exePath })
+    return true
+  })
 }
 
 const syncCharactersIfNeeded = async (
@@ -367,15 +424,9 @@ const startScan = async (req: NextRequest, context: { params: Promise<{ id: stri
       return NextResponse.json({ error: `不支持的数据源：${scanner.provider}` }, { status: 400 })
     }
 
-    const providerEnabled = await isPlatformEnabledOnServer(scanner.provider, 'game-metadata')
-    if (!providerEnabled) {
-      return NextResponse.json(
-        {
-          error: `数据源 ${SCAN_PROVIDER_LABELS[scanner.provider]} 未在「设置 → 平台 → 游戏资料」中启用`,
-        },
-        { status: 400 },
-      )
-    }
+    const providerEnabled =
+      scanner.provider !== 'local' &&
+      (await isPlatformEnabledOnServer(scanner.provider, 'game-metadata').catch(() => false))
 
     const controller = registerRunningScan(scannerId)
     if (!controller) {
@@ -459,57 +510,50 @@ const startScan = async (req: NextRequest, context: { params: Promise<{ id: stri
 
       const recordTimestamp = dayjs().toISOString()
       try {
-        const matchedId = await searchGameIdByProvider(
-          scanner.provider,
-          candidate.name,
-          controller.signal,
-        )
-
-        if (!matchedId) {
-          failedCount += 1
-          await db.insert(ScanErrorTable).values({
-            directory: candidate.dirPath,
-            error: `${candidate.name}: 未在 ${SCAN_PROVIDER_LABELS[scanner.provider]} 找到匹配条目`,
-            status: 0,
-            createdAt: recordTimestamp,
-            updatedAt: recordTimestamp,
-          })
-        } else {
-          const gameInfo = await fetchGameInfoByProvider(
-            scanner.provider,
-            matchedId,
-            controller.signal,
-          )
-          if (!gameInfo) {
-            failedCount += 1
-            await db.insert(ScanErrorTable).values({
-              directory: candidate.dirPath,
-              error: `${candidate.name}: 获取 ${SCAN_PROVIDER_LABELS[scanner.provider]} 游戏详情失败`,
-              status: 0,
-              createdAt: recordTimestamp,
-              updatedAt: recordTimestamp,
-            })
-          } else {
-            matchedCount += 1
-            const saved = await saveGameInfo(
-              gameInfo,
+        let matchedId: string | null = null
+        let gameInfo: GameInfo | null = null
+        if (providerEnabled) {
+          try {
+            matchedId = await searchGameIdByProvider(
               scanner.provider,
-              matchedId,
-              candidate.exePath,
+              candidate.name,
+              controller.signal,
             )
-            if (saved.inserted) {
-              addedCount += 1
-            } else {
-              skippedCount += 1
-            }
-            if (saved.gameId && shouldDownloadCharacters && !controller.signal.aborted) {
-              characterCount += await syncCharactersIfNeeded(
-                saved.gameId,
-                saved.inserted,
+            if (matchedId) {
+              gameInfo = await fetchGameInfoByProvider(
                 scanner.provider,
+                matchedId,
+                controller.signal,
               )
             }
+          } catch (error) {
+            if (isAbortError(error) || controller.signal.aborted) throw error
+            console.warn('Scan metadata lookup failed:', { provider: scanner.provider, error })
           }
+        }
+
+        if (controller.signal.aborted) {
+          aborted = true
+          break
+        }
+
+        if (matchedId && gameInfo && (gameInfo.nameCn || gameInfo.name).trim()) {
+          const saved = await saveGameInfo(gameInfo, scanner.provider, matchedId, candidate.exePath)
+          matchedCount += 1
+          if (saved.inserted) addedCount += 1
+          else skippedCount += 1
+
+          if (saved.gameId && shouldDownloadCharacters && !controller.signal.aborted) {
+            characterCount += await syncCharactersIfNeeded(
+              saved.gameId,
+              saved.inserted,
+              scanner.provider,
+            )
+          }
+        } else if (await saveLocalGame(candidate)) {
+          addedCount += 1
+        } else {
+          skippedCount += 1
         }
       } catch (error) {
         if (isAbortError(error) || controller.signal.aborted) {

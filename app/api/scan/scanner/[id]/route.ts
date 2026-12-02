@@ -58,7 +58,8 @@ const updateScanner = async (req: NextRequest, context: { params: Promise<{ id: 
       return NextResponse.json({ error: '数据源不合法' }, { status: 400 })
     }
 
-    const enabled = await isPlatformEnabledOnServer(provider, 'game-metadata')
+    const enabled =
+      provider === 'local' || (await isPlatformEnabledOnServer(provider, 'game-metadata'))
     if (!enabled) {
       return NextResponse.json(
         { error: `数据源 ${SCAN_PROVIDER_LABELS[provider]} 未在「设置 → 平台 → 游戏资料」中启用` },

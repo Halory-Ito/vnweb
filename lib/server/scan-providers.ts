@@ -8,7 +8,14 @@ import { BGMClient, SGDBClient, VNDBClient } from '@/lib/vndb-client'
 
 import type { GameInfo } from '@/types/game'
 
-export const SCAN_PROVIDER_IDS = ['bangumi', 'vndb', 'ymgal', 'steam', 'steamgriddb'] as const
+export const SCAN_PROVIDER_IDS = [
+  'bangumi',
+  'vndb',
+  'ymgal',
+  'steam',
+  'steamgriddb',
+  'local',
+] as const
 export type ScanProviderId = (typeof SCAN_PROVIDER_IDS)[number]
 
 export const SCAN_PROVIDER_LABELS: Record<ScanProviderId, string> = {
@@ -17,6 +24,7 @@ export const SCAN_PROVIDER_LABELS: Record<ScanProviderId, string> = {
   ymgal: 'YMGal',
   steam: 'Steam',
   steamgriddb: 'SteamGrid DB',
+  local: '仅扫描本地文件',
 }
 
 const SCAN_PROVIDER_SET = new Set<string>(SCAN_PROVIDER_IDS)
@@ -252,6 +260,8 @@ export async function searchGameIdByProvider(
   throwIfAborted(signal)
 
   switch (provider) {
+    case 'local':
+      return null
     case 'bangumi': {
       const response = await BGMClient.request<BGMSearchResponse>({
         method: 'POST',
@@ -320,6 +330,8 @@ export async function fetchGameInfoByProvider(
   throwIfAborted(signal)
 
   switch (provider) {
+    case 'local':
+      return null
     case 'bangumi': {
       const response = await BGMClient.request({
         method: 'GET',

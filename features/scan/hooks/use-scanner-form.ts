@@ -25,7 +25,7 @@ export function useScannerForm({
   enabledProviders,
   onSubmit,
 }: UseScannerFormParams) {
-  const defaultProviderId = enabledProviders[0]?.id ?? ''
+  const defaultProviderId = enabledProviders[0]?.id ?? 'local'
   const [directory, setDirectory] = useState(
     mode === 'edit' ? (initialScanner?.directory ?? '') : '',
   )
@@ -46,8 +46,9 @@ export function useScannerForm({
   )
   const [isPicking, setIsPicking] = useState(false)
 
-  const enabledProviderIds = new Set(enabledProviders.map((item) => item.id))
+  const enabledProviderIds = new Set(['local', ...enabledProviders.map((item) => item.id)])
   const providerOptions: Array<{ id: string; name: string; disabled?: boolean }> = [
+    { id: 'local', name: '仅扫描本地文件' },
     ...enabledProviders,
     ...(provider && !enabledProviderIds.has(provider)
       ? [{ id: provider, name: `${getProviderDisplayName(provider)}（已停用）`, disabled: true }]
