@@ -18,6 +18,11 @@ export type {
   SyncUploadPreviewSummary,
 }
 
+export type GameSaveConfig = {
+  enabled: boolean
+  directory: string
+}
+
 export type RemoteBackupInfo = {
   name: string
   size: number
@@ -68,6 +73,23 @@ export function updateBackupContentConfigApi(options: BackupContentOptions) {
     method: 'PUT',
     url: '/settings/backup/content',
     data: options,
+  })
+}
+
+// 获取游戏存档配置
+export function getGameSaveConfigApi() {
+  return api.request<{ data: GameSaveConfig }>({
+    method: 'GET',
+    url: '/settings/game-save',
+  })
+}
+
+// 更新游戏存档配置
+export function updateGameSaveConfigApi(payload: GameSaveConfig) {
+  return api.request<{ data: GameSaveConfig }>({
+    method: 'POST',
+    url: '/settings/game-save',
+    data: payload,
   })
 }
 

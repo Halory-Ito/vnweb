@@ -21,6 +21,17 @@ export async function getGlassConfigApi(): Promise<{ data: GlassSettings }> {
   return response.data
 }
 
+export async function updateGlassConfigApi(
+  data: Partial<GlassSettings>,
+): Promise<{ data: GlassSettings }> {
+  const response = await api.request<{ data: GlassSettings }>({
+    method: 'POST',
+    url: '/settings/appearance/glass',
+    data,
+  })
+  return response.data
+}
+
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 export function normalizeGlassSettings(

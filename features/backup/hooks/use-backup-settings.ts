@@ -7,7 +7,10 @@ import { toast } from 'sonner'
 import { selectDirectory } from '@/api'
 import {
   getBackupContentConfigApi,
+  getGameSaveConfigApi,
   updateBackupContentConfigApi,
+  updateGameSaveConfigApi,
+  type GameSaveConfig,
 } from '@/features/backup/sync-server-api'
 import { DEFAULT_BACKUP_CONTENT_OPTIONS } from '@/lib/backup-content'
 import { api } from '@/lib/request-utils'
@@ -15,10 +18,7 @@ import { saveExport } from '@/lib/save-export'
 
 import type { BackupContentOptions } from '@/types'
 
-export type GameSaveConfig = {
-  enabled: boolean
-  directory: string
-}
+export type { GameSaveConfig }
 
 export function useBackupSettings() {
   const queryClient = useQueryClient()
@@ -26,20 +26,27 @@ export function useBackupSettings() {
   const [isImporting, setIsImporting] = useState(false)
   const importFileInputRef = useRef<HTMLInputElement>(null)
 
-  const [gameSaveEnabled, setGameSaveEnabled] = useState(false)
-  const [gameSaveDir, setGameSaveDir] = useState('')
+  const [gameSaveDraft, setGameSaveDraft] = useState<Partial<GameSaveConfig>>({})
   const [isSavingGameSave, setIsSavingGameSave] = useState(false)
 
-  useQuery({
+  const { data: gameSaveConfig } = useQuery({
     queryKey: ['game-save-config'],
     queryFn: async () => {
-      const response = await api.get('/settings/game-save')
-      const config = (response.data as { data: GameSaveConfig }).data
-      setGameSaveEnabled(config.enabled)
-      setGameSaveDir(config.directory)
-      return config
+      const response = await getGameSaveConfigApi()
+      return response.data.data
     },
   })
+
+  const gameSaveEnabled = gameSaveDraft.enabled ?? gameSaveConfig?.enabled ?? false
+  const gameSaveDir = gameSaveDraft.directory ?? gameSaveConfig?.directory ?? ''
+
+  const setGameSaveEnabled = (enabled: boolean) => {
+    setGameSaveDraft((prev) => ({ ...prev, enabled }))
+  }
+
+  const setGameSaveDir = (directory: string) => {
+    setGameSaveDraft((prev) => ({ ...prev, directory }))
+  }
 
   const {
     data: backupContent = DEFAULT_BACKUP_CONTENT_OPTIONS,
@@ -124,11 +131,12 @@ export function useBackupSettings() {
   const handleSaveGameSaveConfig = async () => {
     setIsSavingGameSave(true)
     try {
-      await api.post('/settings/game-save', {
+      const response = await updateGameSaveConfigApi({
         enabled: gameSaveEnabled,
         directory: gameSaveDir,
       })
-      await queryClient.invalidateQueries({ queryKey: ['game-save-config'] })
+      queryClient.setQueryData(['game-save-config'], response.data.data)
+      setGameSaveDraft({})
       toast.success('游戏存档配置已保存')
     } catch (error) {
       toast.error((error as Error).message || '保存配置失败')

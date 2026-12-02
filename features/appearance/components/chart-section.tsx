@@ -8,12 +8,14 @@ import {
   notifyChartSettingsChanged,
   readChartSettings,
   writeChartSettings,
+  type ChartSettings,
 } from '@/lib/settings/chart-settings'
 
 export function ChartSection() {
-  const [settings, setSettings] = useState(DEFAULT_CHART_SETTINGS)
   const [draftColor, setDraftColor] = useState(DEFAULT_CHART_SETTINGS.color)
   const [draftOpacity, setDraftOpacity] = useState(DEFAULT_CHART_SETTINGS.opacity)
+  const settingsRef = useRef<ChartSettings>(DEFAULT_CHART_SETTINGS)
+  const pendingSaveRef = useRef<ChartSettings | null>(null)
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const hasLoadedRef = useRef(false)
 
@@ -23,8 +25,8 @@ export function ChartSection() {
     }
     hasLoadedRef.current = true
 
-    readChartSettings().then((saved) => {
-      setSettings(saved)
+    void readChartSettings().then((saved) => {
+      settingsRef.current = saved
       setDraftColor(saved.color)
       setDraftOpacity(saved.opacity)
     })
@@ -34,6 +36,12 @@ export function ChartSection() {
     return () => {
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current)
+        debounceTimerRef.current = null
+      }
+      const pending = pendingSaveRef.current
+      if (pending) {
+        pendingSaveRef.current = null
+        void writeChartSettings(pending).then(notifyChartSettingsChanged)
       }
     }
   }, [])
@@ -43,9 +51,14 @@ export function ChartSection() {
   }
 
   const handleColorConfirm = async () => {
-    if (draftColor !== settings.color) {
-      const merged = { ...settings, color: draftColor }
-      setSettings(merged)
+    if (draftColor !== settingsRef.current.color) {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current)
+        debounceTimerRef.current = null
+      }
+      pendingSaveRef.current = null
+      const merged: ChartSettings = { ...settingsRef.current, color: draftColor }
+      settingsRef.current = merged
       await writeChartSettings(merged)
       notifyChartSettingsChanged()
     }
@@ -53,16 +66,22 @@ export function ChartSection() {
 
   const handleOpacityChange = (opacity: number) => {
     setDraftOpacity(opacity)
+    const merged: ChartSettings = { ...settingsRef.current, opacity }
+    settingsRef.current = merged
+    pendingSaveRef.current = merged
 
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current)
     }
 
     debounceTimerRef.current = setTimeout(async () => {
-      const merged = { ...settings, opacity }
-      setSettings(merged)
-      await writeChartSettings(merged)
-      notifyChartSettingsChanged()
+      debounceTimerRef.current = null
+      const pending = pendingSaveRef.current
+      pendingSaveRef.current = null
+      if (pending) {
+        await writeChartSettings(pending)
+        notifyChartSettingsChanged()
+      }
     }, 500)
   }
 

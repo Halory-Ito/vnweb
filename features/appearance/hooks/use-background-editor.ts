@@ -7,33 +7,29 @@ import { toast } from 'sonner'
 import { api } from '@/lib/request-utils'
 import {
   DEFAULT_BACKGROUND_SETTINGS,
+  getBackgroundConfigApi,
   normalizeBackgroundSettings,
   notifyBackgroundSettingsChanged,
   readBackgroundSettings,
+  updateBackgroundConfigApi,
   writeBackgroundSettings,
+  type BackgroundConfigApiData,
   type BackgroundSettings,
   type DeviceType,
 } from '@/lib/settings/background-settings'
 
-// API 函数
-const getBackgroundConfigApi = async () => {
-  const response = await api.get('/settings/background')
-  return response.data as {
-    data: {
-      custom: { active: boolean; path: { pc: string; mobile: string } }
-      transitionStyle: string
-      transitionDurationMs: number
-    }
+function toBackgroundConfigPayload(settings: BackgroundSettings): BackgroundConfigApiData {
+  return {
+    custom: {
+      active: settings.customBackgroundEnabled,
+      path: {
+        pc: settings.customBackgroundImagePc,
+        mobile: settings.customBackgroundImageMobile,
+      },
+    },
+    transitionStyle: settings.transitionStyle,
+    transitionDurationMs: settings.transitionDurationMs,
   }
-}
-
-const updateBackgroundConfigApi = async (data: {
-  custom?: { active?: boolean; path?: { pc?: string; mobile?: string } }
-  transitionStyle?: string
-  transitionDurationMs?: number
-}) => {
-  const response = await api.post('/settings/background', data)
-  return response.data
 }
 
 export function useBackgroundEditor() {
@@ -54,6 +50,8 @@ export function useBackgroundEditor() {
   })
   const fileInputRefPc = useRef<HTMLInputElement>(null)
   const fileInputRefMobile = useRef<HTMLInputElement>(null)
+  const settingsRef = useRef<BackgroundSettings>(DEFAULT_BACKGROUND_SETTINGS)
+  const pendingPayloadRef = useRef<BackgroundConfigApiData | null>(null)
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // 从 config.json 读取配置
@@ -65,42 +63,48 @@ export function useBackgroundEditor() {
   // 更新 config.json 的 mutation
   const updateConfigMutation = useMutation({
     mutationFn: updateBackgroundConfigApi,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['background-config'] })
+    scope: { id: 'background-config' },
+    onSuccess: (response) => {
+      if (response?.data) {
+        queryClient.setQueryData(['background-config'], response)
+      }
     },
   })
+  const mutateRef = useRef(updateConfigMutation.mutate)
+  mutateRef.current = updateConfigMutation.mutate
 
   useEffect(() => {
-    setSettings(readBackgroundSettings())
+    const saved = readBackgroundSettings()
+    settingsRef.current = saved
+    setSettings(saved)
   }, [])
 
   // 当 config 数据加载时，同步到本地存储
   useEffect(() => {
-    if (configData?.data) {
-      const config = configData.data
-      const localSettings = readBackgroundSettings()
+    if (!configData?.data) return
+    const config = configData.data
+    const current = settingsRef.current
 
-      // 如果 config.json 中有配置，同步到本地存储
-      const needsSync =
-        config.custom.active !== localSettings.customBackgroundEnabled ||
-        config.custom.path.pc !== localSettings.customBackgroundImagePc ||
-        config.custom.path.mobile !== localSettings.customBackgroundImageMobile ||
-        config.transitionStyle !== localSettings.transitionStyle ||
-        config.transitionDurationMs !== localSettings.transitionDurationMs
+    const needsSync =
+      config.custom.active !== current.customBackgroundEnabled ||
+      config.custom.path.pc !== current.customBackgroundImagePc ||
+      config.custom.path.mobile !== current.customBackgroundImageMobile ||
+      config.transitionStyle !== current.transitionStyle ||
+      config.transitionDurationMs !== current.transitionDurationMs
 
-      if (needsSync) {
-        const updatedSettings = {
-          ...localSettings,
-          customBackgroundEnabled: config.custom.active,
-          customBackgroundImagePc: config.custom.path.pc,
-          customBackgroundImageMobile: config.custom.path.mobile,
-          transitionStyle: config.transitionStyle as BackgroundSettings['transitionStyle'],
-          transitionDurationMs: config.transitionDurationMs,
-        }
-        setSettings(updatedSettings)
-        writeBackgroundSettings(updatedSettings)
-        notifyBackgroundSettingsChanged()
-      }
+    if (needsSync) {
+      const updatedSettings = normalizeBackgroundSettings({
+        ...readBackgroundSettings(),
+        customBackgroundEnabled: config.custom.active,
+        customBackgroundImagePc: config.custom.path.pc,
+        customBackgroundImageMobile: config.custom.path.mobile,
+        transitionStyle: config.transitionStyle,
+        transitionDurationMs: config.transitionDurationMs,
+      })
+      settingsRef.current = updatedSettings
+      setSettings(updatedSettings)
+      writeBackgroundSettings(updatedSettings)
+      notifyBackgroundSettingsChanged()
     }
   }, [configData])
 
@@ -108,46 +112,54 @@ export function useBackgroundEditor() {
     return () => {
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current)
+        debounceTimerRef.current = null
+      }
+      const pending = pendingPayloadRef.current
+      if (pending) {
+        pendingPayloadRef.current = null
+        mutateRef.current(pending)
       }
     }
   }, [])
 
-  const syncToConfig = (normalized: BackgroundSettings) => {
-    updateConfigMutation.mutate({
-      custom: {
-        active: normalized.customBackgroundEnabled,
-        path: {
-          pc: normalized.customBackgroundImagePc,
-          mobile: normalized.customBackgroundImageMobile,
-        },
-      },
-      transitionStyle: normalized.transitionStyle,
-      transitionDurationMs: normalized.transitionDurationMs,
-    })
-  }
-
   // 立即更新并同步到 config.json（用于非滑块类设置）
   const update = (next: Partial<BackgroundSettings>) => {
-    clearTimeout(debounceTimerRef.current ?? undefined)
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current)
+      debounceTimerRef.current = null
+    }
+    pendingPayloadRef.current = null
     const normalized = normalizeBackgroundSettings({ ...readBackgroundSettings(), ...next })
+    const payload = toBackgroundConfigPayload(normalized)
+    settingsRef.current = normalized
     setSettings(normalized)
     writeBackgroundSettings(normalized)
     notifyBackgroundSettingsChanged()
-    syncToConfig(normalized)
+    queryClient.setQueryData(['background-config'], { data: payload })
+    mutateRef.current(payload)
   }
 
   // 带防抖的更新（用于滑块类设置，本地立即生效，API 防抖）
   const updateWithDebounce = (next: Partial<BackgroundSettings>) => {
-    const normalized = normalizeBackgroundSettings({ ...settings, ...next })
+    const normalized = normalizeBackgroundSettings({ ...settingsRef.current, ...next })
+    const payload = toBackgroundConfigPayload(normalized)
+    settingsRef.current = normalized
     setSettings(normalized)
     writeBackgroundSettings(normalized)
     notifyBackgroundSettingsChanged()
+    queryClient.setQueryData(['background-config'], { data: payload })
 
+    pendingPayloadRef.current = payload
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current)
     }
     debounceTimerRef.current = setTimeout(() => {
-      syncToConfig(normalized)
+      debounceTimerRef.current = null
+      const pending = pendingPayloadRef.current
+      pendingPayloadRef.current = null
+      if (pending) {
+        mutateRef.current(pending)
+      }
     }, 500)
   }
 

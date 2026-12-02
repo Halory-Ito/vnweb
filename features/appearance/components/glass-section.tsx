@@ -4,30 +4,22 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
 import { Slider } from '@/components/ui/slider'
-import { api } from '@/lib/request-utils'
 import {
   DEFAULT_GLASS_SETTINGS,
+  getGlassConfigApi,
   normalizeGlassSettings,
   notifyGlassSettingsChanged,
   readGlassSettings,
+  updateGlassConfigApi,
   writeGlassSettings,
   type GlassSettings,
 } from '@/lib/settings/glass-settings'
 
-// API 函数
-const getGlassConfigApi = async () => {
-  const response = await api.get('/settings/appearance/glass')
-  return response.data as { data: GlassSettings }
-}
-
-const updateGlassConfigApi = async (data: Partial<GlassSettings>) => {
-  const response = await api.post('/settings/appearance/glass', data)
-  return response.data
-}
-
 export function GlassSection() {
   const queryClient = useQueryClient()
   const [settings, setSettings] = useState(DEFAULT_GLASS_SETTINGS)
+  const settingsRef = useRef<GlassSettings>(DEFAULT_GLASS_SETTINGS)
+  const pendingSaveRef = useRef<GlassSettings | null>(null)
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // 从 config.json 读取配置
@@ -39,29 +31,33 @@ export function GlassSection() {
   // 更新 config.json 的 mutation
   const updateConfigMutation = useMutation({
     mutationFn: updateGlassConfigApi,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['glass-config'] })
+    scope: { id: 'glass-config' },
+    onSuccess: (response) => {
+      if (response?.data) {
+        queryClient.setQueryData(['glass-config'], response)
+      }
     },
   })
+  const mutateRef = useRef(updateConfigMutation.mutate)
+  mutateRef.current = updateConfigMutation.mutate
 
   useEffect(() => {
     const saved = readGlassSettings()
+    settingsRef.current = saved
     setSettings(saved)
   }, [])
 
   // 当 config 数据加载时，同步到本地存储
   useEffect(() => {
-    if (configData?.data) {
-      const config = configData.data
-      const localSettings = readGlassSettings()
+    if (!configData?.data) return
+    const updatedSettings = normalizeGlassSettings(configData.data)
+    const current = settingsRef.current
 
-      // 如果 config.json 中有配置，同步到本地存储
-      if (config.blur !== localSettings.blur || config.opacity !== localSettings.opacity) {
-        const updatedSettings = normalizeGlassSettings(config)
-        setSettings(updatedSettings)
-        writeGlassSettings(updatedSettings)
-        notifyGlassSettingsChanged()
-      }
+    if (updatedSettings.blur !== current.blur || updatedSettings.opacity !== current.opacity) {
+      settingsRef.current = updatedSettings
+      setSettings(updatedSettings)
+      writeGlassSettings(updatedSettings)
+      notifyGlassSettingsChanged()
     }
   }, [configData])
 
@@ -69,27 +65,38 @@ export function GlassSection() {
     return () => {
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current)
+        debounceTimerRef.current = null
+      }
+      const pending = pendingSaveRef.current
+      if (pending) {
+        pendingSaveRef.current = null
+        mutateRef.current(pending)
       }
     }
   }, [])
 
   const update = (next: Partial<GlassSettings>) => {
-    const normalized = normalizeGlassSettings({ ...settings, ...next })
+    const normalized = normalizeGlassSettings({ ...settingsRef.current, ...next })
+    settingsRef.current = normalized
     setSettings(normalized)
 
-    // 本地存储和 CSS 变量立即生效
+    // 本地存储、Query 缓存和 CSS 变量立即生效
     writeGlassSettings(normalized)
     notifyGlassSettingsChanged()
+    queryClient.setQueryData(['glass-config'], { data: normalized })
 
     // API 同步到 config.json 使用防抖
+    pendingSaveRef.current = normalized
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current)
     }
     debounceTimerRef.current = setTimeout(() => {
-      updateConfigMutation.mutate({
-        blur: normalized.blur,
-        opacity: normalized.opacity,
-      })
+      debounceTimerRef.current = null
+      const pending = pendingSaveRef.current
+      pendingSaveRef.current = null
+      if (pending) {
+        mutateRef.current(pending)
+      }
     }, 500)
   }
 

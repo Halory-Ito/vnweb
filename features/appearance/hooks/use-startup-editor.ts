@@ -44,6 +44,25 @@ function mergeStartupSettings(base: StartupSettings, patch: StartupSettingsPatch
   })
 }
 
+function areStartupSettingsEqual(a: StartupSettings, b: StartupSettings): boolean {
+  return (
+    a.enabled === b.enabled &&
+    a.activeType === b.activeType &&
+    a.image.mediaPath === b.image.mediaPath &&
+    a.image.mediaWidth === b.image.mediaWidth &&
+    a.image.mediaHeight === b.image.mediaHeight &&
+    a.image.matchMediaWindowSize === b.image.matchMediaWindowSize &&
+    a.image.durationMs === b.image.durationMs &&
+    a.image.skippable === b.image.skippable &&
+    a.video.mediaPath === b.video.mediaPath &&
+    a.video.mediaWidth === b.video.mediaWidth &&
+    a.video.mediaHeight === b.video.mediaHeight &&
+    a.video.matchMediaWindowSize === b.video.matchMediaWindowSize &&
+    a.video.muted === b.video.muted &&
+    a.video.skippable === b.video.skippable
+  )
+}
+
 export function useStartupEditor() {
   const queryClient = useQueryClient()
   const [settings, setSettings] = useState(DEFAULT_STARTUP_SETTINGS)
@@ -52,6 +71,7 @@ export function useStartupEditor() {
   const [renameDialogOpen, setRenameDialogOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingSaveRef = useRef<StartupSettings | null>(null)
   const probedPathsRef = useRef<Set<string>>(new Set())
   const settingsRef = useRef(settings)
   settingsRef.current = settings
@@ -63,15 +83,18 @@ export function useStartupEditor() {
 
   const updateConfigMutation = useMutation({
     mutationFn: updateStartupConfigApi,
+    scope: { id: 'startup-config' },
     onSuccess: (response) => {
       if (response?.data) {
         const normalized = normalizeStartupSettings(response.data)
+        queryClient.setQueryData(['startup-config'], { data: normalized })
         writeStartupSettings(normalized)
         notifyStartupSettingsChanged()
       }
-      void queryClient.invalidateQueries({ queryKey: ['startup-config'] })
     },
   })
+  const mutateRef = useRef(updateConfigMutation.mutate)
+  mutateRef.current = updateConfigMutation.mutate
 
   const uploadMutation = useMutation({
     mutationFn: uploadStartupMediaApi,
@@ -85,11 +108,11 @@ export function useStartupEditor() {
         const normalized = normalizeStartupSettings(response.data)
         settingsRef.current = normalized
         setSettings(normalized)
+        queryClient.setQueryData(['startup-config'], { data: normalized })
         writeStartupSettings(normalized)
         notifyStartupSettingsChanged()
       }
       setRenameDialogOpen(false)
-      void queryClient.invalidateQueries({ queryKey: ['startup-config'] })
       toast.success('文件名已更新')
     },
     onError: (error) => {
@@ -106,6 +129,7 @@ export function useStartupEditor() {
   useEffect(() => {
     if (!configData?.data) return
     const remote = normalizeStartupSettings(configData.data)
+    if (areStartupSettingsEqual(remote, settingsRef.current)) return
     settingsRef.current = remote
     setSettings(remote)
     writeStartupSettings(remote)
@@ -116,6 +140,12 @@ export function useStartupEditor() {
     return () => {
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current)
+        debounceTimerRef.current = null
+      }
+      const pending = pendingSaveRef.current
+      if (pending) {
+        pendingSaveRef.current = null
+        mutateRef.current(pending)
       }
     }
   }, [])
@@ -126,14 +156,16 @@ export function useStartupEditor() {
         clearTimeout(debounceTimerRef.current)
         debounceTimerRef.current = null
       }
+      pendingSaveRef.current = null
       const normalized = mergeStartupSettings(settingsRef.current, patch)
       settingsRef.current = normalized
       setSettings(normalized)
       writeStartupSettings(normalized)
       notifyStartupSettingsChanged()
-      updateConfigMutation.mutate(normalized)
+      queryClient.setQueryData(['startup-config'], { data: normalized })
+      mutateRef.current(normalized)
     },
-    [updateConfigMutation],
+    [queryClient],
   )
 
   const updateActiveSlot = useCallback(
@@ -161,12 +193,19 @@ export function useStartupEditor() {
     setSettings(normalized)
     writeStartupSettings(normalized)
     notifyStartupSettingsChanged()
+    queryClient.setQueryData(['startup-config'], { data: normalized })
 
+    pendingSaveRef.current = normalized
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current)
     }
     debounceTimerRef.current = setTimeout(() => {
-      updateConfigMutation.mutate(normalized)
+      debounceTimerRef.current = null
+      const pending = pendingSaveRef.current
+      pendingSaveRef.current = null
+      if (pending) {
+        mutateRef.current(pending)
+      }
     }, 500)
   }
 

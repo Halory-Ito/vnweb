@@ -63,10 +63,33 @@ export type BackgroundConfigApiData = {
   transitionDurationMs: number
 }
 
+export type BackgroundConfigPatch = {
+  custom?: {
+    active?: boolean
+    path?: {
+      pc?: string
+      mobile?: string
+    }
+  }
+  transitionStyle?: BackgroundTransitionStyle
+  transitionDurationMs?: number
+}
+
 export async function getBackgroundConfigApi(): Promise<{ data: BackgroundConfigApiData }> {
   const response = await api.request<{ data: BackgroundConfigApiData }>({
     method: 'GET',
     url: '/settings/background',
+  })
+  return response.data
+}
+
+export async function updateBackgroundConfigApi(
+  data: BackgroundConfigPatch,
+): Promise<{ data: BackgroundConfigApiData }> {
+  const response = await api.request<{ data: BackgroundConfigApiData }>({
+    method: 'POST',
+    url: '/settings/background',
+    data,
   })
   return response.data
 }

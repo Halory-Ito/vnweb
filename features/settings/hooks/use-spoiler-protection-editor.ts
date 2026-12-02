@@ -1,10 +1,15 @@
 'use client'
 
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { useSpoilerProtection } from '@/hooks/use-app-settings'
-import { updateAppSettingsApi, writeSpoilerProtection } from '@/lib/settings/app-settings'
+import {
+  normalizeAppSettings,
+  updateAppSettingsApi,
+  writeSpoilerProtection,
+  type AppSettingsResponse,
+} from '@/lib/settings/app-settings'
 
 function getErrorMessage(error: unknown, fallback: string): string {
   const err = error as { response?: { data?: { error?: string } }; message?: string }
@@ -12,13 +17,21 @@ function getErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function useSpoilerProtectionEditor() {
+  const queryClient = useQueryClient()
   const enabled = useSpoilerProtection()
 
   const mutation = useMutation({
     mutationFn: (spoilerProtection: boolean) => updateAppSettingsApi({ spoilerProtection }),
     onSuccess: (response) => {
-      writeSpoilerProtection(response.data.spoilerProtection)
-      toast.success(response.data.spoilerProtection ? '已开启防剧透' : '已关闭防剧透')
+      const normalized = normalizeAppSettings(response.data)
+      queryClient.setQueryData<AppSettingsResponse>(['app-settings'], {
+        data: normalized,
+        runtimePort: response.runtimePort,
+        runtimeHost: response.runtimeHost,
+        lanUrls: response.lanUrls,
+      })
+      writeSpoilerProtection(normalized.spoilerProtection)
+      toast.success(normalized.spoilerProtection ? '已开启防剧透' : '已关闭防剧透')
     },
     onError: (error) => {
       toast.error(getErrorMessage(error, '更新防剧透设置失败'))
