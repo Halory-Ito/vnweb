@@ -40,9 +40,7 @@
 
 ## Project Vision
 
-**Open-source, local-first, agent-native infrastructure for digital culture.** Starting with visual novels, vnweb brings scattered community metadata, media, and personal play records into a self-hosted library. Its WebMCP tools and interactive generative UI explore how people and agents can manage that library together.
-
-The long-term goal is to make works, characters, and narrative material easier to connect, search, and reuse across sources while giving users control over which data stays local and which data external services can process. vnweb aims to publish open-source components and reference implementations for cultural knowledge graphs, narrative understanding, and agent tool integration.
+**vnweb is an open-source, local-first library for visual novels and single-player games.** It brings local games, community metadata, media, and personal play records into a self-hostable library.
 
 ## Features
 
@@ -164,7 +162,7 @@ vnweb start               # Quick-launch the most recently played game
 
 ## Roadmap
 
-Proposed work includes multimodal narrative understanding, semantic knowledge graphs, spoiler-aware GraphRAG based on play progress, and permission controls and evaluation for agent workflows. The public roadmap also tracks the CG gallery and patch manager. See the [roadmap](./ROADMAP.md) and follow individual tasks in [Issues](https://github.com/Halory-Ito/vnweb/issues).
+The public roadmap includes a CG gallery and patch selection at launch. See the [roadmap](./ROADMAP.md) and follow individual tasks in [Issues](https://github.com/Halory-Ito/vnweb/issues).
 
 ## Contributing
 

@@ -1,230 +1,437 @@
-/* ---------- Editorial Typography ---------- */
-.vp-doc h1 {
-  font-family: var(--docs-font-display);
-  font-size: clamp(2rem, 3.8vw, 2.75rem);
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.028em;
-  color: var(--vp-c-text-1);
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--vp-c-divider);
-  margin-bottom: 1.5rem;
+/* ==========================================================================
+   VNWeb Docs Reading Experience — Read Mode + DESIGN.md Outlined Hierarchy
+   ========================================================================== */
+
+/* ---------- Reading Progress Bar ---------- */
+.reading-progress {
+  position: fixed;
+  top: var(--vp-nav-height);
+  left: 0;
+  right: 0;
+  z-index: 25;
+  height: 2px;
+  pointer-events: none;
+  background: transparent;
 }
 
-.vp-doc h2 {
-  font-family: var(--vp-font-family-base);
+.reading-progress-bar {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background-color: var(--docs-brand);
+  transition: transform 80ms linear;
+  will-change: transform;
+}
+
+/* ---------- Reading Column ---------- */
+.VPDoc {
+  --guide-reading-width: 45rem;
+  font-family: var(--docs-font-sans);
+}
+
+.VPDoc.has-aside .content-container {
+  max-width: var(--guide-reading-width);
+}
+
+/* ---------- Breadcrumb ---------- */
+.guide-breadcrumb {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--docs-muted-fg);
+}
+
+.guide-breadcrumb-link {
+  color: var(--docs-muted-fg);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.guide-breadcrumb-link:hover,
+.guide-breadcrumb-link:focus-visible {
+  color: var(--docs-fg);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.guide-breadcrumb-separator {
+  color: var(--docs-subtle-fg);
+  user-select: none;
+}
+
+.guide-breadcrumb-current {
+  color: var(--docs-fg);
+  font-weight: 500;
+}
+
+/* ---------- Typography Scale (DESIGN.md §3 + Read Mode) ---------- */
+.VPDoc .vp-doc h1 {
+  margin: 0 0 1.5rem;
+  padding: 0 0 1.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--docs-border);
+  color: var(--docs-fg);
+  font-size: clamp(1.75rem, 3.2vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.028em;
+  overflow-wrap: anywhere;
+}
+
+.VPDoc .vp-doc > div > h1 + p:not(:has(> img:only-child)) {
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+  color: var(--docs-muted-fg);
+  font-size: 1.03125rem;
+  line-height: 1.72;
+}
+
+.VPDoc .vp-doc h2 {
+  margin: 2.5rem 0 0.875rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--docs-border);
+  color: var(--docs-fg);
   font-size: 1.375rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
   line-height: 1.35;
-  margin-top: 2.75rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--vp-c-divider);
+  letter-spacing: -0.02em;
 }
 
-.vp-doc h3 {
-  font-family: var(--vp-font-family-base);
+.VPDoc .vp-doc h1 + h2 {
+  margin-top: 1.5rem;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.VPDoc .vp-doc h3 {
+  margin: 1.875rem 0 0.625rem;
+  color: var(--docs-fg);
   font-size: 1.09375rem;
   font-weight: 600;
+  line-height: 1.45;
   letter-spacing: -0.015em;
-  line-height: 1.4;
-  margin-top: 1.85rem;
 }
 
-.vp-doc :is(p, li) {
+.VPDoc .vp-doc h4 {
+  margin: 1.375rem 0 0.5rem;
+  color: var(--docs-fg);
+  font-size: 0.96875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.VPDoc .vp-doc :is(p, li) {
+  color: var(--docs-fg);
   font-size: 0.96875rem;
   line-height: 1.78;
-  color: var(--vp-c-text-1);
 }
 
-.vp-doc li {
-  color: var(--vp-c-text-2);
+.VPDoc .vp-doc p {
+  margin-block: 0.875rem 1.125rem;
 }
 
-.vp-doc li strong,
-.vp-doc p strong {
-  color: var(--vp-c-text-1);
+.VPDoc .vp-doc strong {
+  color: var(--docs-fg);
   font-weight: 600;
+}
+
+/* ---------- Lists ---------- */
+.VPDoc .vp-doc :is(ol, ul) {
+  margin-block: 0.875rem 1.25rem;
+  padding-inline-start: 1.4em;
+}
+
+.VPDoc .vp-doc ol {
+  padding-inline-start: 1.75em;
+}
+
+.VPDoc .vp-doc li + li {
+  margin-top: 0.45rem;
+}
+
+.VPDoc .vp-doc li::marker {
+  color: var(--docs-muted-fg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Links ---------- */
-.vp-doc a:not(.header-anchor) {
-  color: var(--vp-c-brand-1);
+.VPDoc .vp-doc a:not(.header-anchor) {
+  color: var(--docs-brand);
   font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--vp-c-brand-1) 35%, transparent);
-  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in oklab, currentColor 42%, transparent);
+  text-underline-offset: 0.2em;
   transition:
-    color 160ms ease,
-    text-decoration-color 160ms ease;
+    color 150ms ease,
+    text-decoration-color 150ms ease;
 }
 
-.vp-doc a:not(.header-anchor):hover {
-  color: var(--vp-c-brand-2);
-  text-decoration-color: var(--vp-c-brand-1);
+.VPDoc .vp-doc a:not(.header-anchor):hover {
+  color: var(--docs-brand-hover);
+  text-decoration-color: currentColor;
 }
 
-/* ---------- Blockquote ---------- */
-.vp-doc blockquote {
-  margin: 1.35rem 0;
-  padding: 0.35rem 0 0.35rem 1.125rem;
-  border-left: 2px solid var(--vp-c-brand-1);
-  color: var(--vp-c-text-2);
+/* ---------- Blockquote (DESIGN.md Flat Secondary Surface, No Left Bar) ---------- */
+.VPDoc .vp-doc blockquote {
+  margin-block: 1.25rem;
+  padding: 0.875rem 1.125rem;
+  border: 1px solid var(--docs-border);
+  border-radius: var(--docs-radius);
+  background-color: var(--docs-stage-bg);
+  color: var(--docs-muted-fg);
 }
 
-.vp-doc blockquote > p {
-  font-family: var(--docs-font-display);
-  font-style: italic;
-  font-size: 1.0625rem;
-  line-height: 1.68;
-  color: var(--vp-c-text-2);
+.VPDoc .vp-doc blockquote > p {
+  margin: 0;
+  color: var(--docs-muted-fg);
+  font-size: 0.9375rem;
 }
 
-/* ---------- Code ---------- */
-.vp-doc :not(pre) > code {
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.84em;
-  padding: 0.15rem 0.38rem;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 5px;
+.VPDoc .vp-doc blockquote > p + p {
+  margin-top: 0.625rem;
+}
+
+/* ---------- Inline Code & Code Blocks (Outlined) ---------- */
+.VPDoc .vp-doc :not(pre) > code {
+  padding: 0.125em 0.4em;
+  border: 1px solid var(--docs-border);
+  border-radius: var(--docs-radius-sm);
   background-color: var(--vp-code-bg);
   color: var(--vp-code-color);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
 }
 
-.vp-doc div[class*='language-'] {
-  margin: 1.25rem 0;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: var(--docs-radius);
-  background-color: var(--vp-code-block-bg);
+.VPDoc .vp-doc div[class*='language-'] {
+  margin-block: 1.25rem;
+  border: 1px solid var(--docs-border-strong);
+  border-radius: var(--docs-radius-lg);
+  box-shadow: var(--docs-shadow-xs);
 }
 
-.vp-doc div[class*='language-'] pre,
-.vp-doc div[class*='language-'] code {
-  font-family: var(--vp-font-family-mono);
-}
-
-.vp-doc div[class*='language-'] > span.lang {
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--vp-c-text-3);
-}
-
-/* ---------- Images ---------- */
-.vp-doc p > img {
-  margin: 1.25rem 0;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: var(--docs-radius);
-  box-shadow: 0 12px 32px -20px rgba(0, 0, 0, 0.45);
-}
-
-/* ---------- Tables ---------- */
-.vp-doc table {
-  border-collapse: collapse;
-  margin: 1.35rem 0;
-  font-size: 0.875rem;
-}
-
-.vp-doc th {
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--vp-c-text-2);
-  background-color: var(--vp-c-bg-soft);
-  border-color: var(--vp-c-divider);
-}
-
-.vp-doc td {
-  border-color: var(--vp-c-divider);
-  line-height: 1.65;
-  color: var(--vp-c-text-2);
-}
-
-.vp-doc tr:nth-child(2n) {
-  background-color: transparent;
-}
-
-.vp-doc tbody tr {
-  transition: background-color 140ms ease;
-}
-
-.vp-doc tbody tr:hover {
-  background-color: var(--docs-hover);
-}
-
-/* ---------- Custom Containers ---------- */
-.vp-doc .custom-block {
-  margin: 1.35rem 0;
-  padding: 0.9rem 1.125rem;
-  border: 1px solid var(--vp-c-divider);
-  border-left-width: 3px;
+.VPDoc .vp-doc div[class*='language-'] > button.copy {
+  border: 1px solid var(--docs-border-strong);
   border-radius: var(--docs-radius-sm);
 }
 
-.vp-doc .custom-block.tip {
-  border-left-color: var(--docs-emerald);
+/* ---------- Images ---------- */
+.VPDoc .vp-doc p > img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: 1.5rem;
+  border: 1px solid var(--docs-border-strong);
+  border-radius: var(--docs-radius-lg);
+  background-color: var(--docs-card-surface);
+  box-shadow: var(--docs-shadow-sm);
 }
 
-.vp-doc .custom-block.info {
-  border-left-color: var(--docs-sky);
+/* ---------- Tables (DESIGN.md Outlined Table + Tabular Nums) ---------- */
+.VPDoc .vp-doc table {
+  display: block;
+  width: 100%;
+  margin-block: 1.5rem;
+  overflow-x: auto;
+  border: 1px solid var(--docs-border-strong);
+  border-radius: var(--docs-radius-lg);
+  border-collapse: separate;
+  border-spacing: 0;
+  background-color: var(--docs-card-surface);
+  box-shadow: var(--docs-shadow-xs);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.vp-doc .custom-block.warning {
-  border-left-color: var(--docs-amber);
+.VPDoc .vp-doc thead,
+.VPDoc .vp-doc tbody {
+  width: 100%;
 }
 
-.vp-doc .custom-block.danger {
-  border-left-color: var(--docs-danger);
+.VPDoc .vp-doc :is(th, td) {
+  min-width: 8rem;
+  padding: 0.6875rem 0.9375rem;
+  border: 0;
+  border-bottom: 1px solid var(--docs-border);
+  text-align: start;
+  vertical-align: top;
 }
 
-.vp-doc .custom-block .custom-block-title {
-  font-family: var(--vp-font-family-mono);
+.VPDoc .vp-doc th {
+  background-color: var(--docs-stage-bg);
+  color: var(--docs-fg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.VPDoc .vp-doc td {
+  color: var(--docs-muted-fg);
+  line-height: 1.65;
+}
+
+.VPDoc .vp-doc tbody tr {
+  background-color: transparent;
+  transition: background-color 140ms ease;
+}
+
+.VPDoc .vp-doc tbody tr:hover {
+  background-color: var(--docs-accent-surface);
+}
+
+.VPDoc .vp-doc tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---------- Custom Callout Blocks (DESIGN.md §2.2 Full-Border Pastel) ---------- */
+.VPDoc .vp-doc .custom-block {
+  margin-block: 1.25rem;
+  padding: 0.875rem 1.125rem;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--docs-radius-lg);
+}
+
+.VPDoc .vp-doc .custom-block .custom-block-title {
+  margin-bottom: 0.35rem;
+  font-size: 0.84375rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.VPDoc .vp-doc .custom-block.tip .custom-block-title {
+  color: var(--docs-emerald-fg);
+}
+
+.VPDoc .vp-doc .custom-block.info .custom-block-title {
+  color: var(--docs-sky-fg);
+}
+
+.VPDoc .vp-doc .custom-block.warning .custom-block-title {
+  color: var(--docs-amber-fg);
+}
+
+.VPDoc .vp-doc .custom-block.danger .custom-block-title {
+  color: var(--docs-danger-fg);
+}
+
+.VPDoc .vp-doc .custom-block :is(p, li) {
+  font-size: 0.90625rem;
+  line-height: 1.7;
+}
+
+/* ---------- In-Page Outline (Aside) ---------- */
+.VPDoc .VPDocAsideOutline .content {
+  border-left: 1px solid var(--docs-border);
+}
+
+.VPDoc .VPDocAsideOutline .outline-marker {
+  background-color: var(--docs-brand);
+}
+
+.VPDoc .VPDocAsideOutline .outline-title {
+  margin-bottom: 0.5rem;
+  color: var(--docs-fg);
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  margin-bottom: 0.35rem;
+  letter-spacing: 0.02em;
 }
 
-.vp-doc .custom-block :is(p, li) {
-  font-size: 0.90625rem;
-  line-height: 1.68;
-}
-
-/* ---------- Aside Outline & Pager ---------- */
-.VPDocAsideOutline .outline-title {
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--vp-c-text-3);
-}
-
-.VPDocAsideOutline .outline-link {
+.VPDoc .VPDocAsideOutline .outline-link {
+  padding-block: 0.275rem;
+  white-space: normal;
+  color: var(--docs-muted-fg);
   font-size: 0.8125rem;
-  line-height: 1.6;
+  line-height: 1.45;
+  transition: color 150ms ease;
 }
 
-.VPDocFooter a.pager-link {
-  border: 1px solid var(--vp-c-divider);
-  border-radius: var(--docs-radius);
-  background-color: var(--docs-surface);
+.VPDoc .VPDocAsideOutline .outline-link:hover {
+  color: var(--docs-fg);
+}
+
+.VPDoc .VPDocAsideOutline .outline-link.active {
+  color: var(--docs-brand);
+  font-weight: 500;
+}
+
+/* ---------- Doc Footer & Pager Cards (DESIGN.md Outlined Cards) ---------- */
+.VPDoc .VPDocFooter .edit-info {
+  padding-bottom: 1rem;
+  color: var(--docs-muted-fg);
+  font-size: 0.8125rem;
+}
+
+.VPDoc .VPDocFooter .prev-next {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--docs-border);
+}
+
+.VPDoc .VPDocFooter a.pager-link {
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--docs-border-strong);
+  border-radius: var(--docs-radius-lg);
+  background-color: var(--docs-card-surface);
+  box-shadow: var(--docs-shadow-xs);
   transition:
     border-color 180ms ease,
-    background-color 180ms ease;
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
 }
 
-.VPDocFooter a.pager-link:hover {
-  border-color: var(--vp-c-brand-1);
-  background-color: var(--docs-surface-elevated);
+.VPDoc .VPDocFooter a.pager-link:hover {
+  border-color: var(--docs-ring);
+  background-color: var(--docs-card-hover-surface);
+  box-shadow: var(--docs-shadow-sm);
 }
 
-.VPDocFooter .pager-link .desc {
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+@media (hover: hover) and (min-width: 48rem) {
+  .VPDoc .VPDocFooter a.pager-link:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.VPDoc .VPDocFooter a.pager-link .desc {
+  color: var(--docs-muted-fg);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.VPDoc .VPDocFooter a.pager-link .title {
+  color: var(--docs-fg);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* ---------- Wide Desktop Reading Column ---------- */
+@media (min-width: 1280px) {
+  .VPDoc.has-aside .content {
+    min-width: 0;
+    flex: 0 1 calc(var(--guide-reading-width) + 64px);
+  }
+}
+
+/* ---------- Reduced Motion & High Contrast ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html:has(.VPDoc) {
+    scroll-behavior: auto;
+  }
+  .reading-progress-bar,
+  .VPDoc .VPDocFooter a.pager-link {
+    transition: none;
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .VPDoc .vp-doc h1,
+  .VPDoc .vp-doc table,
+  .VPDoc .vp-doc .custom-block,
+  .VPDoc .VPDocFooter a.pager-link {
+    border-color: CanvasText;
+  }
 }

@@ -1,76 +1,44 @@
-export type Lang = 'en-US' | 'zh-CN'
-
-type GuideModule = {
-  text: string
-  icon: string
-  items: { text: string; link: string }[]
-}
-
-export function guideModules(lang: string): GuideModule[] {
-  const isZh = lang.startsWith('zh')
-  const prefix = isZh ? '/zh' : ''
-  const link = (path: string) => `${prefix}${path}`
+export function guideModules(lang: string) {
+  const zh = lang === 'zh-CN'
+  const page = (cn: string, en: string, path: string) => ({
+    text: zh ? cn : en,
+    link: (zh ? '/zh/' : '/') + path,
+  })
 
   return [
     {
-      text: isZh ? '游戏管理' : 'Game Management',
-      icon: 'gamepad',
+      text: zh ? '开始使用' : 'Getting Started',
       items: [
-        {
-          text: isZh ? '扫描与游戏库' : 'Scanning & Game Library',
-          link: link('/guide/feats/game-library'),
-        },
-        {
-          text: isZh ? '平台接入与资料更新' : 'Platform Integration & Metadata',
-          link: link('/guide/feats/platforms'),
-        },
-        {
-          text: isZh ? '启动与游玩记录' : 'Launching & Play History',
-          link: link('/guide/feats/play-records'),
-        },
+        page('安装桌面端', 'Install the Desktop App', 'guide/intro/installation-and-configuration'),
+        page('快速开始', 'Quick Start', 'guide/intro/quick-start'),
+        page('使用 vnweb', 'Using vnweb', 'guide/intro/what-is-vnweb'),
       ],
     },
     {
-      text: isZh ? '媒体与内容' : 'Media & Content',
-      icon: 'media',
+      text: zh ? '管理游戏' : 'Manage Games',
       items: [
-        { text: 'PV & OST', link: link('/guide/feats/media') },
-        {
-          text: isZh ? '角色、摘录与回忆' : 'Characters, Quotes & Memories',
-          link: link('/guide/feats/game-notes'),
-        },
-        {
-          text: isZh ? '攻略与路线进度' : 'Walkthroughs & Route Progress',
-          link: link('/guide/feats/walkthroughs'),
-        },
+        page('游戏库', 'Game Library', 'guide/feats/game-library'),
+        page('游戏资料', 'Game Metadata', 'guide/feats/platforms'),
+        page('游玩记录', 'Play History', 'guide/feats/play-records'),
+        page('攻略与路线', 'Walkthroughs and Routes', 'guide/feats/walkthroughs'),
       ],
     },
     {
-      text: isZh ? '设置与数据' : 'Settings & Data',
-      icon: 'settings',
+      text: zh ? '收藏内容' : 'Your Collections',
       items: [
-        {
-          text: isZh ? '外观与主题' : 'Appearance & Themes',
-          link: link('/guide/feats/custom-theme'),
-        },
-        {
-          text: isZh ? '备份、恢复与同步' : 'Backup, Restore & Sync',
-          link: link('/guide/feats/save-backup'),
-        },
+        page('视频与原声', 'Videos and Soundtracks', 'guide/feats/media'),
+        page('角色、摘录与回忆', 'Characters, Quotes, and Memories', 'guide/feats/game-notes'),
       ],
     },
     {
-      text: isZh ? '快捷工具' : 'Quick Tools',
-      icon: 'terminal',
+      text: zh ? '设置与帮助' : 'Settings and Help',
       items: [
-        {
-          text: isZh ? 'AI 助手与 WebMCP' : 'AI Assistant & WebMCP',
-          link: link('/guide/feats/ai-assistant'),
-        },
-        {
-          text: isZh ? '命令行工具' : 'Command-Line Tools',
-          link: link('/guide/feats/other'),
-        },
+        page('通用设置', 'General Settings', 'guide/feats/general-settings'),
+        page('外观设置', 'Appearance', 'guide/feats/custom-theme'),
+        page('备份与恢复', 'Backup and Restore', 'guide/feats/save-backup'),
+        page('WebMCP 工具', 'WebMCP Tools', 'guide/feats/ai-assistant'),
+        page('资料存放位置', 'Find Your Data', 'about'),
+        page('常见问题', 'Common Questions', 'guide/advanced/faq'),
       ],
     },
   ]

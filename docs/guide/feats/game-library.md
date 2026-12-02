@@ -1,186 +1,46 @@
-# Scanning & Game Library
+# Game Library
 
-The game library is the main entry point for every feature: scanning turns local folders into entries, metadata scraping makes them readable, launching and play tracking revolve around it, and PVs, OSTs, walkthroughs, and memories all hang off it. For your first library build, follow the [Quick Start](/guide/intro/quick-start).
+## Why the Library Exists
 
-## Scan Local Games
+Once you have many local games, a folder name rarely tells you which edition it holds, where you left off, or which program to run. Game details bring those clues together. The cover helps identify the title, the executable starts it, and its status helps you find it again after a break.
 
-### Register Scan Directories
+Scanning saves work when organizing a whole drive. Manual entry suits a single addition or a title with several editions to check. A collection serves a different purpose. You can put a game in a “Play This Year” collection and keep managing its installation folder on disk as before.
 
-1. Open **Scan** in the top bar, click **Add scan directory list**, and select the parent folder that contains your games.
-2. Choose a scan mode based on the folder structure (see the table below).
-3. After saving, click the start button for that scan directory. To process multiple registered directories, click **Scan All**.
-4. When the scan finishes, review the added and failed results, then open a game in the **Game Library** to verify its name and executable path.
+## Scan a Folder
 
-::: tip Paths are local to this machine
-Directory paths refer to the computer running vnweb. Even when you access the web UI from another machine, scanning still reads the disk on the server's computer.
-:::
+1. Open **Scan → Add Scan Directory**, choose the parent folder containing your games, and select a metadata source.
+2. Choose **Hierarchical Scan** at level **0** if every game has its own folder. Use level **1** if there is a publisher folder in between. Choose executable scanning when folder depths vary.
+3. Exclude folders you want to skip. Save, start the scan, then open **Game Library** to review the new entries.
 
-### The Two Scan Modes
+## Add One Game
 
-| Mode                | When to use it                                                                     | How to set the depth                                              | Example                                                                                         |
-| ------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **Depth scan**      | A collection where each game occupies its own folder                               | Enter the number of levels between the game folder and its parent | `D:\Games\Game Name` → select `D:\Games`, depth `0`; `D:\Games\Publisher\Game Name` → depth `1` |
-| **Executable scan** | Folder depths are inconsistent, or you want to find games directly by their `.exe` | No depth needed                                                   | Find every game behind executables in a mixed folder                                            |
+Open the library's add menu and enter a title manually or import it from a platform. In the new game's settings, select the program you launch on your PC. Update this path if you move the game.
 
-Depth must be an **integer greater than or equal to 0**; saving is rejected otherwise.
+## Organize Your Collection
 
-<!-- Screenshot placeholder: Scan page showing the registered directory list, scan mode selection, depth input, and excluded-path configuration -->
+Search by name, filter by play status, or add favorites to a collection. To correct a title, edition, or cover, [update its metadata](./platforms).
 
-### Excluded Paths
+## Review Scan Results
 
-The scan configuration can maintain a global list of excluded paths. Add tool folders, uninstallers, runtimes, and similar directories so they aren't mistaken for games.
+1. Open Scan, find the directory, and review its successful and failed results.
+2. If the scan picked up uninstallers, configuration tools, or unrelated folders, edit the saved scan and add exclusions before scanning again.
+3. Open the failure list for individual errors. Fix the cause and retry just the affected items. Open the library to see games already imported.
+4. If a match is wrong, confirm the executable in the game's settings, then update its metadata from the context menu. Scanning and matching metadata are separate steps.
 
-```text
-D:\Games\_tools
-D:\Games\CommonRedist
-D:\Games\__MacOSX
-```
+## Add by Title or Platform ID
 
-::: warning Excluded paths are string matches
-If a game never shows up, first check whether its parent path is caught by an exclusion rule. Conversely, if the scan turns up a lot of noise, add more excluded paths and scan again.
-:::
+Choose a metadata source in Add Game. Search by name and select the entry, or identify it directly with its platform ID. Check the title, edition, and path before saving. You can also enter details yourself in the add form for a single local game.
 
-### Detection Rules vs. Actual Results
+## Organize Collections and Update in Bulk
 
-Scanning "discovers candidates"; it doesn't "guarantee accuracy":
+- Right-click a game in the library sidebar and open the collection menu. Pick an existing collection or create one, such as “Currently Playing.” Open that collection later to see its games together.
+- Use the layout selector to switch among folders, list, grid, and mixed views. Lists make names easy to scan and grids highlight covers.
+- To update several games at once, open **Bulk Update** from **Update Metadata**, select the titles and source, then review the updated, skipped, and failed counts. Fix questionable matches individually.
 
-- Depth scan treats subdirectories under the parent as candidates, with depth deciding how many levels to descend.
-- Executable scan uses executables in the folder as clues.
-- You still need to verify names, covers, and executable paths in the game library; use manual add or platform import to correct things when needed.
+## Set Play Status and Rating
 
-### After Moving a Folder
+In game details, select the **Play Status** card and choose a status such as Want to Play, Playing, or Completed. Use **My Rating** to rate the game. Status is available as a library filter, and ratings are available for sorting and play reports.
 
-If you move a game to another drive, update its location under **Game Details → Settings → Executable Path**. Command-line launching in particular depends on an absolute path; see [Launching & Play History](/guide/feats/play-records#launch-the-game-and-start-tracking).
+## Change Artwork
 
-## Add Manually or Import in Bulk
-
-### Add a Single Game
-
-To add just one game, open the library's add menu and choose **Add Manually**. You can enter a name and search for metadata to select, or simply fill in the basic details yourself.
-
-Good for:
-
-- A scan produced the wrong name and you want to create a fresh entry.
-- The game isn't in a standard folder, such as a standalone or portable build.
-- You already know which platform entry to bind and want to create the entry straight from search results.
-
-### Import from a Third Party
-
-If you already have a third-party collection, use **Import from Third Party** in the same menu. Pick a source (Steam, Bangumi, VNDB, YMGal, etc.), load your account's collection, and check the games you want to import.
-
-```text
-Game Library → Add menu → Import from Third Party → Select source → Check entries → Confirm import
-```
-
-::: tip Configure credentials before importing
-Personal collections require account authorization. Bind your account under [Platform Integration & Metadata](/guide/feats/platforms#configure-platforms) first, then come back to import. If you plan to launch imported games locally, also verify the executable path in the entry's **Settings**.
-:::
-
-See [Platform Integration & Metadata](/guide/feats/platforms) for import sources and configuration fields, and [Import Collections and Update Metadata](/guide/feats/platforms#import-collections-and-update-metadata) on that page for the metadata update strategy after import.
-
-## Organize the Game Library
-
-### Four Layouts
-
-The library offers **folder, list, grid, and mixed** layouts:
-
-| Layout | Best for                                                               |
-| ------ | ---------------------------------------------------------------------- |
-| Folder | Browsing by folder/group, close to a file explorer                     |
-| List   | More entries per screen, easy to compare by name or playtime           |
-| Grid   | Cover-first, visual browsing                                           |
-| Mixed  | Categories on the left, content on the right; good for large libraries |
-
-The default appearance settings usually enable borderless mode and the mixed layout; layouts are a visual preference and can be changed in [Appearance & Themes](/guide/feats/custom-theme).
-
-### Filter and Sort
-
-Use filters and sorting to find games quickly. Common dimensions include name, total playtime, last launched, rating, platform/developer categories, and favorites.
-
-::: tip Organizing a large library
-First split the library into smaller groups with "Group by developer" or favorites, then sort by recently played within each group. This is faster than searching the whole library every time.
-:::
-
-### Favorites and Bulk Actions
-
-- Use favorites to group games you're playing, plan to clear, or belong to the same series.
-- To work on multiple games, enter multi-select mode, select entries, then use the bulk menu.
-- If you have duplicate entries, use the merge flow to tidy them up; check both sides' data and records before merging so you don't lose sessions.
-
-::: danger Confirm the scope of bulk actions
-Bulk updates or deletes affect multiple records at once. Before running one, verify your filters and the number of selected entries—especially entries with custom covers, memories, or walkthroughs.
-:::
-
-### Game Detail Page
-
-Click a game to open its detail page. Common sections:
-
-| Section                          | Purpose                                                                                                                                                       |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview                         | Synopsis, basic info (developer/publisher/release date/genre/engine/platform), tags, and extra info                                                           |
-| Settings                         | Executable path, save path, images, and platform associations                                                                                                 |
-| Related People                   | Characters and sprites, see [Characters, Quotes & Memories](/guide/feats/game-notes)                                                                          |
-| PV                               | Associated trailers, see [Add and Play PV](/guide/feats/media#add-and-play-pv)                                                                                |
-| OST                              | Associated albums and tracks, see [Import and Play OST](/guide/feats/media#import-and-play-ost)                                                               |
-| Records                          | This game's playtime history, see [Launching & Play History](/guide/feats/play-records)                                                                       |
-| Memories / Quotes / Walkthroughs | Content you've built up yourself, see [Characters, Quotes & Memories](/guide/feats/game-notes) and [Walkthroughs & Route Progress](/guide/feats/walkthroughs) |
-
-![Game detail page showing the cover, playtime, and tabs for characters, OST, and records](/overview.png)
-
-## Covers and Metadata
-
-### Where Metadata Comes From
-
-Scanning only creates the entry; covers, synopses, tags, characters, publishers, and other metadata are mainly filled in by platforms:
-
-1. Enable the relevant platforms under **Settings → Platforms** and enter credentials.
-2. In a game's right-click menu, choose **Update Metadata**, then search by game name or platform ID.
-3. Verify the version and name before applying the result.
-
-Image assets (covers, backgrounds, icons, logos) can also be supplemented from sources such as SteamGridDB; fields and uses are described in [Platform Integration & Metadata](/guide/feats/platforms#configure-platforms).
-
-### Manual Maintenance
-
-To maintain images individually, match a platform entry, or change the executable path, open **Settings** on the game detail page. After importing a third-party entry, if you want to launch a locally installed copy, be sure to verify the executable path here.
-
-::: warning Names and versions
-One title may have separate entries for the original, a remake, and a localized version. When updating metadata, cross-check release date, developer, and platform so you don't put a remake's cover on the original.
-:::
-
-## FAQ
-
-### The scan returns 0 results
-
-1. Make sure you selected the parent folder, not the game folder itself.
-2. Check the depth: `D:\Games\Game Name` → `0`; add one more publisher level → `1`.
-3. Check whether an excluded path covers the target folder.
-4. If folder depths are messy, switch to **Executable scan**.
-
-### The scan picks up things that aren't games
-
-Add tool folders, uninstallers, and runtime directories to the excluded paths, then scan again. If needed, delete the false entries and rescan.
-
-### The game name is wrong or covers are scrambled
-
-Use **Update Metadata** to match again by platform ID; names can be corrected directly in the basic info. Watch for version differences when matching.
-
-### Imported games won't launch
-
-A third-party collection only brings metadata, not a local executable. Go to the game's **Settings** and enter an absolute path to the program; see [Launching & Play History](/guide/feats/play-records#launch-the-game-and-start-tracking).
-
-### Duplicate entries
-
-Use the merge flow in bulk actions; before merging, check both entries' records and media associations, and consider making a [backup](/guide/feats/save-backup) first.
-
-### Images fail to display
-
-Platform image endpoints can be affected by the network. Confirm the platform configuration works, then try updating metadata again; see [Platform Integration → Rate Limits and Failure Handling](/guide/feats/platforms#rate-limits-and-failure-handling).
-
-## Summary
-
-- Scanning "discovers"; human review makes it "accurate".
-- Depth scan reads folder structure; executable scan looks at `.exe` files.
-- Platform imports build a library quickly, but local launching still needs an executable path.
-- Four layouts plus favorites and bulk actions are the keys to managing a large library.
-
-Next: [Platform Integration & Metadata](/guide/feats/platforms) → [Launching & Play History](/guide/feats/play-records) → [PV & OST](/guide/feats/media). To understand how data is stored, read [API & Data Layer](/guide/advanced/api-and-data).
+Open the game's settings and find the cover, background, icon, or logo you want to replace. Import an image from a file, link, or the clipboard. Return to game details to check how the artwork displays.
