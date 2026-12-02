@@ -145,6 +145,7 @@ export const GamePlayTable = sqliteTable('game_play', {
   pid: int().default(0), // 游戏进程ID
   trackingMode: text().default('file'), // 追踪模式：file / directory / process
   trackingTarget: text().default(''), // 自定义追踪目标（文件/目录/进程名）
+  trackingLastSeenAt: text().default(''),
   magpieConfig: text().default(''), // 分游戏 Magpie 配置（JSON）
 })
 

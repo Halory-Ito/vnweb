@@ -9,6 +9,7 @@ import { GameInfoTable, GamePlayTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
 import { normalizeGameTrackingMode, resolveEffectiveTrackingTarget } from '@/lib/game-tracking'
 import { isLocalGameRequest } from '@/lib/server/game-launch-security'
+import { tryLockGameSave } from '@/lib/server/game-save-lock'
 import { startTrackingGame } from '@/lib/server/game-tracker'
 import { ensureGameTrackingSchema } from '@/lib/server/game-tracking-schema'
 import { launchMagpieIfEnabled } from '@/lib/server/magpie-launcher'
@@ -48,12 +49,18 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
   }
 
   launchInProgress = true
+  let releaseSaveLock: (() => void) | null = null
   try {
     const { id } = await context.params
     const gameId = Number(id)
 
     if (!Number.isInteger(gameId) || gameId <= 0) {
       return NextResponse.json({ error: '无效的游戏 id' }, { status: 400 })
+    }
+
+    releaseSaveLock = tryLockGameSave(gameId)
+    if (!releaseSaveLock) {
+      return NextResponse.json({ error: '游戏存档正在备份或恢复' }, { status: 409 })
     }
 
     const gameRows = await db
@@ -157,6 +164,7 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
           exePath: finalExePath,
           isRunning: 1,
           lastLaunchedAt: launchedAt,
+          trackingLastSeenAt: '',
           pid: spawnedPid,
         })
         .where(eq(GamePlayTable.id, currentPlay.id))
@@ -182,6 +190,7 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
         mode: trackingMode,
         target: trackingTarget,
         launchedPid: spawnedPid,
+        startedAtMs: Date.parse(launchedAt),
       })
     }
 
@@ -196,6 +205,7 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
     console.error('Launch game failed:', error)
     return NextResponse.json({ error: (error as Error).message || '启动游戏失败' }, { status: 500 })
   } finally {
+    releaseSaveLock?.()
     launchInProgress = false
   }
 }

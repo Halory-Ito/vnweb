@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { GameBasicInfoForm } from './game-basic-info-form'
+import { GameSaveHistoryDialog } from './game-save-history-dialog'
 import { GameSettingsExecution } from './game-settings-execution'
 import { GameSettingsMagpie } from './game-settings-magpie'
 import { GameSettingsMedia } from './game-settings-media'
@@ -79,6 +80,9 @@ export default function GameSettingsPanel({
             >
               <div className="flex flex-col gap-6">
                 <GameSettingsExecution game={game} />
+                <div className="self-start">
+                  <GameSaveHistoryDialog gameId={game.id} />
+                </div>
                 <Separator />
                 <section aria-labelledby="game-settings-magpie-title" className="space-y-3">
                   <h3 id="game-settings-magpie-title" className="text-sm font-medium">

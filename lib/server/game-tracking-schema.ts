@@ -4,7 +4,7 @@ import { db } from '@/lib/drizzle'
 
 let schemaReady: Promise<void> | null = null
 
-/** 确保 game_play.trackingMode 与 trackingTarget 列存在 */
+/** 兼容尚未包含追踪设置或计时检查点的数据库。 */
 export function ensureGameTrackingSchema(): Promise<void> {
   if (!schemaReady) {
     schemaReady = (async () => {
@@ -13,6 +13,12 @@ export function ensureGameTrackingSchema(): Promise<void> {
 
       if (!names.has('trackingMode')) {
         await db.run(sql`ALTER TABLE \`game_play\` ADD COLUMN \`trackingMode\` text DEFAULT 'file'`)
+      }
+
+      if (!names.has('trackingLastSeenAt')) {
+        await db.run(
+          sql`ALTER TABLE \`game_play\` ADD COLUMN \`trackingLastSeenAt\` text DEFAULT ''`,
+        )
       }
 
       if (!names.has('trackingTarget')) {

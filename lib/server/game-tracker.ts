@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 
 import { GamePlayTable } from '@/db/schema'
 import { finalizeGameSession } from '@/features/game/lib/game-session-utils'
@@ -108,6 +108,20 @@ async function pollTrackedGames() {
       })
 
       if (matched) {
+        try {
+          await db
+            .update(GamePlayTable)
+            .set({ trackingLastSeenAt: new Date(now).toISOString() })
+            .where(
+              and(
+                eq(GamePlayTable.gameId, gameId),
+                eq(GamePlayTable.isRunning, 1),
+                eq(GamePlayTable.lastLaunchedAt, new Date(current.startedAtMs).toISOString()),
+              ),
+            )
+        } catch (error) {
+          console.error('[GameTracker] Could not save the playtime checkpoint:', error)
+        }
         current.hasSeenRunning = true
         current.lastSeenAtMs = now
         current.consecutiveMisses = 0
@@ -199,26 +213,49 @@ export async function resumeRunningGameTrackers(): Promise<void> {
       lastLaunchedAt: GamePlayTable.lastLaunchedAt,
       trackingMode: GamePlayTable.trackingMode,
       trackingTarget: GamePlayTable.trackingTarget,
+      trackingLastSeenAt: GamePlayTable.trackingLastSeenAt,
     })
     .from(GamePlayTable)
     .where(eq(GamePlayTable.isRunning, 1))
 
+  if (!runningRows.length) return
+  const snapshot = await captureWindowsProcessSnapshot()
+  const recoveredAt = new Date()
+
   for (const row of runningRows) {
     const mode = normalizeGameTrackingMode(row.trackingMode)
     const target = resolveEffectiveTrackingTarget(mode, row.exePath ?? '', row.trackingTarget ?? '')
-    if (!target) continue
+    const start = Date.parse(row.lastLaunchedAt ?? '')
+    const checkpoint = Date.parse(row.trackingLastSeenAt ?? '')
+    const end = Number.isFinite(checkpoint) ? checkpoint : start
+    const endedAt = new Date(
+      Number.isFinite(end) ? Math.min(end, recoveredAt.getTime()) : recoveredAt.getTime(),
+    )
+    const launchedPid = row.pid ?? 0
+    if (getTrackerState().sessions.has(row.gameId)) continue
 
-    const parsedLaunch = row.lastLaunchedAt ? Date.parse(row.lastLaunchedAt) : Number.NaN
-    const startedAtMs = Number.isFinite(parsedLaunch)
-      ? Math.min(Date.now(), parsedLaunch)
-      : Date.now()
-
-    startTrackingGame({
-      gameId: row.gameId,
-      mode,
-      target,
-      launchedPid: row.pid ?? 0,
-      startedAtMs,
+    // Start a fresh tracked segment only when the game is still observable.
+    const stillRunning =
+      Boolean(target) &&
+      doesProcessSnapshotMatchTarget(snapshot, {
+        mode,
+        target,
+        launchedPid,
+      })
+    const result = await finalizeGameSession(row.gameId, {
+      endedAt,
+      recovering: true,
+      resumeAt: stillRunning ? recoveredAt : undefined,
     })
+
+    if (result.finalized && stillRunning) {
+      startTrackingGame({
+        gameId: row.gameId,
+        mode,
+        target,
+        launchedPid,
+        startedAtMs: recoveredAt.getTime(),
+      })
+    }
   }
 }
