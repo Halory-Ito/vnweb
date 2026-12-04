@@ -138,3 +138,7 @@ export type SyncDownloadPreviewSummary = {
   gameSaveEnabled: boolean
   hasGameSaves: boolean
 }
+export type BackupRestoreStatus = {
+  status: 'pending' | 'success' | 'error'
+  message: string
+}

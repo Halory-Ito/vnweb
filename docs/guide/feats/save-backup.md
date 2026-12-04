@@ -14,7 +14,7 @@ Before reinstalling one game, verify that its save folder has a copy. When movin
 
 ## Export or Restore Your Library
 
-Review the included items in **Settings → Backup**. Under **Local Backup**, choose **Export To** and save the ZIP. Before restoring an older copy, export your current library. Then choose **Import From**, select the older ZIP, and check your games, walkthroughs, and settings after restoration.
+Review the included items in **Settings → Backup**. Under **Local Backup**, choose **Export To** and save the ZIP. Before restoring an older copy, export your current library. Choose **Import From** and select the ZIP. When the backup is ready, restart vnweb and return to the backup page to check the result. The listening port, IP access mode, both IP lists, and database path follow this device's configuration.
 
 ## Sync to Another Device
 
@@ -22,16 +22,16 @@ In sync settings, choose WebDAV or S3, enter the address and credentials from yo
 
 1. Under **Settings → Backup → Sync Server**, add or open a connection. For WebDAV, enter the server address, username, and password. For S3, enter the endpoint, bucket, region, and access credentials. Change path style only if your provider requires it.
 2. Test and save the connection. On the source device choose **Upload Now**, review the categories and size, and confirm the upload.
-3. Connect the other device to the same location and check the date and categories in the download preview. Confirming the download replaces the selected local content with the remote backup.
+3. Connect the other device to the same location and check the date and categories in the download preview. Download the backup, then restart vnweb to apply it.
 
 ## Choose the Right Backup
 
-| What you want to keep | What to use |
-| --- | --- |
-| The save files a game writes | Settings → Backup → Game Saves, then set that game's save path. |
-| The vnweb library, history, walkthroughs, and settings | Export a ZIP under Settings → Backup → Local Backup. |
-| Carry a backup to another device | Copy the ZIP or upload and download it through WebDAV or S3. |
-| Move data from a different game manager | Settings → Backup → Import from Other Platforms. |
+| What you want to keep                                  | What to use                                                     |
+| ------------------------------------------------------ | --------------------------------------------------------------- |
+| The save files a game writes                           | Settings → Backup → Game Saves, then set that game's save path. |
+| The vnweb library, history, walkthroughs, and settings | Export a ZIP under Settings → Backup → Local Backup.            |
+| Carry a backup to another device                       | Copy the ZIP or upload and download it through WebDAV or S3.    |
+| Move data from a different game manager                | Settings → Backup → Import from Other Platforms.                |
 
 ## Move from Playnite, Vnite, or PotatoVN
 

@@ -12,6 +12,7 @@ import {
   readBackupContentConfig,
   readGameSaveBackupConfig as getGameSaveConfig,
 } from '@/lib/server/config-rw'
+import { createLocalDatabaseSnapshot } from '@/lib/server/database-backup'
 import { getDbPath } from '@/lib/server/database-config.mjs'
 
 // 默认保留备份数量
@@ -120,12 +121,12 @@ export async function POST(_req: NextRequest) {
       collectBackupSettingsFiles(),
     ])
 
-    // 1. 复制数据库
+    // 1. 生成一致的数据库快照
     const dbPath = getDbPath()
     if (fs.existsSync(dbPath)) {
       const dbDir = path.join(backupPath, 'database')
       await fs.promises.mkdir(dbDir, { recursive: true })
-      await fs.promises.copyFile(dbPath, path.join(dbDir, 'local.db'))
+      await createLocalDatabaseSnapshot(path.join(dbDir, 'local.db'))
     }
 
     // 2. 按所选分类复制静态资源

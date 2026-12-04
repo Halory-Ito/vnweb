@@ -7,13 +7,7 @@ import type { BackupContentOptions } from '@/types'
 
 export const SYNC_BACKUP_ARCHIVE_FILENAME = 'backup.zip'
 
-const ALLOWED_ARCHIVE_PREFIXES = [
-  'database/',
-  'settings/',
-  'assets/',
-  'public-assets/',
-  'game-saves/',
-] as const
+const ALLOWED_ARCHIVE_PREFIXES = ['settings/', 'assets/', 'public-assets/', 'game-saves/'] as const
 
 export type InspectedSyncArchive = {
   hasLocalDb: boolean
@@ -47,7 +41,7 @@ function isSafeArchiveEntryPath(normalizedPath: string): boolean {
 }
 
 function isAllowedArchiveFile(normalizedPath: string): boolean {
-  if (normalizedPath === 'local.db') return true
+  if (normalizedPath === 'local.db' || normalizedPath === 'database/local.db') return true
   return ALLOWED_ARCHIVE_PREFIXES.some((prefix) => normalizedPath.startsWith(prefix))
 }
 
@@ -74,62 +68,72 @@ export async function createSyncBackupArchive(params: {
 
   await fs.promises.mkdir(path.dirname(outputPath), { recursive: true })
 
-  await new Promise<void>((resolve, reject) => {
-    const output = fs.createWriteStream(outputPath)
-    const archive = archiver('zip', { zlib: { level: 6 } })
-    let settled = false
-
-    const fail = (error: Error) => {
-      if (settled) return
-      settled = true
-      archive.destroy()
-      output.destroy()
-      reject(error)
+  const snapshotPath = `${outputPath}.sqlite`
+  try {
+    if (fs.existsSync(/*turbopackIgnore: true*/ dbPath)) {
+      const { createLocalDatabaseSnapshot } = await import('@/lib/server/database-backup')
+      await createLocalDatabaseSnapshot(snapshotPath)
     }
 
-    output.on('close', () => {
-      if (settled) return
-      settled = true
-      resolve()
-    })
-    output.on('error', (error: Error) => fail(error))
-    archive.on('warning', (error: Error & { code?: string }) => {
-      if (error.code !== 'ENOENT') {
-        fail(error)
+    await new Promise<void>((resolve, reject) => {
+      const output = fs.createWriteStream(outputPath)
+      const archive = archiver('zip', { zlib: { level: 6 } })
+      let settled = false
+
+      const fail = (error: Error) => {
+        if (settled) return
+        settled = true
+        archive.destroy()
+        output.destroy()
+        reject(error)
       }
+
+      output.on('close', () => {
+        if (settled) return
+        settled = true
+        resolve()
+      })
+      output.on('error', (error: Error) => fail(error))
+      archive.on('warning', (error: Error & { code?: string }) => {
+        if (error.code !== 'ENOENT') {
+          fail(error)
+        }
+      })
+      archive.on('error', (error: Error) => fail(error))
+      archive.on('progress', (progress) => {
+        onProgress?.(progress.fs.processedBytes, uncompressedTotalSize)
+      })
+
+      archive.pipe(output)
+
+      if (fs.existsSync(/*turbopackIgnore: true*/ snapshotPath)) {
+        archive.file(snapshotPath, { name: 'database/local.db' })
+      }
+      for (const file of assetFiles) {
+        archive.file(file.localPath, { name: file.archivePath })
+      }
+      for (const file of settingsFiles) {
+        archive.file(file.localPath, { name: file.archivePath })
+      }
+      if (gameSaveDir && fs.existsSync(gameSaveDir)) {
+        archive.directory(gameSaveDir, 'game-saves')
+      }
+
+      const backupInfo = {
+        version: '2.0.0',
+        createdAt: new Date().toISOString(),
+        description: 'VNWeb Sync Backup',
+        content: options,
+      }
+      archive.append(JSON.stringify(backupInfo, null, 2), { name: 'backup-info.json' })
+
+      void archive.finalize().catch((error: unknown) => {
+        fail(error instanceof Error ? error : new Error(String(error)))
+      })
     })
-    archive.on('error', (error: Error) => fail(error))
-    archive.on('progress', (progress) => {
-      onProgress?.(progress.fs.processedBytes, uncompressedTotalSize)
-    })
-
-    archive.pipe(output)
-
-    if (fs.existsSync(dbPath)) {
-      archive.file(dbPath, { name: 'database/local.db' })
-    }
-    for (const file of assetFiles) {
-      archive.file(file.localPath, { name: file.archivePath })
-    }
-    for (const file of settingsFiles) {
-      archive.file(file.localPath, { name: file.archivePath })
-    }
-    if (gameSaveDir && fs.existsSync(gameSaveDir)) {
-      archive.directory(gameSaveDir, 'game-saves')
-    }
-
-    const backupInfo = {
-      version: '2.0.0',
-      createdAt: new Date().toISOString(),
-      description: 'VNWeb Sync Backup',
-      content: options,
-    }
-    archive.append(JSON.stringify(backupInfo, null, 2), { name: 'backup-info.json' })
-
-    void archive.finalize().catch((error: unknown) => {
-      fail(error instanceof Error ? error : new Error(String(error)))
-    })
-  })
+  } finally {
+    await fs.promises.rm(/*turbopackIgnore: true*/ snapshotPath, { force: true })
+  }
 
   const stat = await fs.promises.stat(outputPath)
   return { archiveSize: stat.size }
@@ -236,7 +240,7 @@ export async function extractSyncBackupArchive(
     await fs.promises.mkdir(path.dirname(targetPath), { recursive: true })
     await fs.promises.writeFile(targetPath, item.entry.getData())
 
-    if (item.entryPath === 'local.db' || item.entryPath.startsWith('database/')) {
+    if (item.entryPath === 'local.db' || item.entryPath === 'database/local.db') {
       dbPath = targetPath
     }
 

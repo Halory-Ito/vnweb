@@ -6,6 +6,7 @@ import {
   LEGACY_LIBRARY_FOLDER_LOGO_DIRECTORY,
   LIBRARY_FOLDER_LOGO_DIRECTORY,
 } from '@/lib/library-folder-logo-path'
+import { isSafeBackupSettingsFileName } from '@/lib/server/backup-settings-files'
 import { EXTENSION_CATEGORY_MAP } from '@/lib/server/local-resources'
 import {
   getAssetsDir,
@@ -198,41 +199,6 @@ export async function copyBackupAssetFiles(
   }
 }
 
-export async function mergeBackupAssetDirectory(
-  extractedDir: string,
-  targetDir: string,
-): Promise<void> {
-  if (!fs.existsSync(extractedDir)) return
-
-  const entries = await fs.promises.readdir(extractedDir, { withFileTypes: true })
-  if (fs.existsSync(targetDir)) {
-    const backupDir = `${targetDir}.bak`
-    await fs.promises.rm(backupDir, { recursive: true, force: true })
-    for (const entry of entries) {
-      const existingPath = path.join(targetDir, entry.name)
-      if (!fs.existsSync(existingPath)) continue
-      const backupEntryPath = path.join(backupDir, entry.name)
-      await fs.promises.mkdir(path.dirname(backupEntryPath), { recursive: true })
-      await fs.promises.cp(existingPath, backupEntryPath, { recursive: true })
-    }
-  }
-
-  await fs.promises.mkdir(targetDir, { recursive: true })
-  await fs.promises.cp(extractedDir, targetDir, { recursive: true, force: true })
-}
-
-export function isSafeBackupSettingsFileName(name: string): boolean {
-  if (!name || name === '.' || name === '..') return false
-  if (name.includes('/') || name.includes('\\')) return false
-  if (name.startsWith('.')) return false
-  const lower = name.toLowerCase()
-  return !lower.endsWith('.bak') && !lower.endsWith('.tmp')
-}
-
-export function resolveBackupSettingsTargetPath(name: string): string {
-  return name === 'custom.css' ? getCustomCssPath() : path.join(getDataSettingsDir(), name)
-}
-
 export async function collectBackupSettingsFiles(): Promise<BackupAssetFile[]> {
   const files: BackupAssetFile[] = []
   const seenArchivePaths = new Set<string>()
@@ -277,31 +243,4 @@ export async function collectBackupSettingsFiles(): Promise<BackupAssetFile[]> {
   }
 
   return files
-}
-
-export async function restoreBackupSettingsDirectory(extractedSettingsDir: string): Promise<void> {
-  if (!fs.existsSync(extractedSettingsDir)) return
-
-  const entries = await fs.promises.readdir(extractedSettingsDir, { withFileTypes: true })
-  const validFiles = entries.filter(
-    (entry) => entry.isFile() && isSafeBackupSettingsFileName(entry.name),
-  )
-  if (validFiles.length === 0) return
-
-  const backupDir = `${getDataSettingsDir()}.bak`
-  await fs.promises.rm(backupDir, { recursive: true, force: true })
-
-  for (const entry of validFiles) {
-    const sourcePath = path.join(extractedSettingsDir, entry.name)
-    const destPath = resolveBackupSettingsTargetPath(entry.name)
-
-    if (fs.existsSync(destPath)) {
-      const backupFilePath = path.join(backupDir, entry.name)
-      await fs.promises.mkdir(path.dirname(backupFilePath), { recursive: true })
-      await fs.promises.copyFile(destPath, backupFilePath)
-    }
-
-    await fs.promises.mkdir(path.dirname(destPath), { recursive: true })
-    await fs.promises.copyFile(sourcePath, destPath)
-  }
 }

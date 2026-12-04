@@ -3,6 +3,7 @@ import { api } from '@/lib/request-utils'
 import type {
   BackupContentOptions,
   BackupImageCategoryKey,
+  BackupRestoreStatus,
   RemoteBackupStatus,
   SyncDownloadPreviewSummary,
   SyncServerConfig,
@@ -58,6 +59,23 @@ export type SyncConfigResponse = {
 export type SyncConnectionPayload = SyncServerConfig
 
 const BASE_URL = '/settings/backup/sync-server'
+const BACKUP_IMPORT_URL = '/settings/backup/import'
+export const backupRestoreStatusQueryKey = ['backup-restore-status'] as const
+
+export function getBackupRestoreStatusApi() {
+  return api.request<{ data: BackupRestoreStatus | null }>({
+    method: 'GET',
+    url: BACKUP_IMPORT_URL,
+  })
+}
+
+export function importBackupApi(data: FormData) {
+  return api.request<{ message: string }>({
+    method: 'POST',
+    url: BACKUP_IMPORT_URL,
+    data,
+  })
+}
 
 // 获取备份内容可选项配置
 export function getBackupContentConfigApi() {

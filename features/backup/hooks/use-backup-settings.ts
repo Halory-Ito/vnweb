@@ -1,18 +1,22 @@
 'use client'
 
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { selectDirectory } from '@/api'
 import {
+  backupRestoreStatusQueryKey,
   getBackupContentConfigApi,
+  getBackupRestoreStatusApi,
   getGameSaveConfigApi,
+  importBackupApi,
   updateBackupContentConfigApi,
   updateGameSaveConfigApi,
   type GameSaveConfig,
 } from '@/features/backup/sync-server-api'
 import { DEFAULT_BACKUP_CONTENT_OPTIONS } from '@/lib/backup-content'
+import { isDesktopRuntime, restartDesktopServer } from '@/lib/desktop-window'
 import { api } from '@/lib/request-utils'
 import { saveExport } from '@/lib/save-export'
 
@@ -25,6 +29,14 @@ export function useBackupSettings() {
   const [isExporting, setIsExporting] = useState(false)
   const [isImporting, setIsImporting] = useState(false)
   const importFileInputRef = useRef<HTMLInputElement>(null)
+  const { data: restoreStatus } = useQuery({
+    queryKey: backupRestoreStatusQueryKey,
+    queryFn: async () => (await getBackupRestoreStatusApi()).data.data,
+  })
+  const restart = useMutation({
+    mutationFn: () => restartDesktopServer('/settings/backup'),
+    onError: () => toast.error('重启服务失败，请关闭并重新打开 vnweb'),
+  })
 
   const [gameSaveDraft, setGameSaveDraft] = useState<Partial<GameSaveConfig>>({})
   const [isSavingGameSave, setIsSavingGameSave] = useState(false)
@@ -108,9 +120,9 @@ export function useBackupSettings() {
     formData.append('file', file)
     setIsImporting(true)
     try {
-      await api.post('/settings/backup/import', formData)
-      toast.success('备份导入成功，页面将重新加载')
-      setTimeout(() => window.location.reload(), 1500)
+      const response = await importBackupApi(formData)
+      toast.success(response.data.message)
+      await queryClient.invalidateQueries({ queryKey: backupRestoreStatusQueryKey })
     } catch (error) {
       toast.error((error as Error).message || '导入备份失败')
     } finally {
@@ -148,6 +160,9 @@ export function useBackupSettings() {
   return {
     isExporting,
     isImporting,
+    restoreStatus,
+    restartDesktop: isDesktopRuntime() ? restart.mutate : undefined,
+    isRestarting: restart.isPending,
     importFileInputRef,
     gameSaveEnabled,
     setGameSaveEnabled,

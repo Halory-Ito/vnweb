@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import {
+  backupRestoreStatusQueryKey,
   createSyncConfigApi,
   deleteSyncConfigApi,
   getDownloadSyncProgressApi,
@@ -208,40 +209,43 @@ export function useSyncServer() {
     [checkRemoteBackup, queryClient],
   )
 
-  const downloadBackup = useCallback(async (backupName?: string) => {
-    setIsDownloading(true)
-    setDownloadProgress(null)
-    try {
-      const response = await startDownloadSyncBackupApi(backupName)
-      const { taskId } = response.data.data
-      let succeeded = false
-      let finished = false
+  const downloadBackup = useCallback(
+    async (backupName?: string) => {
+      setIsDownloading(true)
+      setDownloadProgress(null)
+      try {
+        const response = await startDownloadSyncBackupApi(backupName)
+        const { taskId } = response.data.data
+        let succeeded = false
+        let finished = false
 
-      while (!finished) {
-        await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL))
-        const progressResponse = await getDownloadSyncProgressApi(taskId)
-        const progress = progressResponse.data.data
-        setDownloadProgress(progress)
+        while (!finished) {
+          await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL))
+          const progressResponse = await getDownloadSyncProgressApi(taskId)
+          const progress = progressResponse.data.data
+          setDownloadProgress(progress)
 
-        if (progress.status === 'success') {
-          toast.success(progress.message || '下载成功，本地文件已备份，页面将重新加载')
-          setTimeout(() => window.location.reload(), 1500)
-          succeeded = true
-          finished = true
-        } else if (progress.status === 'error') {
-          toast.error(progress.error || progress.message || '下载失败')
-          finished = true
+          if (progress.status === 'success') {
+            toast.success(progress.message || '备份已准备就绪，重启 vnweb 后应用')
+            void queryClient.invalidateQueries({ queryKey: backupRestoreStatusQueryKey })
+            succeeded = true
+            finished = true
+          } else if (progress.status === 'error') {
+            toast.error(progress.error || progress.message || '下载失败')
+            finished = true
+          }
         }
-      }
 
-      return succeeded
-    } catch (error) {
-      toast.error((error as Error).message || '下载失败')
-      return false
-    } finally {
-      setIsDownloading(false)
-    }
-  }, [])
+        return succeeded
+      } catch (error) {
+        toast.error((error as Error).message || '下载失败')
+        return false
+      } finally {
+        setIsDownloading(false)
+      }
+    },
+    [queryClient],
+  )
 
   return {
     configs,
