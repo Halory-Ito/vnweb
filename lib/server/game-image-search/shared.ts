@@ -37,7 +37,10 @@ export const isSupportedImageUrl = (url: string): boolean => {
   }
 }
 
-export const finalizeItems = (items: GameSearchImageItem[]): GameSearchImageItem[] => {
+export const finalizeItems = (
+  items: GameSearchImageItem[],
+  limit = MAX_RESULT_ITEMS,
+): GameSearchImageItem[] => {
   const seen = new Set<string>()
   const result: GameSearchImageItem[] = []
   for (const item of items) {
@@ -45,7 +48,7 @@ export const finalizeItems = (items: GameSearchImageItem[]): GameSearchImageItem
     if (!url || !isSupportedImageUrl(url) || seen.has(url)) continue
     seen.add(url)
     result.push({ ...item, url, thumb: (item.thumb || url).trim() })
-    if (result.length >= MAX_RESULT_ITEMS) break
+    if (result.length >= limit) break
   }
   return result
 }

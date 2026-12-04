@@ -78,6 +78,14 @@ type VndbEntry = {
   screenshots?: VndbImageObj[]
 }
 
+type VndbRelease = {
+  id: string
+  title?: string
+  images?: Array<VndbImageObj & { type: string; vn?: string | null }>
+}
+
+const VNDB_IMAGE_FIELDS = 'id, url, dims, thumbnail, sexual'
+
 const normalizeVndbId = (keyword: string): string | null => {
   if (/^v\d+$/i.test(keyword)) return `v${keyword.slice(1)}`
   if (/^\d+$/.test(keyword)) return `v${keyword}`
@@ -102,6 +110,48 @@ const mapVndbImage = (
   }
 }
 
+async function searchVndbReleaseCovers(vnIds: string[], includeNsfw: boolean) {
+  if (vnIds.length === 0) return []
+
+  const vnFilters = vnIds.map((id) => ['id', '=', id])
+  const vnFilter = vnFilters.length === 1 ? vnFilters[0] : ['or', ...vnFilters]
+  const matchedIds = new Set(vnIds)
+  const items: GameSearchImageItem[] = []
+  let more = true
+
+  for (let page = 1; more; page += 1) {
+    const { data } = await VNDBClient.request<{ results: VndbRelease[]; more: boolean }>({
+      method: 'POST',
+      url: '/release',
+      timeout: REQUEST_TIMEOUT_MS,
+      data: {
+        filters: ['vn', '=', vnFilter],
+        fields: `id, title, images{${VNDB_IMAGE_FIELDS}, type, vn}`,
+        results: 100,
+        page,
+      },
+    })
+
+    for (const release of data.results) {
+      for (const [index, image] of (release.images ?? []).entries()) {
+        if (image.type !== 'pkgfront' && image.type !== 'dig') continue
+        if (image.vn && !matchedIds.has(image.vn)) continue
+
+        const item = mapVndbImage(
+          image,
+          `${release.id}-cover-${image.id ?? index}`,
+          release.title || release.id,
+          includeNsfw,
+        )
+        if (item) items.push(item)
+      }
+    }
+    more = data.more
+  }
+
+  return items
+}
+
 export async function searchVndbImages(
   keyword: string,
   imageType: GameImageType,
@@ -110,8 +160,7 @@ export async function searchVndbImages(
   const vnId = normalizeVndbId(keyword)
   const res = await VNDBClient.post<{ results?: VndbEntry[] }>('/vn', {
     filters: vnId ? ['id', '=', vnId] : ['search', '=', keyword],
-    fields:
-      'id, title, alttitle, image{id, url, dims, thumbnail, sexual}, screenshots{id, url, dims, thumbnail, sexual}',
+    fields: `id, title, alttitle, ${imageType === 'cover' ? 'image' : 'screenshots'}{${VNDB_IMAGE_FIELDS}}`,
     sort: vnId ? undefined : 'searchrank',
     results: vnId ? 1 : 5,
   })
@@ -131,18 +180,26 @@ export async function searchVndbImages(
   for (const entry of entries) {
     const title = entry.alttitle || entry.title || entry.id || ''
     const prefix = multi && title ? `${title} · ` : ''
-    const coverItem = mapVndbImage(entry.image, `${entry.id}-cover`, `${prefix}封面`, includeNsfw)
-    const ssItems = (entry.screenshots ?? [])
-      .map((ss, idx) =>
-        mapVndbImage(ss, `${entry.id}-ss-${ss.id || idx}`, `${prefix}CG / 截图`, includeNsfw),
-      )
-      .filter((item): item is GameSearchImageItem => item !== null)
-
     if (imageType === 'cover') {
+      const coverItem = mapVndbImage(entry.image, `${entry.id}-cover`, `${prefix}封面`, includeNsfw)
       if (coverItem) items.push(coverItem)
     } else if (imageType === 'bg') {
-      items.push(...ssItems)
+      for (const [index, screenshot] of (entry.screenshots ?? []).entries()) {
+        const item = mapVndbImage(
+          screenshot,
+          `${entry.id}-ss-${screenshot.id || index}`,
+          `${prefix}CG / 截图`,
+          includeNsfw,
+        )
+        if (item) items.push(item)
+      }
     }
+  }
+
+  if (imageType === 'cover') {
+    const ids = entries.flatMap((entry) => (entry.id ? [entry.id] : []))
+    const releaseCovers = await searchVndbReleaseCovers(ids, includeNsfw)
+    return { game, items: finalizeItems([...items, ...releaseCovers], Infinity) }
   }
 
   return { game, items: finalizeItems(items) }
