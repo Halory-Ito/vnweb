@@ -78,7 +78,6 @@ export function useMagpieSettings() {
 
   const isBusy = toggleMutation.isPending || saveMutation.isPending || pickExeMutation.isPending
   const hasPathChanges = exeDraft !== null && exeDraft.trim() !== savedSettings.exePath
-  const hasPathValue = Boolean(savedSettings.exePath) || Boolean(pathInput.trim())
 
   const handleToggleEnabled = (checked: boolean) => {
     if (!isBusy) toggleMutation.mutate(checked)
@@ -91,14 +90,6 @@ export function useMagpieSettings() {
       return
     }
     saveMutation.mutate({ exePath: pathInput.trim() })
-  }
-
-  const handleClearPath = () => {
-    if (isBusy) return
-    setExeDraft(null)
-    if (savedSettings.exePath) {
-      saveMutation.mutate({ exePath: '' })
-    }
   }
 
   const handlePickExe = () => {
@@ -115,14 +106,12 @@ export function useMagpieSettings() {
     savedSettings,
     pathInput,
     hasPathChanges,
-    hasPathValue,
     isBusy,
     isSaving: saveMutation.isPending,
     isPickingExe: pickExeMutation.isPending,
     setPathInput: setExeDraft,
     handleToggleEnabled,
     handlePickExe,
-    handleClearPath,
     handleSubmitPath,
   }
 }

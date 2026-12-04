@@ -65,18 +65,7 @@ export function MagpieSettingsSection({ magpie }: MagpieSettingsSectionProps) {
             </Button>
           </div>
         </div>
-        <div className="flex flex-wrap justify-end gap-2">
-          {magpie.hasPathValue ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isBusy}
-              onClick={magpie.handleClearPath}
-            >
-              清空
-            </Button>
-          ) : null}
+        <div className="flex justify-end">
           <Button
             type="submit"
             variant="outline"
