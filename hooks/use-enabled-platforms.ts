@@ -58,5 +58,8 @@ export function useEnabledPlatforms() {
   return {
     isPlatformEnabled,
     isLoading: !hydrated || isLoadingVisibility || isLoadingAccounts,
+    isRefreshingVisibility: visibilityQuery.isFetching,
+    isVisibilityReady: hydrated && visibilityQuery.isSuccess && !visibilityQuery.isFetching,
+    refreshVisibility: visibilityQuery.refetch,
   }
 }

@@ -156,7 +156,7 @@ export function useCgImport({
     const initKey = `${effectiveGameId ?? 0}:${selectedGameTitle}`
     if (initKey !== lastSearchInitRef.current && selectedGameTitle) {
       lastSearchInitRef.current = initKey
-      prepareImageSearch(selectedGameTitle, 'bg')
+      prepareImageSearch(selectedGameTitle)
       setSelectedUrls([])
     }
   }, [effectiveGameId, open, prepareImageSearch, selectedGameTitle])

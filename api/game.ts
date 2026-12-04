@@ -176,17 +176,23 @@ export const updateGameSettingsById = async (
   }
 }
 
-export const enqueueGameImageLocalizationById = async (
+export const localizeGameImageById = async (
   id: number,
   payload: {
     imageType: 'cover' | 'bg' | 'icon' | 'logo'
     sourceUrl: string
+    fallbackUrl?: string
   },
 ) => {
-  const response = await api.post(`/game/${id}/image-localize`, payload)
+  const response = await api.request({
+    method: 'POST',
+    url: `/game/${id}/image-localize`,
+    data: payload,
+  })
   return response.data as {
     data: {
       path: string
+      usedFallback: boolean
     }
   }
 }

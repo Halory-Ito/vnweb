@@ -111,6 +111,7 @@ export async function searchMoebooruImages(
         id: `${source}-${post.id}`,
         url,
         thumb: post.preview_url || post.sample_url || url,
+        downloadFallbackUrl: source === 'yandere' ? post.sample_url : undefined,
         width: Number(post.jpeg_width || post.width || 0),
         height: Number(post.jpeg_height || post.height || 0),
       }

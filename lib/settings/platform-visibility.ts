@@ -1,4 +1,3 @@
-import { readPlatformCache, writePlatformCache } from './platform-cache'
 import { api } from '@/lib/request-utils'
 
 import type { GameImageType } from '@/lib/game-image-sources'
@@ -233,16 +232,12 @@ export function isPlatformConfigVisible(
 }
 
 export const getPlatformVisibilityApi = async () =>
-  readPlatformCache(
-    'visibility',
-    async () =>
-      (
-        await api.request<PlatformVisibility>({
-          method: 'GET',
-          url: '/settings/platform/visibility',
-        })
-      ).data,
-  )
+  (
+    await api.request<PlatformVisibility>({
+      method: 'GET',
+      url: '/settings/platform/visibility',
+    })
+  ).data
 
 export const savePlatformVisibilityApi = async (data: {
   category: PlatformFeatureCategory
@@ -254,6 +249,5 @@ export const savePlatformVisibilityApi = async (data: {
     url: '/settings/platform/visibility',
     data,
   })
-  writePlatformCache('visibility', response.data)
   return response.data
 }

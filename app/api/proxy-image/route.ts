@@ -40,12 +40,12 @@ export async function GET(request: NextRequest) {
       },
     })
 
-    const contentType = response.headers['content-type'] || 'image/jpeg'
+    const contentType = response.headers['content-type']
     const buffer = response.data
 
     return new NextResponse(buffer, {
       headers: {
-        'Content-Type': contentType,
+        'Content-Type': typeof contentType === 'string' && contentType ? contentType : 'image/jpeg',
         'Cache-Control': 'public, max-age=86400, s-maxage=86400',
       },
     })

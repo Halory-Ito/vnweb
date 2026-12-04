@@ -13,7 +13,7 @@ import {
 } from '../lib/game-settings-media'
 import { useGameImageSearch } from './use-game-image-search'
 import { useGameMediaCrop } from './use-game-media-crop'
-import { enqueueGameImageLocalizationById, updateGameSettingsById } from '@/api'
+import { localizeGameImageById, updateGameSettingsById } from '@/api'
 import { bgAtom } from '@/atom/global'
 import {
   DEFAULT_LAST_GAME_BACKGROUND_IMAGE,
@@ -28,7 +28,6 @@ export function useGameMediaSettings(game: GameDetail, gameTitle: string) {
   const queryClient = useQueryClient()
   const setGlobalBg = useSetAtom(bgAtom)
   const [draft, setDraft] = useState<Partial<Record<ImageField, string>>>({})
-  const [localized, setLocalized] = useState<Partial<Record<ImageField, string>>>({})
   const fieldValueMap = {
     cover: game.cover || '',
     bg: game.bg || '',
@@ -47,25 +46,34 @@ export function useGameMediaSettings(game: GameDetail, gameTitle: string) {
   const [viewerOpen, setViewerOpen] = useState(false)
   const [viewerField, setViewerField] = useState<ImageField>('cover')
   const localization = useMutation({
-    mutationFn: ({ field, sourceUrl }: { field: ImageField; sourceUrl: string }) =>
-      enqueueGameImageLocalizationById(game.id, { imageType: field, sourceUrl }),
+    mutationFn: ({
+      field,
+      sourceUrl,
+      fallbackUrl,
+    }: {
+      field: ImageField
+      sourceUrl: string
+      fallbackUrl?: string
+    }) => localizeGameImageById(game.id, { imageType: field, sourceUrl, fallbackUrl }),
   })
 
-  const applyImageSelection = (field: ImageField, value: string) => {
+  const applyImageSelection = (field: ImageField, value: string, fallbackUrl?: string) => {
     const normalized = value.trim()
     const shouldLocalize = isRemoteOrDataImage(normalized)
     const selection = Symbol()
     selectionRef.current[field] = selection
-    setDraft((prev) => ({ ...prev, [field]: value }))
-    setLocalized((prev) => ({ ...prev, [field]: shouldLocalize ? '' : normalized }))
     setLocalizingMap((prev) => ({ ...prev, [field]: shouldLocalize }))
-    if (!shouldLocalize) return
+    if (!shouldLocalize) {
+      setDraft((prev) => ({ ...prev, [field]: normalized }))
+      return
+    }
 
     void localization
-      .mutateAsync({ field, sourceUrl: normalized })
+      .mutateAsync({ field, sourceUrl: normalized, fallbackUrl })
       .then(({ data }) => {
         if (selectionRef.current[field] === selection && data.path) {
-          setLocalized((prev) => ({ ...prev, [field]: data.path }))
+          setDraft((prev) => ({ ...prev, [field]: data.path }))
+          if (data.usedFallback) toast.info('原图下载失败，已使用预览图')
         }
       })
       .catch((error) => {
@@ -144,19 +152,19 @@ export function useGameMediaSettings(game: GameDetail, gameTitle: string) {
 
   const openSearchImageDialog = (field: ImageField) => {
     setSearchTargetField(field)
-    imageSearch.prepareSearch(gameTitle, field)
+    imageSearch.prepareSearch(gameTitle)
     setSearchDialogOpen(true)
   }
 
   const applySelectedSearchImage = () => {
-    if (!imageSearch.selectedUrl) {
+    const selected = imageSearch.images.find((item) => item.url === imageSearch.selectedUrl)
+    if (!selected) {
       toast.error('请先选择图片')
       return
     }
 
-    applyImageSelection(searchTargetField, imageSearch.selectedUrl)
+    applyImageSelection(searchTargetField, selected.url, selected.downloadFallbackUrl)
     setSearchDialogOpen(false)
-    toast.success(`已设置${imageFieldLabelMap[searchTargetField]}`)
   }
 
   const openImageViewer = (field: ImageField) => {
@@ -174,10 +182,7 @@ export function useGameMediaSettings(game: GameDetail, gameTitle: string) {
       for (const field of imageFieldList) {
         const value = draft[field]
         if (value === undefined) continue
-        if (isRemoteOrDataImage(value) && !localized[field]) {
-          throw new Error(`${imageFieldLabelMap[field]}尚未完成本地化，请重新选择图片后保存`)
-        }
-        payload[field] = (localized[field] ?? value).trim()
+        payload[field] = value
       }
       await updateGameSettingsById(game.id, payload)
       return payload

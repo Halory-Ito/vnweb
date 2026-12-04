@@ -14,18 +14,17 @@ import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  getGameImageSourceOption,
-  isGameImageSource,
-  type GameImageSource,
-  type GameImageSourceOption,
-  type GameImageType,
-} from '@/lib/game-image-sources'
 
+import type {
+  GameImageSource,
+  GameImageSourceOption,
+  GameImageType,
+} from '@/lib/game-image-sources'
 import type { GameSearchImageItem } from '@/types'
 
 type GameImageSearchDialogProps = {
@@ -34,6 +33,8 @@ type GameImageSearchDialogProps = {
   targetLabel: string
   imageType: GameImageType
   sources: readonly GameImageSourceOption[]
+  isLoadingSources: boolean
+  hasSourceSettingsError: boolean
   source: GameImageSource | ''
   onSourceChange: (source: GameImageSource) => void
   keyword: string
@@ -56,6 +57,8 @@ export function GameImageSearchDialog({
   targetLabel,
   imageType,
   sources,
+  isLoadingSources,
+  hasSourceSettingsError,
   source,
   onSourceChange,
   keyword,
@@ -70,8 +73,15 @@ export function GameImageSearchDialog({
   onSearch,
   onConfirm,
 }: GameImageSearchDialogProps) {
-  const sourceOption = source ? getGameImageSourceOption(source) : null
+  const sourceOption = sources.find((option) => option.id === source)
   const hasSources = sources.length > 0
+  const sourcePlaceholder = isLoadingSources
+    ? '正在读取数据源'
+    : hasSourceSettingsError
+      ? '读取平台设置失败'
+      : hasSources
+        ? '选择数据源'
+        : `未开启${targetLabel}数据源`
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -94,23 +104,24 @@ export function GameImageSearchDialog({
         <div className="shrink-0 space-y-3 border-t pt-3">
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
             <Select
-              value={source || undefined}
+              value={source}
               disabled={!hasSources}
               onValueChange={(value) => {
-                if (isGameImageSource(value)) onSourceChange(value)
+                const option = sources.find((item) => item.id === value)
+                if (option) onSourceChange(option.id)
               }}
             >
               <SelectTrigger className="w-full shrink-0 sm:w-44">
-                <SelectValue
-                  placeholder={hasSources ? '选择数据源' : `未开启${targetLabel}数据源`}
-                />
+                <SelectValue placeholder={sourcePlaceholder} />
               </SelectTrigger>
               <SelectContent>
-                {sources.map((option) => (
-                  <SelectItem key={option.id} value={option.id}>
-                    {option.label}
-                  </SelectItem>
-                ))}
+                <SelectGroup>
+                  {sources.map((option) => (
+                    <SelectItem key={option.id} value={option.id}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               </SelectContent>
             </Select>
 
@@ -119,9 +130,7 @@ export function GameImageSearchDialog({
               value={keyword}
               disabled={!hasSources}
               onChange={(event) => onKeywordChange(event.target.value)}
-              placeholder={
-                sourceOption?.placeholder ?? `请先在平台设置中开启支持${targetLabel}的数据源`
-              }
+              placeholder={sourceOption?.placeholder}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault()

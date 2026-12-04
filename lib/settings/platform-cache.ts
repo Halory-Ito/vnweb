@@ -1,5 +1,5 @@
 const prefix = 'vnweb.platform-settings.v1.'
-type CacheKey = 'config' | 'visibility' | 'status-mappings' | 'accounts'
+type CacheKey = 'config' | 'status-mappings' | 'accounts'
 
 export function writePlatformCache(key: CacheKey, value: object | null) {
   try {

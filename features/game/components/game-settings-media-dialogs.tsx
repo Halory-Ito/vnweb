@@ -64,6 +64,8 @@ export function GameSettingsMediaDialogs({
         targetLabel={imageFieldLabelMap[searchTargetField]}
         imageType={searchTargetField}
         sources={imageSearch.availableSources}
+        isLoadingSources={imageSearch.isLoadingSources}
+        hasSourceSettingsError={imageSearch.hasSourceSettingsError}
         source={imageSearch.source}
         onSourceChange={imageSearch.handleSourceChange}
         keyword={imageSearch.keyword}

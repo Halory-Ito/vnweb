@@ -3,13 +3,14 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { GameInfoTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
-import { localizeGameImageInBackground } from '@/lib/server/game-image-storage'
+import { localizeSelectedGameImage } from '@/lib/server/game-image-storage'
 
 type ImageType = 'cover' | 'bg' | 'icon' | 'logo'
 
 type Payload = {
   imageType?: ImageType
   sourceUrl?: string
+  fallbackUrl?: string
 }
 
 const localizeGameImage = async (
@@ -53,18 +54,12 @@ const localizeGameImage = async (
     }
 
     const gameName = (game.nameCn || game.name || `game_${gameId}`).trim()
-    const localPath = localizeGameImageInBackground({
-      gameName,
-      releaseDate: game.date,
-      imageType,
-      sourceUrl,
-    })
+    const result = await localizeSelectedGameImage(
+      { gameName, releaseDate: game.date, imageType, sourceUrl },
+      typeof body.fallbackUrl === 'string' ? body.fallbackUrl : undefined,
+    )
 
-    return NextResponse.json({
-      data: {
-        path: localPath,
-      },
-    })
+    return NextResponse.json({ data: result })
   } catch (error) {
     console.error('Localize image failed:', error)
     return NextResponse.json(

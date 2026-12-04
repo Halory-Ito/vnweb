@@ -1,3 +1,6 @@
+import { isAxiosError } from 'axios'
+import { imageSize } from 'image-size'
+import { createHash, randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
@@ -19,7 +22,10 @@ type ImageFileInfoInput = {
   imageType: ImageAssetType
   sourceUrl: string
   contentType?: string | null
+  fingerprint?: string
 }
+
+const SELECTED_IMAGE_DOWNLOAD_TIMEOUT = 15_000
 
 const CONTENT_TYPE_EXT_MAP: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -110,6 +116,7 @@ const toImageFileInfo = ({
   imageType,
   sourceUrl,
   contentType,
+  fingerprint,
 }: ImageFileInfoInput) => {
   const safeName = sanitizeFileNamePart(gameName) || 'game'
   const safeDate = normalizeReleaseDate(releaseDate)
@@ -117,17 +124,14 @@ const toImageFileInfo = ({
   const extFromDataUrl = pickExtFromDataUrl(sourceUrl)
   const extFromUrl = pickExtFromUrl(sourceUrl)
   const fileExt = extFromHeader || extFromDataUrl || extFromUrl || 'jpg'
-  const fileName = `${safeName}_${safeDate}_${imageType}.${fileExt}`
+  const suffix = fingerprint ? `_${fingerprint}` : ''
+  const fileName = `${safeName}_${safeDate}_${imageType}${suffix}.${fileExt}`
 
   const assetsDir = path.join(getAssetsDir(), imageType)
-  const publicDir = path.join(getAssetsDir(), imageType)
 
   return {
-    fileName,
     assetsDir,
-    publicDir,
     assetPath: path.join(assetsDir, fileName),
-    publicFilePath: path.join(publicDir, fileName),
     publicPath: `/assets/${imageType}/${fileName}`,
   }
 }
@@ -151,72 +155,111 @@ const decodeDataUrl = (value: string) => {
   }
 }
 
-const writeBufferToTargets = async (
+async function storeGameImage(
+  input: LocalizeGameImageInput,
   buffer: Buffer,
-  target: {
-    assetsDir: string
-    publicDir: string
-    assetPath: string
-    publicFilePath: string
-  },
-) => {
-  await fs.mkdir(target.assetsDir, { recursive: true })
-  await fs.mkdir(target.publicDir, { recursive: true })
-  await fs.writeFile(target.assetPath, buffer)
-  await fs.writeFile(target.publicFilePath, buffer)
+  contentType: string | undefined,
+  fingerprinted: boolean,
+) {
+  const fingerprint = fingerprinted
+    ? createHash('sha256').update(buffer).digest('hex').slice(0, 16)
+    : undefined
+  const target = toImageFileInfo({ ...input, contentType, fingerprint })
+  const temporary = path.join(target.assetsDir, `.${randomUUID()}.tmp`)
+  try {
+    await fs.mkdir(target.assetsDir, { recursive: true })
+    await fs.writeFile(temporary, buffer)
+    await fs.rename(temporary, target.assetPath)
+  } catch (error) {
+    await fs.rm(temporary, { force: true }).catch(() => undefined)
+    const code = (error as NodeJS.ErrnoException)?.code
+    throw new Error(code ? `图片写入本地失败（${code}）` : '图片写入本地失败', { cause: error })
+  }
+  return target.publicPath
 }
 
-const localizeGameImageInternal = async ({
-  gameName,
-  releaseDate,
-  imageType,
-  sourceUrl,
-}: LocalizeGameImageInput): Promise<string> => {
-  const normalizedUrl = sourceUrl.trim()
-  if (!normalizedUrl) {
-    return ''
-  }
-
-  if (isLocalAssetPath(normalizedUrl)) {
-    return normalizedUrl
-  }
-
-  if (isDataUrl(normalizedUrl)) {
-    const decoded = decodeDataUrl(normalizedUrl)
-    const target = toImageFileInfo({
-      gameName,
-      releaseDate,
-      imageType,
-      sourceUrl: normalizedUrl,
-      contentType: decoded.mime,
+async function downloadGameImage(sourceUrl: string, timeout?: number) {
+  const response = await api
+    .request<ArrayBuffer>({
+      method: 'GET',
+      url: sourceUrl,
+      adapter: 'fetch',
+      responseType: 'arraybuffer',
+      timeout,
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      },
     })
-    await writeBufferToTargets(decoded.buffer, target)
-    return target.publicPath
-  }
-
-  if (!isRemoteImageUrl(normalizedUrl)) {
-    return normalizedUrl
-  }
-
-  const response = await api.get(normalizedUrl, {
-    adapter: 'fetch',
-    responseType: 'arraybuffer',
-    headers: {
-      'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-    },
-  })
-
+    .catch((error: unknown) => {
+      if (!isAxiosError(error)) throw error
+      const status = error.response?.status
+      const message = status
+        ? `图片服务器返回 HTTP ${status}`
+        : error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT'
+          ? '图片下载超时'
+          : '无法连接到图片服务器'
+      throw new Error(message, { cause: error })
+    })
   const buffer = Buffer.from(response.data)
-  const target = toImageFileInfo({
-    gameName,
-    releaseDate,
-    imageType,
-    sourceUrl: normalizedUrl,
-    contentType: response.headers['content-type'],
+  const header = response.headers['content-type']
+  const contentType = typeof header === 'string' ? header.split(';')[0].trim().toLowerCase() : ''
+  if (buffer.length === 0) throw new Error('图片服务器返回了空文件')
+  if (!contentType.startsWith('image/')) {
+    try {
+      imageSize(buffer)
+    } catch (error) {
+      throw new Error('图片服务器返回的内容不是图片', { cause: error })
+    }
+  }
+  return { buffer, contentType }
+}
+
+const localizeGameImageInternal = async (
+  input: LocalizeGameImageInput,
+  fingerprinted = false,
+): Promise<string> => {
+  const sourceUrl = input.sourceUrl.trim()
+  if (isDataUrl(sourceUrl)) {
+    const { buffer, mime } = decodeDataUrl(sourceUrl)
+    return storeGameImage({ ...input, sourceUrl }, buffer, mime, fingerprinted)
+  }
+  if (!isRemoteImageUrl(sourceUrl)) return sourceUrl
+
+  const { buffer, contentType } = await downloadGameImage(sourceUrl)
+  return storeGameImage({ ...input, sourceUrl }, buffer, contentType, fingerprinted)
+}
+
+export async function localizeSelectedGameImage(
+  input: LocalizeGameImageInput,
+  fallbackUrl?: string,
+) {
+  const sourceUrl = input.sourceUrl.trim()
+  if (!isRemoteImageUrl(sourceUrl)) {
+    return { path: await localizeGameImageInternal(input, true), usedFallback: false }
+  }
+
+  const download = async (url: string) => ({
+    url,
+    ...(await downloadGameImage(url, SELECTED_IMAGE_DOWNLOAD_TIMEOUT)),
   })
-  await writeBufferToTargets(buffer, target)
-  return target.publicPath
+  const fallback = fallbackUrl?.trim()
+  const image = await download(sourceUrl).catch(async (originalError: Error) => {
+    if (!fallback || fallback === sourceUrl || !isRemoteImageUrl(fallback)) throw originalError
+    return download(fallback).catch((fallbackError: Error) => {
+      throw new Error(
+        `原图下载失败：${originalError.message}。预览图下载失败：${fallbackError.message}`,
+        { cause: fallbackError },
+      )
+    })
+  })
+  const localPath = await storeGameImage(
+    { ...input, sourceUrl: image.url },
+    image.buffer,
+    image.contentType,
+    true,
+  )
+  return { path: localPath, usedFallback: image.url !== sourceUrl }
 }
 
 export const predictLocalGameImagePath = ({

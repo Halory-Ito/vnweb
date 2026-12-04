@@ -91,6 +91,7 @@ export type GameSearchImageItem = {
   id: string | number
   url: string
   thumb: string
+  downloadFallbackUrl?: string
   width: number
   height: number
   label?: string

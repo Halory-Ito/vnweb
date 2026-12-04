@@ -18,76 +18,78 @@ import type { GameSearchImageItem } from '@/types'
 
 /** 封装游戏图片多源检索与候选选中状态。 */
 export function useGameImageSearch(imageType: GameImageType) {
-  const { isPlatformEnabled } = useEnabledPlatforms()
+  const {
+    isPlatformEnabled,
+    isLoading,
+    isRefreshingVisibility,
+    isVisibilityReady,
+    refreshVisibility,
+  } = useEnabledPlatforms()
+  const isLoadingSources = isLoading || isRefreshingVisibility
   const { data: platformSettings } = useQuery({
     queryKey: ['platform-settings'],
     queryFn: getPlatformSettingsApi,
   })
-  const getAvailableSources = useCallback(
-    (targetType: GameImageType) => {
-      const category = GAME_IMAGE_TYPE_TO_FEATURE_CATEGORY[targetType]
-      return GAME_IMAGE_SOURCES.filter(
-        (item) => isPlatformEnabled(item.id, category) && item.supportedTypes.includes(targetType),
-      )
-    },
-    [isPlatformEnabled],
-  )
-  const availableSources = useMemo(
-    () => getAvailableSources(imageType),
-    [getAvailableSources, imageType],
-  )
+  const availableSources = useMemo(() => {
+    if (!isVisibilityReady || isLoadingSources) return []
+
+    const category = GAME_IMAGE_TYPE_TO_FEATURE_CATEGORY[imageType]
+    return GAME_IMAGE_SOURCES.filter(
+      (item) => item.supportedTypes.includes(imageType) && isPlatformEnabled(item.id, category),
+    )
+  }, [imageType, isLoadingSources, isPlatformEnabled, isVisibilityReady])
   const [source, setSource] = useState<GameImageSource>(DEFAULT_GAME_IMAGE_SOURCE)
   const activeSource: GameImageSource | '' = availableSources.some((item) => item.id === source)
     ? source
     : (availableSources[0]?.id ?? '')
   const [keyword, setKeyword] = useState('')
-  const [includeNsfw, setIncludeNsfw] = useState(false)
+  const [nsfwOverride, setNsfwOverride] = useState<{ source: GameImageSource; enabled: boolean }>()
   const [isSearching, setIsSearching] = useState(false)
   const [matchedGameName, setMatchedGameName] = useState('')
   const [images, setImages] = useState<GameSearchImageItem[]>([])
   const [selectedUrl, setSelectedUrl] = useState('')
 
-  const resolveDefaultNsfw = useCallback(
-    (targetSource: GameImageSource | '') => {
-      if (targetSource === 'yandere') return Boolean(platformSettings?.yandere?.allowNsfw)
-      if (targetSource === 'konachan') return Boolean(platformSettings?.konachan?.allowNsfw)
-      if (targetSource === 'danbooru') return Boolean(platformSettings?.danbooru?.allowNsfw)
-      if (targetSource === 'gelbooru') return Boolean(platformSettings?.gelbooru?.allowNsfw)
-      if (targetSource === 'wallhaven') return Boolean(platformSettings?.wallhaven?.allowNsfw)
-      return false
-    },
-    [platformSettings],
-  )
+  const defaultNsfw =
+    activeSource === 'yandere' ||
+    activeSource === 'konachan' ||
+    activeSource === 'danbooru' ||
+    activeSource === 'gelbooru' ||
+    activeSource === 'wallhaven'
+      ? Boolean(platformSettings?.[activeSource]?.allowNsfw)
+      : false
+  const includeNsfw = nsfwOverride?.source === activeSource ? nsfwOverride.enabled : defaultNsfw
+
+  function setIncludeNsfw(enabled: boolean) {
+    if (activeSource) setNsfwOverride({ source: activeSource, enabled })
+  }
 
   const prepareSearch = useCallback(
-    (initialKeyword: string, targetType: GameImageType) => {
-      const targetSources = getAvailableSources(targetType)
-      const nextSource = targetSources.some((item) => item.id === source)
-        ? source
-        : (targetSources[0]?.id ?? '')
-      if (nextSource) setSource(nextSource)
+    (initialKeyword: string) => {
+      void refreshVisibility()
       setKeyword(initialKeyword)
-      setIncludeNsfw(resolveDefaultNsfw(nextSource))
+      setNsfwOverride(undefined)
       setMatchedGameName('')
       setImages([])
       setSelectedUrl('')
     },
-    [getAvailableSources, resolveDefaultNsfw, source],
+    [refreshVisibility],
   )
 
   const handleSourceChange = useCallback(
     (nextSource: GameImageSource) => {
+      if (!availableSources.some((item) => item.id === nextSource)) return
       setSource(nextSource)
-      setIncludeNsfw(resolveDefaultNsfw(nextSource))
+      setNsfwOverride(undefined)
       setMatchedGameName('')
       setImages([])
       setSelectedUrl('')
     },
-    [resolveDefaultNsfw],
+    [availableSources],
   )
 
   const handleSearch = useCallback(
     async (targetType: GameImageType) => {
+      if (isLoadingSources || !isVisibilityReady) return
       if (!activeSource) {
         toast.error(`请先在「设置 → 平台」开启支持${GAME_IMAGE_TYPE_LABELS[targetType]}的数据源`)
         return
@@ -125,11 +127,13 @@ export function useGameImageSearch(imageType: GameImageType) {
         setIsSearching(false)
       }
     },
-    [activeSource, includeNsfw, keyword],
+    [activeSource, includeNsfw, isLoadingSources, isVisibilityReady, keyword],
   )
 
   return {
     availableSources,
+    isLoadingSources,
+    hasSourceSettingsError: !isLoadingSources && !isVisibilityReady,
     source: activeSource,
     keyword,
     setKeyword,
