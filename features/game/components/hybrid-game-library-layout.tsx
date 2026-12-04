@@ -1,5 +1,9 @@
 import { Suspense } from 'react'
 
+import {
+  HYBRID_PANEL_LAYOUT,
+  useGameLibraryPanelLayout,
+} from '../hooks/use-game-library-panel-layout'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import LibraryCategoryNavigation from '@/features/home/components/library-category-navigation'
 import { cn } from '@/lib/utils'
@@ -13,6 +17,7 @@ export default function HybridGameLibraryLayout({
   children: ReactNode
   isMobile: boolean
 }) {
+  const { groupRef, onLayoutChanged } = useGameLibraryPanelLayout(!isMobile, HYBRID_PANEL_LAYOUT)
   const categories = (
     <Suspense fallback={null}>
       <LibraryCategoryNavigation />
@@ -28,6 +33,8 @@ export default function HybridGameLibraryLayout({
     >
       {isMobile ? <aside className="min-w-0 border-b">{categories}</aside> : null}
       <ResizablePanelGroup
+        groupRef={groupRef}
+        onLayoutChanged={onLayoutChanged}
         orientation="horizontal"
         disabled={isMobile}
         className={cn('min-w-0 overflow-hidden', isMobile && 'touch-auto!')}
@@ -35,11 +42,10 @@ export default function HybridGameLibraryLayout({
         {isMobile ? null : (
           <>
             <ResizablePanel
-              key="library-categories"
-              id="library-categories"
+              key={HYBRID_PANEL_LAYOUT.sidebarId}
+              id={HYBRID_PANEL_LAYOUT.sidebarId}
               defaultSize="22%"
               minSize="0%"
-              maxSize="45%"
               collapsible
               collapsedSize="0%"
               className="h-full min-w-0 overflow-x-hidden"
@@ -52,8 +58,8 @@ export default function HybridGameLibraryLayout({
           </>
         )}
         <ResizablePanel
-          key="library-content"
-          id="library-content"
+          key={HYBRID_PANEL_LAYOUT.contentId}
+          id={HYBRID_PANEL_LAYOUT.contentId}
           className={cn('h-full min-w-0 overflow-hidden', isMobile && 'touch-auto!')}
         >
           <div className="[container-type:size] h-full min-h-0 min-w-0 overflow-x-hidden overflow-y-auto">

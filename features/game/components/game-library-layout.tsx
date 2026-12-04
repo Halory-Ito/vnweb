@@ -3,6 +3,10 @@
 import { useAtomValue } from 'jotai'
 import { useSelectedLayoutSegment } from 'next/navigation'
 
+import {
+  LIST_PANEL_LAYOUT,
+  useGameLibraryPanelLayout,
+} from '../hooks/use-game-library-panel-layout'
 import GameSidebar from './game-sidebar'
 import HybridGameLibraryLayout from './hybrid-game-library-layout'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -14,16 +18,18 @@ export default function GameLibraryLayout({ children }: { children: React.ReactN
   const layout = useAtomValue(gameLibraryLayoutAtom)
   const section = useSelectedLayoutSegment()
   const isMobile = useIsMobile()
+  const showSidebar = layout === 'mixed' && section !== 'home' && !isMobile
+  const { groupRef, onLayoutChanged } = useGameLibraryPanelLayout(showSidebar, LIST_PANEL_LAYOUT)
 
   if (layout === 'hybrid') {
     return <HybridGameLibraryLayout isMobile={isMobile}>{children}</HybridGameLibraryLayout>
   }
 
-  const showSidebar = layout === 'mixed' && section !== 'home' && !isMobile
-
   return (
     <div className="h-full w-full min-w-0">
       <ResizablePanelGroup
+        groupRef={groupRef}
+        onLayoutChanged={onLayoutChanged}
         orientation="horizontal"
         disabled={!showSidebar}
         className={cn('w-full min-w-0 overflow-hidden', !showSidebar && 'touch-auto!')}
@@ -31,20 +37,23 @@ export default function GameLibraryLayout({ children }: { children: React.ReactN
         {showSidebar ? (
           <>
             <ResizablePanel
-              key="game-sidebar"
-              id="game-sidebar"
+              key={LIST_PANEL_LAYOUT.sidebarId}
+              id={LIST_PANEL_LAYOUT.sidebarId}
               className="h-full min-w-0 overflow-x-hidden"
               defaultSize="16%"
-              maxSize="32%"
             >
               <GameSidebar />
             </ResizablePanel>
-            <ResizableHandle key="game-sidebar-handle" className="h-full" />
+            <ResizableHandle
+              key="game-sidebar-handle"
+              aria-label="调整游戏库面板宽度"
+              className="h-full"
+            />
           </>
         ) : null}
         <ResizablePanel
-          key="game-content"
-          id="game-content"
+          key={LIST_PANEL_LAYOUT.contentId}
+          id={LIST_PANEL_LAYOUT.contentId}
           className={cn('h-full min-w-0 overflow-x-hidden', !showSidebar && 'touch-auto!')}
         >
           {children}
