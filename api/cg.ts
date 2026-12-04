@@ -1,6 +1,19 @@
 import { api } from '@/lib/request-utils'
 
-import type { CgLocalizeResult, CgRecord } from '@/types/cg'
+import type { CgFoldersResponse, CgFoldersSort, CgLocalizeResult, CgRecord } from '@/types/cg'
+
+export async function getCgFoldersApi(params: {
+  includeNsfw: boolean
+  keyword?: string
+  sort?: CgFoldersSort
+}): Promise<CgFoldersResponse> {
+  const res = await api.request<{ data: CgFoldersResponse }>({
+    method: 'GET',
+    url: '/cg/folders',
+    params,
+  })
+  return res.data.data
+}
 
 export async function getGameCgsApi(gameId: number): Promise<CgRecord[]> {
   const res = await api.request<{ data: { items: CgRecord[] } }>({

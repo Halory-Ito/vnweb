@@ -2,8 +2,6 @@ import { api } from '@/lib/request-utils'
 
 import type {
   CgFolderDetailResponse,
-  CgFoldersResponse,
-  CgFoldersSort,
   CgImportDirectoryRequest,
   CgImportDirectoryResult,
   CgMutationPayload,
@@ -11,19 +9,6 @@ import type {
   CgUploadResult,
   CgUrlItemInput,
 } from '@/types/cg'
-
-export async function getCgFoldersApi(params: {
-  includeNsfw: boolean
-  keyword?: string
-  sort?: CgFoldersSort
-}): Promise<CgFoldersResponse> {
-  const res = await api.request<{ data: CgFoldersResponse }>({
-    method: 'GET',
-    url: '/cg/folders',
-    params,
-  })
-  return res.data.data
-}
 
 export async function getCgFolderDetailApi(gameId: number): Promise<CgFolderDetailResponse> {
   const res = await api.request<{ data: CgFolderDetailResponse }>({

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
 import { bgAtom } from '@/atom/global'
+import { buildGameImagePreviewUrl } from '@/lib/game-image-preview'
 import {
   BACKGROUND_SETTINGS_EVENT,
   BACKGROUND_SETTINGS_STORAGE_KEY,
@@ -85,7 +86,7 @@ export default function AppBackground() {
   ])
 
   const nonGameInfoBackground = backgroundSettings.customBackgroundEnabled
-    ? currentDeviceCustomBackground || bg
+    ? buildGameImagePreviewUrl(currentDeviceCustomBackground) || bg
     : bg
   const activeBackground = isDynamicBgPage ? bg : nonGameInfoBackground
 
