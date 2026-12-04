@@ -13,6 +13,7 @@ const LAYOUT_KEYS: Array<keyof LayoutSettings> = [
   'gameLibraryGroup',
   'gameCardTitleHidden',
   'gameCardRadius',
+  'gameCoverStyle',
   'folderPalette',
   'folderPaletteMode',
   'folderColors',

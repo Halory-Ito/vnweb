@@ -8,6 +8,7 @@ import { isAppearanceImageSource } from '@/lib/settings/appearance-image'
 export type GameLibraryLayout = 'mixed' | 'grid' | 'hybrid'
 export type FolderPaletteMode = 'cycle' | 'random'
 export type GridDisplay = 'folders' | 'sections' | 'ungrouped'
+export type GameCoverStyle = 'box' | 'parallax'
 export type LayoutLibraryGroup = 'status' | GameMetadataField
 
 export type LayoutSettings = {
@@ -20,6 +21,7 @@ export type LayoutSettings = {
   gameLibraryGroup: LayoutLibraryGroup
   gameCardTitleHidden: boolean
   gameCardRadius: number
+  gameCoverStyle: GameCoverStyle
   folderPalette: string[]
   folderPaletteMode: FolderPaletteMode
   folderColors: Record<string, string>
@@ -41,6 +43,7 @@ export const DEFAULT_LAYOUT_SETTINGS: LayoutSettings = {
   gameLibraryGroup: 'developer',
   gameCardTitleHidden: false,
   gameCardRadius: 10,
+  gameCoverStyle: 'box',
   folderPalette: DEFAULT_FOLDER_PALETTE,
   folderPaletteMode: 'cycle',
   folderColors: {},
@@ -55,6 +58,14 @@ export const isGameCardRadius = (value: unknown): value is number =>
   Number.isInteger(value) &&
   value >= 0 &&
   value <= MAX_GAME_CARD_RADIUS
+
+export const isGameCoverStyle = (value: unknown): value is GameCoverStyle =>
+  value === 'box' || value === 'parallax'
+
+export function normalizeGameCoverStyle(value: unknown): GameCoverStyle {
+  if (value === 'portrait' || value === 'landscape') return 'parallax'
+  return isGameCoverStyle(value) ? value : DEFAULT_LAYOUT_SETTINGS.gameCoverStyle
+}
 
 export const isGameLibraryLayout = (value: unknown): value is GameLibraryLayout =>
   value === 'mixed' || value === 'grid' || value === 'hybrid'
@@ -126,6 +137,7 @@ export function normalizeLayoutSettings(
     gameCardRadius: isGameCardRadius(source.gameCardRadius)
       ? source.gameCardRadius
       : DEFAULT_LAYOUT_SETTINGS.gameCardRadius,
+    gameCoverStyle: normalizeGameCoverStyle(source.gameCoverStyle),
     folderPalette: isFolderPalette(source.folderPalette)
       ? source.folderPalette
       : DEFAULT_LAYOUT_SETTINGS.folderPalette,
@@ -251,11 +263,10 @@ function readLocalStorageRaw(key: string): string | null {
 export function createLayoutSyncedStorage<K extends keyof LayoutSettings>(
   configKey: K,
   validator: (value: unknown) => value is LayoutSettings[K],
-  options?: { immediate?: boolean },
+  options?: { immediate?: boolean; normalizeStoredValue?: (value: unknown) => LayoutSettings[K] },
 ) {
-  const baseStorage = unstable_withStorageValidator(validator)(
-    createJSONStorage<unknown>(() => window.localStorage),
-  )
+  const jsonStorage = createJSONStorage<unknown>(() => window.localStorage)
+  const baseStorage = unstable_withStorageValidator(validator)(jsonStorage)
   let hasCached = false
   let lastRaw: string | null = null
   let lastValue: LayoutSettings[K]
@@ -271,7 +282,9 @@ export function createLayoutSyncedStorage<K extends keyof LayoutSettings>(
         return lastValue
       }
 
-      const next = baseStorage.getItem(key, initialValue)
+      const next = options?.normalizeStoredValue
+        ? options.normalizeStoredValue(jsonStorage.getItem(key, initialValue))
+        : baseStorage.getItem(key, initialValue)
       if (hasCached && areLayoutSettingValuesEqual(lastValue, next)) {
         lastRaw = raw
         return lastValue

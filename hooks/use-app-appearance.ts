@@ -44,7 +44,11 @@ import {
   updateFontConfigApi,
   writeFontSettings,
 } from '@/lib/settings/font-settings'
-import { gameCardRadiusAtom, gameCardTitleHiddenAtom } from '@/lib/settings/game-card-appearance'
+import {
+  gameCardRadiusAtom,
+  gameCardTitleHiddenAtom,
+  gameCoverStyleAtom,
+} from '@/lib/settings/game-card-appearance'
 import {
   folderColorsAtom,
   folderPaletteAtom,
@@ -270,6 +274,12 @@ export function useAppAppearance() {
             )
             syncLayoutAtomIfUnmodified(
               store,
+              'gameCoverStyle',
+              gameCoverStyleAtom,
+              res.data.gameCoverStyle,
+            )
+            syncLayoutAtomIfUnmodified(
+              store,
               'folderPalette',
               folderPaletteAtom,
               res.data.folderPalette,
@@ -300,6 +310,7 @@ export function useAppAppearance() {
           gameLibraryGroup: store.get(gameLibraryGroupAtom),
           gameCardTitleHidden: store.get(gameCardTitleHiddenAtom),
           gameCardRadius: store.get(gameCardRadiusAtom),
+          gameCoverStyle: store.get(gameCoverStyleAtom),
           folderPalette: store.get(folderPaletteAtom),
           folderPaletteMode: store.get(folderPaletteModeAtom),
           folderColors: store.get(folderColorsAtom),

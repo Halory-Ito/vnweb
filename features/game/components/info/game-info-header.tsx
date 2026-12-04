@@ -27,13 +27,13 @@ export default function GameInfoHeader({
   onOpenSettings,
 }: GameInfoHeaderProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-6 rounded-md p-4 md:flex-row md:justify-between md:gap-8">
+    <div className="group/game-header flex flex-col items-center justify-center gap-6 rounded-md p-4 md:flex-row md:justify-between md:gap-8">
       <div className="min-w-0 space-y-3 text-center md:text-left">
         {game.logo ? (
           <img
             src={game.logo}
             alt={`${title} 徽标`}
-            className="mx-auto max-h-20 w-auto max-w-full object-contain md:mx-0 md:max-h-32"
+            className="mx-auto max-h-20 w-auto max-w-full object-contain group-has-[[data-game-cover-logo]]/game-header:hidden md:mx-0 md:max-h-32"
           />
         ) : null}
         <div className="text-xl font-bold wrap-break-word md:text-2xl">{title || '-'}</div>
@@ -56,9 +56,13 @@ export default function GameInfoHeader({
           </Button>
         </div>
       </div>
-      <div className="mx-2 my-2 w-fit shrink-0 md:my-0">
-        <GameCover cover={game.cover} title={title} />
-      </div>
+      <GameCover
+        key={game.id}
+        cover={game.cover}
+        background={game.bg}
+        logo={game.logo}
+        title={title}
+      />
     </div>
   )
 }

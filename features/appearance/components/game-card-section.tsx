@@ -5,12 +5,18 @@ import { useAtom } from 'jotai'
 import { Label } from '@/components/ui/label'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
-import { gameCardRadiusAtom, gameCardTitleHiddenAtom } from '@/lib/settings/game-card-appearance'
-import { MAX_GAME_CARD_RADIUS } from '@/lib/settings/layout-settings'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import {
+  gameCardRadiusAtom,
+  gameCardTitleHiddenAtom,
+  gameCoverStyleAtom,
+} from '@/lib/settings/game-card-appearance'
+import { isGameCoverStyle, MAX_GAME_CARD_RADIUS } from '@/lib/settings/layout-settings'
 
 export function GameCardSection() {
   const [titleHidden, setTitleHidden] = useAtom(gameCardTitleHiddenAtom)
   const [radius, setRadius] = useAtom(gameCardRadiusAtom)
+  const [coverStyle, setCoverStyle] = useAtom(gameCoverStyleAtom)
 
   return (
     <section
@@ -40,6 +46,24 @@ export function GameCardSection() {
             {radius} px
           </span>
         </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span id="game-cover-style" className="text-sm font-medium">
+          详情页封面
+        </span>
+        <ToggleGroup
+          aria-labelledby="game-cover-style"
+          type="single"
+          variant="outline"
+          size="sm"
+          value={coverStyle}
+          onValueChange={(value) => {
+            if (isGameCoverStyle(value)) setCoverStyle(value)
+          }}
+        >
+          <ToggleGroupItem value="box">盒装</ToggleGroupItem>
+          <ToggleGroupItem value="parallax">视差</ToggleGroupItem>
+        </ToggleGroup>
       </div>
     </section>
   )
