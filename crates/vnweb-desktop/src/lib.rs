@@ -192,6 +192,7 @@ pub fn run() {
 
             let window = WebviewWindowBuilder::new(app, "main", initial_url)
                 .title(&app_settings.name)
+                .devtools(!is_desktop_sidecar)
                 .inner_size(init_width, init_height)
                 .min_inner_size(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
                 .center()
