@@ -93,7 +93,6 @@ const nextConfig: NextConfig = {
         hostname: '**',
       },
     ],
-    dangerouslyAllowLocalIP: true,
     // unoptimized: true,
   },
   transpilePackages: ['next-mdx-remote'],

@@ -63,6 +63,7 @@ export function GeneralSettings() {
         runtimeHost={editor.runtimeHost}
         lanUrls={editor.lanUrls}
         savedAllowedIps={savedSettings.allowedIps}
+        savedBlockedIps={savedSettings.blockedIps}
         canRestartServer={editor.canRestartServer}
         hasPortChanges={editor.hasPortChanges}
         hasCustomPort={editor.hasCustomPort}

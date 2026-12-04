@@ -3,6 +3,7 @@ import {
   areAllowedIpsEqual,
   DEFAULT_ALLOWED_IPS,
   normalizeAllowedIps,
+  readIpAccessRules,
 } from '@/lib/settings/ip-allowlist'
 
 export const DEFAULT_APP_NAME = 'vnweb'
@@ -35,9 +36,13 @@ export type AppSettings = {
   port: number
   spoilerProtection: boolean
   allowedIps: string[]
+  restrictedAllowedIps: string[]
+  blockedIps: string[]
 }
 
-export type AppSettingsPatch = Partial<AppSettings>
+export type AppSettingsPatch = Partial<Omit<AppSettings, 'restrictedAllowedIps'>> & {
+  allowAllMachines?: boolean
+}
 
 export type AppSettingsResponse = {
   data: AppSettings
@@ -53,6 +58,8 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   port: DEFAULT_APP_PORT,
   spoilerProtection: false,
   allowedIps: DEFAULT_ALLOWED_IPS,
+  restrictedAllowedIps: DEFAULT_ALLOWED_IPS,
+  blockedIps: [],
 }
 
 const APP_ICON_PREFIX = '/assets/app/'
@@ -147,13 +154,19 @@ export function normalizeAppSettings(input: unknown): AppSettings {
         ? Number(source.port.trim())
         : Number.NaN
 
+  const { allowedIps, blockedIps } = readIpAccessRules(source)
+
   return {
     name: normalizeAppName(source.name),
     iconPath,
     desktopIconPath,
     port: isValidAppPort(rawPort) ? rawPort : DEFAULT_APP_PORT,
     spoilerProtection: source.spoilerProtection === true,
-    allowedIps: normalizeAllowedIps(source.allowedIps),
+    allowedIps,
+    blockedIps,
+    restrictedAllowedIps: allowedIps.includes('*')
+      ? normalizeAllowedIps(source.restrictedAllowedIps).filter((rule) => rule !== '*')
+      : DEFAULT_ALLOWED_IPS,
   }
 }
 
@@ -175,7 +188,9 @@ function areAppSettingsEqual(a: AppSettings, b: AppSettings): boolean {
     a.desktopIconPath === b.desktopIconPath &&
     a.port === b.port &&
     a.spoilerProtection === b.spoilerProtection &&
-    areAllowedIpsEqual(a.allowedIps, b.allowedIps)
+    areAllowedIpsEqual(a.allowedIps, b.allowedIps) &&
+    areAllowedIpsEqual(a.restrictedAllowedIps, b.restrictedAllowedIps) &&
+    areAllowedIpsEqual(a.blockedIps, b.blockedIps)
   )
 }
 

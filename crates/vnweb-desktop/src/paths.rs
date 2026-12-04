@@ -374,7 +374,7 @@ fn is_loopback_rule(raw: &str) -> bool {
 }
 
 pub fn is_loopback_only_allowed_ips(ips: &[String]) -> bool {
-    !ips.is_empty() && ips.iter().all(|rule| is_loopback_rule(rule))
+    ips.iter().all(|rule| is_loopback_rule(rule))
 }
 
 fn parse_allowed_ips(raw: Option<&serde_json::Value>) -> Vec<String> {
@@ -1081,7 +1081,7 @@ mod tests {
 
     #[test]
     fn parses_allowed_ips_and_detects_loopback_only() {
-        assert!(!is_loopback_only_allowed_ips(&[]));
+        assert!(is_loopback_only_allowed_ips(&[]));
         assert!(!is_loopback_only_allowed_ips(&[
             "127.0.0.1".to_string(),
             "192.168.1.2".to_string()

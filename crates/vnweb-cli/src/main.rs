@@ -144,7 +144,7 @@ fn is_loopback_rule(raw: &str) -> bool {
 }
 
 fn is_loopback_only_allowed_ips(ips: &[String]) -> bool {
-    !ips.is_empty() && ips.iter().all(|rule| is_loopback_rule(rule))
+    ips.iter().all(|rule| is_loopback_rule(rule))
 }
 
 fn resolve_server_host_with_env(
@@ -165,7 +165,7 @@ fn resolve_server_host_with_env(
 }
 
 fn resolve_server_host(data_dir: &Path) -> OsString {
-    resolve_server_host_with_env(non_empty_env("VNWEB_HOST"), non_empty_env("HOSTNAME"), data_dir)
+    resolve_server_host_with_env(non_empty_env("VNWEB_HOST"), None, data_dir)
 }
 
 fn resolve_app_dir(install_dir: &Path, explicit_app_dir: Option<&Path>, cwd: Option<&Path>) -> Result<PathBuf, String> {
@@ -275,7 +275,7 @@ fn run() -> Result<i32, String> {
         let hostname = resolve_server_host(&data_dir);
         cmd.arg(app_dir.join("server.js"))
             .env("PORT", port)
-            .env("HOSTNAME", hostname);
+            .env("VNWEB_HOST", hostname);
     } else {
         let cli_entry = app_dir.join("cli").join("vnweb-cli.mjs");
         if !cli_entry.is_file() {
@@ -386,7 +386,7 @@ mod tests {
         let data_dir = make_temp_dir("host");
         assert_eq!(
             resolve_server_host_with_env(None, None, &data_dir),
-            OsString::from("0.0.0.0")
+            OsString::from("127.0.0.1")
         );
 
         let settings_dir = data_dir.join("data").join("settings");
@@ -396,7 +396,7 @@ mod tests {
         fs::write(&general_path, br#"{"app":{"allowedIps":[]}}"#).expect("write empty");
         assert_eq!(
             resolve_server_host_with_env(None, None, &data_dir),
-            OsString::from("0.0.0.0")
+            OsString::from("127.0.0.1")
         );
 
         fs::write(

@@ -5,8 +5,8 @@ import {
   cleanupUnusedAppIcons,
   readAppSettingsFromConfig,
 } from '@/lib/server/app-settings-store'
-import { updateConfigSection } from '@/lib/server/config-rw'
-import { setCachedAllowedIps } from '@/lib/server/ip-access-control'
+import { updateAppConfig } from '@/lib/server/config-rw'
+import { invalidateIpAccessCache } from '@/lib/server/ip-access-control'
 import {
   APP_NAME_MAX_LENGTH,
   hasControlCharacters,
@@ -41,8 +41,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = rawBody as Record<string, unknown>
-    const current = await readAppSettingsFromConfig()
-    const merged: Record<string, unknown> = { ...current }
+    const patch: Record<string, unknown> = {}
 
     if ('name' in body && body.name !== undefined) {
       if (typeof body.name !== 'string' || hasControlCharacters(body.name)) {
@@ -55,7 +54,7 @@ export async function POST(req: NextRequest) {
           { status: 400 },
         )
       }
-      merged.name = normalizeAppName(trimmedName)
+      patch.name = normalizeAppName(trimmedName)
     }
 
     if ('port' in body && body.port !== undefined) {
@@ -65,7 +64,7 @@ export async function POST(req: NextRequest) {
           { status: 400 },
         )
       }
-      merged.port = body.port
+      patch.port = body.port
     }
 
     if ('iconPath' in body && body.iconPath !== undefined) {
@@ -76,9 +75,9 @@ export async function POST(req: NextRequest) {
       if (trimmedIcon && !isSafeAppIconPath(trimmedIcon)) {
         return NextResponse.json({ error: '图标路径无效' }, { status: 400 })
       }
-      merged.iconPath = trimmedIcon
+      patch.iconPath = trimmedIcon
       if (!trimmedIcon) {
-        merged.desktopIconPath = ''
+        patch.desktopIconPath = ''
       }
     }
 
@@ -90,28 +89,49 @@ export async function POST(req: NextRequest) {
       if (trimmedDesktopIcon && !isSafeDesktopIconPath(trimmedDesktopIcon)) {
         return NextResponse.json({ error: '桌面图标路径无效' }, { status: 400 })
       }
-      merged.desktopIconPath = trimmedDesktopIcon
+      patch.desktopIconPath = trimmedDesktopIcon
     }
 
     if ('spoilerProtection' in body && body.spoilerProtection !== undefined) {
       if (typeof body.spoilerProtection !== 'boolean') {
         return NextResponse.json({ error: '防剧透开关格式无效' }, { status: 400 })
       }
-      merged.spoilerProtection = body.spoilerProtection
+      patch.spoilerProtection = body.spoilerProtection
     }
 
-    if ('allowedIps' in body && body.allowedIps !== undefined) {
-      const parsed = validateAllowedIpsArray(body.allowedIps)
+    const allowAllMachines = body.allowAllMachines
+    if (allowAllMachines !== undefined && typeof allowAllMachines !== 'boolean') {
+      return NextResponse.json({ error: '所有机器访问开关格式无效' }, { status: 400 })
+    }
+
+    const ipLists: { allowedIps?: string[]; blockedIps?: string[] } = {}
+    for (const key of ['allowedIps', 'blockedIps'] as const) {
+      if (body[key] === undefined) continue
+      const parsed = validateAllowedIpsArray(body[key])
       if (!parsed.ok) {
         return NextResponse.json({ error: parsed.error }, { status: 400 })
       }
-      merged.allowedIps = parsed.value
+      if (parsed.value.includes('*')) {
+        return NextResponse.json({ error: 'IP 名单中不能单独使用 *' }, { status: 400 })
+      }
+      ipLists[key] = parsed.value
     }
 
-    const next = normalizeAppSettings(merged)
-    await updateConfigSection(['settings', 'app'], next)
-    setCachedAllowedIps(next.allowedIps)
-    await cleanupUnusedAppIcons(next)
+    const next = await updateAppConfig((rawSettings) => {
+      const current = normalizeAppSettings(rawSettings)
+      const wasAllowingAll = current.allowedIps.includes('*')
+      const restrictedAllowedIps =
+        ipLists.allowedIps ?? (wasAllowingAll ? current.restrictedAllowedIps : current.allowedIps)
+      return normalizeAppSettings({
+        ...current,
+        ...patch,
+        allowedIps: (allowAllMachines ?? wasAllowingAll) ? ['*'] : restrictedAllowedIps,
+        restrictedAllowedIps,
+        blockedIps: ipLists.blockedIps ?? current.blockedIps,
+      })
+    })
+    invalidateIpAccessCache()
+    if ('iconPath' in patch || 'desktopIconPath' in patch) await cleanupUnusedAppIcons(next)
 
     return NextResponse.json(buildAppSettingsResponse(next, req))
   } catch (error) {

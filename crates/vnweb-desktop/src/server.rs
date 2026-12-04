@@ -143,12 +143,6 @@ fn resolve_server_host(app_settings: &AppSettings) -> String {
         .ok()
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
-        .or_else(|| {
-            env::var("HOSTNAME")
-                .ok()
-                .map(|v| v.trim().to_string())
-                .filter(|v| !v.is_empty())
-        })
         .unwrap_or_else(|| {
             if is_loopback_only_allowed_ips(&app_settings.allowed_ips) {
                 "127.0.0.1".to_string()
@@ -253,7 +247,7 @@ impl ServerManager {
             .env("VNWEB_APP_DIR", &paths.app_dir)
             .env("VNWEB_DATA_DIR", &paths.data_dir)
             .env("PORT", port.to_string())
-            .env("HOSTNAME", hostname)
+            .env("VNWEB_HOST", hostname)
             .stdin(Stdio::null())
             .stdout(Stdio::from(log_out))
             .stderr(Stdio::from(log_err));

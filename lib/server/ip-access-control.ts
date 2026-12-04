@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { getDataSettingsDir } from '@/lib/server/runtime-paths.mjs'
-import { isIpAllowed, normalizeAllowedIps } from '@/lib/settings/ip-allowlist'
+import { isIpAllowed, readIpAccessRules } from '@/lib/settings/ip-allowlist'
 
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { Duplex } from 'node:stream'
@@ -16,8 +16,10 @@ type ListenAddress = {
   port: number
 }
 
-type AllowedIpsCache = {
-  allowedIps: string[]
+type IpAccessRules = ReturnType<typeof readIpAccessRules>
+
+type IpAccessCache = {
+  rules: IpAccessRules
   mtimeMs: number | null
   checkedAt: number
 }
@@ -26,7 +28,7 @@ type IpAccessControlState = {
   registered: boolean
   wrappedServers: WeakSet<object>
   listenAddress: ListenAddress | null
-  cache: AllowedIpsCache | null
+  cache: IpAccessCache | null
 }
 
 const runtimeGlobal = globalThis as typeof globalThis & {
@@ -57,12 +59,12 @@ function readSettingsFileMtimeMs(filePath: string): number | null {
   }
 }
 
-export function readAllowedIpsSync(): string[] {
+function readIpAccessRulesSync(): IpAccessRules {
   const state = getState()
   const now = Date.now()
 
   if (state.cache && now - state.cache.checkedAt < CACHE_TTL_MS) {
-    return state.cache.allowedIps
+    return state.cache.rules
   }
 
   const filePath = getGeneralSettingsPath()
@@ -70,10 +72,11 @@ export function readAllowedIpsSync(): string[] {
 
   if (state.cache && state.cache.mtimeMs === mtimeMs) {
     state.cache.checkedAt = now
-    return state.cache.allowedIps
+    return state.cache.rules
   }
 
-  let allowedIps: string[] = []
+  const fallback: IpAccessRules = { allowedIps: [], blockedIps: [] }
+  let rules = fallback
   if (mtimeMs !== null) {
     try {
       const content = fs
@@ -83,30 +86,29 @@ export function readAllowedIpsSync(): string[] {
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         const app = (parsed as Record<string, unknown>).app
         if (app && typeof app === 'object' && !Array.isArray(app)) {
-          allowedIps = normalizeAllowedIps((app as Record<string, unknown>).allowedIps)
+          rules = readIpAccessRules(app as Record<string, unknown>)
         }
       }
     } catch {
-      allowedIps = []
+      rules = fallback
     }
   }
 
   state.cache = {
-    allowedIps,
+    rules,
     mtimeMs,
     checkedAt: now,
   }
-  return allowedIps
+  return rules
 }
 
-export function setCachedAllowedIps(allowedIps: string[]): void {
-  const state = getState()
-  const filePath = getGeneralSettingsPath()
-  state.cache = {
-    allowedIps: [...allowedIps],
-    mtimeMs: readSettingsFileMtimeMs(filePath),
-    checkedAt: Date.now(),
-  }
+export function invalidateIpAccessCache(): void {
+  getState().cache = null
+}
+
+function isRequestAllowed(req: IncomingMessage): boolean {
+  const { allowedIps, blockedIps } = readIpAccessRulesSync()
+  return isIpAllowed(req.socket.remoteAddress, allowedIps, blockedIps)
 }
 
 export function getRuntimeListenAddress(): ListenAddress | null {
@@ -153,7 +155,7 @@ function wrapHttpServer(state: IpAccessControlState, server: Server): void {
   if (originalRequestListeners.length > 0) {
     server.removeAllListeners('request')
     server.on('request', (req: IncomingMessage, res: ServerResponse) => {
-      if (!isIpAllowed(req.socket?.remoteAddress, readAllowedIpsSync())) {
+      if (!isRequestAllowed(req)) {
         sendForbiddenResponse(req, res)
         return
       }
@@ -170,7 +172,7 @@ function wrapHttpServer(state: IpAccessControlState, server: Server): void {
   if (originalUpgradeListeners.length > 0) {
     server.removeAllListeners('upgrade')
     server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
-      if (!isIpAllowed(req.socket?.remoteAddress, readAllowedIpsSync())) {
+      if (!isRequestAllowed(req)) {
         socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
         socket.destroy()
         return

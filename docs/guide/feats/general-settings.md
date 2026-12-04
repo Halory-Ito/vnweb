@@ -24,7 +24,9 @@ If you have Magpie installed, enable launching it with games and select its exec
 
 ## Access vnweb from Another Device on Your Network
 
-Connect both devices to the same network. Copy the local network address from General settings. If an allowed IP list is available, add the other device's address and save, then open the copied address there. After changing the listening port, follow the restart prompt and use the new address shown in settings.
+In **Settings → General → Server Port**, turn off access for all devices to use the IP allowlist. An empty allowlist limits access to the host device. Turn on access for all devices to use the IP blocklist. An empty blocklist allows every device on the network that can reach the service.
+
+vnweb saves the two lists independently and always allows access from the host device. Both lists accept IP addresses, CIDR ranges, and wildcards such as `192.168.1.*`. After saving, follow any restart prompt, then open the local network address shown in settings from the other device.
 
 ## Check for Updates
 

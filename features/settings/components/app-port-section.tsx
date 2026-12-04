@@ -19,6 +19,7 @@ type AppPortSectionProps = {
   runtimeHost: string | null
   lanUrls: string[]
   savedAllowedIps: string[]
+  savedBlockedIps: string[]
   canRestartServer: boolean
   hasPortChanges: boolean
   hasCustomPort: boolean
@@ -39,6 +40,7 @@ export function AppPortSection({
   runtimeHost,
   lanUrls,
   savedAllowedIps,
+  savedBlockedIps,
   canRestartServer,
   hasPortChanges,
   hasCustomPort,
@@ -116,6 +118,7 @@ export function AppPortSection({
 
       <AppAllowedIpsForm
         savedAllowedIps={savedAllowedIps}
+        savedBlockedIps={savedBlockedIps}
         isParentBusy={isBusy}
         onSettingsUpdated={onSettingsUpdated}
       />

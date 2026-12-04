@@ -4,7 +4,11 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
-import { updateAppSettingsApi, type AppSettingsResponse } from '@/lib/settings/app-settings'
+import {
+  updateAppSettingsApi,
+  type AppSettingsPatch,
+  type AppSettingsResponse,
+} from '@/lib/settings/app-settings'
 import {
   areAllowedIpsEqual,
   formatAllowedIpsForInput,
@@ -18,63 +22,80 @@ function getErrorMessage(error: unknown, fallback: string): string {
 
 type UseAppAllowedIpsEditorOptions = {
   savedAllowedIps: string[]
+  savedBlockedIps: string[]
   onSettingsUpdated: (response: AppSettingsResponse) => void
 }
 
 export function useAppAllowedIpsEditor({
   savedAllowedIps,
+  savedBlockedIps,
   onSettingsUpdated,
 }: UseAppAllowedIpsEditorOptions) {
   const [draft, setDraft] = useState<string | null>(null)
 
-  const allowedIpsInput = draft ?? formatAllowedIpsForInput(savedAllowedIps)
+  const allowAllMachines = savedAllowedIps.includes('*')
+  const listKey = allowAllMachines ? 'blockedIps' : 'allowedIps'
+  const savedRules = allowAllMachines ? savedBlockedIps : savedAllowedIps
+  const rulesInput = draft ?? formatAllowedIpsForInput(savedRules)
 
   const saveMutation = useMutation({
-    mutationFn: (allowedIps: string[]) => updateAppSettingsApi({ allowedIps }),
-    onSuccess: (response) => {
+    mutationFn: (patch: AppSettingsPatch) => updateAppSettingsApi(patch),
+    onSuccess: (response, patch) => {
       setDraft(null)
       onSettingsUpdated(response)
+      const isBlacklist = response.data.allowedIps.includes('*')
+      const listName = isBlacklist ? 'IP 黑名单' : 'IP 白名单'
       toast.success(
-        response.data.allowedIps.length === 0 ? '已恢复允许所有 IP 访问' : '允许访问的 IP 已保存',
+        patch.allowAllMachines === undefined ? `${listName}已保存` : `已启用${listName}`,
       )
     },
     onError: (error) => {
-      toast.error(getErrorMessage(error, '保存允许访问的 IP 失败'))
+      toast.error(getErrorMessage(error, '保存访问设置失败'))
     },
   })
 
-  const handleSaveAllowedIps = () => {
-    const parsed = parseAllowedIpsInput(allowedIpsInput)
+  const handleToggleAllowAllMachines = (checked: boolean) => {
+    if (!saveMutation.isPending && checked !== allowAllMachines) {
+      saveMutation.mutate({ allowAllMachines: checked })
+    }
+  }
+
+  const handleSaveRules = () => {
+    const parsed = parseAllowedIpsInput(rulesInput)
     if (!parsed.ok) {
       toast.error(parsed.error)
       return
     }
-    saveMutation.mutate(parsed.value)
+    if (parsed.value.includes('*')) {
+      toast.error('IP 名单中不能单独使用 *')
+      return
+    }
+    saveMutation.mutate({ [listKey]: parsed.value })
   }
 
-  const handleResetAllowedIps = () => {
+  const handleResetRules = () => {
     setDraft(null)
-    if (savedAllowedIps.length === 0) return
-    saveMutation.mutate([])
+    if (savedRules.length === 0) return
+    saveMutation.mutate({ [listKey]: [] })
   }
 
-  let hasAllowedIpsChanges = false
+  let hasRuleChanges = false
   if (draft !== null) {
     const parsed = parseAllowedIpsInput(draft)
-    hasAllowedIpsChanges = !parsed.ok || !areAllowedIpsEqual(parsed.value, savedAllowedIps)
+    hasRuleChanges = !parsed.ok || !areAllowedIpsEqual(parsed.value, savedRules)
   }
 
-  const trimmedDraft = draft?.trim() ?? ''
-  const hasCustomAllowedIps =
-    savedAllowedIps.length > 0 || (draft !== null && trimmedDraft !== '' && trimmedDraft !== '*')
+  const hasCustomRules = savedRules.length > 0 || Boolean(draft?.trim())
 
   return {
-    allowedIpsInput,
+    allowAllMachines,
+    handleToggleAllowAllMachines,
+    rulesInput,
     setDraft,
-    hasAllowedIpsChanges,
-    hasCustomAllowedIps,
+    hasRuleChanges,
+    hasCustomRules,
     isSaving: saveMutation.isPending,
-    handleSaveAllowedIps,
-    handleResetAllowedIps,
+    handleSaveRules,
+    handleResetRules,
   }
 }

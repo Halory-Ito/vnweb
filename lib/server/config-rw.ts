@@ -188,6 +188,17 @@ export async function updateConfigSection(keys: string[], value: unknown): Promi
   })
 }
 
+export function updateAppConfig<T>(update: (current: unknown) => T): Promise<T> {
+  return enqueue(async () => {
+    await ensureLegacyConfigMigrated()
+    const { generalFile } = getSettingsFiles()
+    const general = await readJsonObject(generalFile)
+    const next = update(general.app)
+    await writeJsonObject(generalFile, { ...general, app: next })
+    return next
+  })
+}
+
 /** 读取游戏存档备份配置（data/settings/backup.json） */
 export async function readGameSaveBackupConfig(): Promise<{
   enabled: boolean

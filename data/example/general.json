@@ -13,7 +13,8 @@
     "iconPath": "",
     "desktopIconPath": "",
     "port": 8999,
-    "allowedIps": []
+    "allowedIps": [],
+    "blockedIps": []
   },
   "magpie": {
     "enabled": false,

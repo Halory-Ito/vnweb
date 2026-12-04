@@ -262,7 +262,7 @@ function finalizeAllowedIpRules(
         error: '使用 * 表示允许所有 IP 时，请勿同时填写其他地址',
       }
     }
-    return { ok: true, value: [] }
+    return { ok: true, value: ['*'] }
   }
 
   const normalizedRules: string[] = []
@@ -295,7 +295,7 @@ export function parseAllowedIpsInput(
   input: string,
 ): { ok: true; value: string[] } | { ok: false; error: string } {
   if (typeof input !== 'string') {
-    return { ok: false, error: '允许访问的 IP 格式无效' }
+    return { ok: false, error: 'IP 规则格式无效' }
   }
 
   const tokens = input
@@ -310,13 +310,13 @@ export function validateAllowedIpsArray(
   input: unknown,
 ): { ok: true; value: string[] } | { ok: false; error: string } {
   if (!Array.isArray(input)) {
-    return { ok: false, error: '允许访问的 IP 列表格式无效' }
+    return { ok: false, error: 'IP 列表格式无效' }
   }
 
   const tokens: string[] = []
   for (const item of input) {
     if (typeof item !== 'string') {
-      return { ok: false, error: '允许访问的 IP 列表格式无效' }
+      return { ok: false, error: 'IP 列表格式无效' }
     }
     const trimmed = item.trim()
     if (trimmed) {
@@ -325,6 +325,18 @@ export function validateAllowedIpsArray(
   }
 
   return finalizeAllowedIpRules(tokens)
+}
+
+export function readIpAccessRules(settings: Record<string, unknown>) {
+  const allowed = validateAllowedIpsArray(settings.allowedIps ?? [])
+  const blocked = validateAllowedIpsArray(
+    settings.blockedIps === undefined ? [] : settings.blockedIps,
+  )
+  const hasValidBlacklist = blocked.ok && !blocked.value.includes('*')
+  const allowedIps =
+    allowed.ok && (hasValidBlacklist || !allowed.value.includes('*')) ? allowed.value : []
+
+  return { allowedIps, blockedIps: hasValidBlacklist ? blocked.value : [] }
 }
 
 export function normalizeAllowedIps(input: unknown): string[] {
@@ -339,7 +351,7 @@ export function normalizeAllowedIps(input: unknown): string[] {
     }
   }
 
-  if (tokens.includes('*')) return []
+  if (tokens.includes('*')) return tokens.every((token) => token === '*') ? ['*'] : []
 
   const normalizedRules: string[] = []
   const seen = new Set<string>()
@@ -386,7 +398,6 @@ function isRuleLoopbackOnly(rule: string): boolean {
 }
 
 export function isLoopbackOnlyAllowedIps(allowedIps: readonly string[]): boolean {
-  if (allowedIps.length === 0) return false
   return allowedIps.every((rule) => isRuleLoopbackOnly(rule))
 }
 
@@ -452,17 +463,19 @@ function doesRuleMatchNormalizedIp(rule: string, clientIp: string): boolean {
 export function isIpAllowed(
   rawClientIp: string | null | undefined,
   allowedIps: readonly string[],
+  blockedIps: readonly string[] = [],
 ): boolean {
-  if (allowedIps.length === 0) return true
-
   const clientIp = normalizeClientIp(rawClientIp)
   if (!clientIp) return false
   if (isLoopbackIp(clientIp)) return true
 
-  return allowedIps.some((rule) => {
+  const allowAllMachines = allowedIps.includes('*')
+  const rules = allowAllMachines ? blockedIps : allowedIps
+  const matches = rules.some((rule) => {
     const normalizedRule = normalizeAllowedIpRule(rule)
     return normalizedRule ? doesRuleMatchNormalizedIp(normalizedRule, clientIp) : false
   })
+  return allowAllMachines ? !matches : matches
 }
 
 export function formatAllowedIpsForInput(allowedIps: readonly string[]): string {
