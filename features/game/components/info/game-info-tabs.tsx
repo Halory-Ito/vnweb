@@ -1,6 +1,7 @@
 'use client'
 
 import { useGameInfoTabs } from '../../hooks/use-game-info-tabs'
+import GameAchievements from './game-achievements'
 import GameCg from './game-cg'
 import GameCharacters from './game-characters'
 import GameMemory from './game-memory'
@@ -27,6 +28,7 @@ export default function GameInfoTabs({ game }: { game: GameDetail }) {
           <TabsTrigger value="pv">PV</TabsTrigger>
           <TabsTrigger value="ost">OST</TabsTrigger>
           <TabsTrigger value="record">记录</TabsTrigger>
+          <TabsTrigger value="achievements">成就</TabsTrigger>
           <TabsTrigger value="memory">回忆</TabsTrigger>
           <TabsTrigger value="quote">摘录</TabsTrigger>
           <TabsTrigger value="guide">攻略</TabsTrigger>
@@ -49,6 +51,9 @@ export default function GameInfoTabs({ game }: { game: GameDetail }) {
       </TabsContent>
       <TabsContent value="record">
         <GameRecord gameId={game.id} />
+      </TabsContent>
+      <TabsContent value="achievements">
+        <GameAchievements key={game.id} gameId={game.id} />
       </TabsContent>
       <TabsContent value="memory">
         <GameMemory gameId={game.id} />

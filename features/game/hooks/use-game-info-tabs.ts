@@ -10,6 +10,7 @@ const GAME_INFO_TABS = [
   'pv',
   'ost',
   'record',
+  'achievements',
   'memory',
   'quote',
   'guide',

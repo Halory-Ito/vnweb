@@ -19,3 +19,4 @@ export {
 export type { GameImportDialogProps } from './components/import'
 export { SortSelect } from './components/sort-select'
 export { default as GameInfo } from './views/game-info'
+export { getGameSteamAchievements } from './game-achievements-api'
