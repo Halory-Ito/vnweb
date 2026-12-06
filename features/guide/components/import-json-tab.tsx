@@ -45,8 +45,7 @@ export default function ImportJsonTab({
         </div>
         <CollapsibleContent className="space-y-2 pt-2">
           <p className="text-muted-foreground text-xs">
-            粘贴的 JSON 需要包含 name、routes、endings 和 steps。支持 choice / save / load / note
-            四种步骤类型。
+            将提示词和文本版的游戏攻略发给AI，得到一份JSON格式的内容
           </p>
           <Button
             type="button"

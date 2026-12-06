@@ -8,28 +8,16 @@ import { getGameCardList } from '@/api'
 import {
   getGuideApi,
   importGuideApi,
-  searchGuidesApi,
   validateGuideJson,
   type GuideSearchResult,
 } from '@/features/guide/guide-api'
-
-export type ImportMode = 'search' | 'json'
 
 export function useImportGuide() {
   const queryClient = useQueryClient()
 
   const [open, setOpen] = useState(false)
-  const [mode, setMode] = useState<ImportMode>('search')
   const [selectedGameId, setSelectedGameId] = useState<string>('')
 
-  // 搜索模式
-  const [keyword, setKeyword] = useState('')
-  const [searchResults, setSearchResults] = useState<GuideSearchResult[]>([])
-  const [isSearching, setIsSearching] = useState(false)
-  const [hasSearched, setHasSearched] = useState(false)
-  const [selectedGuide, setSelectedGuide] = useState<GuideSearchResult | null>(null)
-
-  // JSON 模式
   const [jsonText, setJsonText] = useState('')
   const [jsonError, setJsonError] = useState<string | null>(null)
   const [jsonGuide, setJsonGuide] = useState<GuideSearchResult | null>(null)
@@ -54,11 +42,6 @@ export function useImportGuide() {
   )
 
   const resetForm = useCallback(() => {
-    setKeyword('')
-    setSearchResults([])
-    setHasSearched(false)
-    setSelectedGuide(null)
-
     setJsonText('')
     setJsonError(null)
     setJsonGuide(null)
@@ -77,29 +60,6 @@ export function useImportGuide() {
     },
     [resetForm],
   )
-
-  const handleModeChange = useCallback((nextMode: ImportMode) => {
-    setMode(nextMode)
-  }, [])
-
-  const handleSearch = useCallback(async () => {
-    if (!keyword.trim()) return
-
-    setIsSearching(true)
-    setHasSearched(false)
-    setSelectedGuide(null)
-
-    try {
-      const data = await searchGuidesApi(keyword)
-      setSearchResults(data.list || [])
-      setHasSearched(true)
-    } catch (error) {
-      console.error('搜索攻略失败:', error)
-      toast.error('搜索攻略失败，请稍后重试')
-    } finally {
-      setIsSearching(false)
-    }
-  }, [keyword])
 
   const handleJsonTextChange = useCallback((text: string) => {
     setJsonText(text)
@@ -130,12 +90,7 @@ export function useImportGuide() {
     }
   }, [])
 
-  const canImport = useMemo(() => {
-    if (!selectedGameId) return false
-    if (mode === 'search') return !!selectedGuide
-    if (mode === 'json') return !!jsonGuide
-    return false
-  }, [mode, selectedGameId, selectedGuide, jsonGuide])
+  const canImport = useMemo(() => Boolean(selectedGameId && jsonGuide), [selectedGameId, jsonGuide])
 
   const executeImport = useCallback(
     async (params: { gameId: number; guide: GuideSearchResult; overwrite: boolean }) => {
@@ -159,12 +114,11 @@ export function useImportGuide() {
   )
 
   const handleImport = useCallback(async () => {
-    if (!canImport) {
-      toast.error('请选择攻略和游戏')
+    if (!canImport || !jsonGuide) {
+      toast.error('请填写有效的攻略 JSON 并选择游戏')
       return
     }
 
-    const guide = mode === 'search' ? selectedGuide! : jsonGuide!
     const selectedGame = gameCards.find((game) => game.id === selectedGameId)
     const gameCover = selectedGame?.cover || ''
     const gameId = Number(selectedGameId)
@@ -172,17 +126,17 @@ export function useImportGuide() {
     try {
       const existingGuide = await getGuideApi(gameId)
       if (existingGuide) {
-        setPendingImport({ gameId, guide: { ...guide, cover: gameCover }, gameCover })
+        setPendingImport({ gameId, guide: { ...jsonGuide, cover: gameCover }, gameCover })
         setIsOverwriteAlertOpen(true)
         return
       }
 
-      await executeImport({ gameId, guide: { ...guide, cover: gameCover }, overwrite: false })
+      await executeImport({ gameId, guide: { ...jsonGuide, cover: gameCover }, overwrite: false })
     } catch (error) {
       console.error('检查已有攻略失败:', error)
       toast.error('检查游戏攻略状态失败，请稍后重试')
     }
-  }, [canImport, gameCards, jsonGuide, mode, selectedGameId, selectedGuide, executeImport])
+  }, [canImport, gameCards, jsonGuide, selectedGameId, executeImport])
 
   const confirmOverwrite = useCallback(async () => {
     if (!pendingImport) return
@@ -198,19 +152,9 @@ export function useImportGuide() {
   return {
     open,
     setOpen: handleOpenChange,
-    mode,
-    setMode: handleModeChange,
     selectedGameId,
     setSelectedGameId,
     gameCards,
-    keyword,
-    setKeyword,
-    searchResults,
-    isSearching,
-    hasSearched,
-    selectedGuide,
-    setSelectedGuide,
-    handleSearch,
     jsonText,
     jsonError,
     jsonGuide,
