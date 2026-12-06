@@ -9,10 +9,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const keepStoredUrl = request.nextUrl.searchParams.get('keepStoredUrl') === 'true'
-    const url = await getNeteasePlaybackUrl(id, keepStoredUrl)
-    if (url === undefined)
-      return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
+    const url = await getNeteasePlaybackUrl(id)
     if (!url) return NextResponse.json({ error: '当前账号无法播放完整曲目' }, { status: 404 })
     return NextResponse.json({ data: { url } }, { headers: { 'Cache-Control': 'no-store' } })
   } catch {

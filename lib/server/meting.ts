@@ -31,10 +31,44 @@ function readId(value: unknown): string | undefined {
   return METING_ID_PATTERN.test(id) ? id : undefined
 }
 
+function mergeMetingNeteaseCookie(baseCookie: string | undefined, rawUserCookie: string): string {
+  const trimmed = rawUserCookie.trim()
+  if (!trimmed) return baseCookie ?? ''
+
+  const normalizedUser =
+    !trimmed.includes('=') && !trimmed.includes(';') ? `MUSIC_U=${trimmed}` : trimmed
+
+  const entries = new Map<string, string>()
+  const appendPairs = (cookieStr: string | undefined) => {
+    if (!cookieStr) return
+    for (const part of cookieStr.split(';')) {
+      const segment = part.trim()
+      if (!segment) continue
+      const eqIndex = segment.indexOf('=')
+      if (eqIndex <= 0) continue
+      const key = segment.slice(0, eqIndex).trim()
+      const value = segment.slice(eqIndex + 1).trim()
+      if (key) {
+        entries.set(key, value)
+      }
+    }
+  }
+
+  appendPairs(baseCookie)
+  appendPairs(normalizedUser)
+
+  return Array.from(entries.entries())
+    .map(([key, value]) => `${key}=${value}`)
+    .join('; ')
+}
+
 async function createMetingClient(server: MetingServer) {
   const { meting } = await readPlatformSettings()
   const sdk = new Meting(server).format(true)
-  if (server === 'netease' && meting.neteaseCookie) sdk.cookie(meting.neteaseCookie)
+  if (server === 'netease' && meting.neteaseCookie) {
+    const baseCookie = (sdk as { header?: { Cookie?: string } }).header?.Cookie
+    sdk.cookie(mergeMetingNeteaseCookie(baseCookie, meting.neteaseCookie))
+  }
   return { sdk, settings: meting }
 }
 

@@ -136,19 +136,19 @@ export function useGlobalSongPlayer() {
       let url = resolvedNext.song.url
       const songAlbum = resolvedNext.album
       const id = url.match(/[?&]id=(\d+)/)?.[1]
-      const isLegacyNeteaseUrl = songAlbum?.resource === 'netease' && url.includes('/song/url/v1')
-      const storedMeting =
-        songAlbum?.resource === 'meting-api' || songAlbum?.resource === 'netease'
-          ? getMetingMediaRef(url, 'url')
-          : undefined
+      const allowExternalAudioResolve =
+        songAlbum?.resource === 'meting-api' ||
+        songAlbum?.resource === 'netease' ||
+        songAlbum?.resource === 'custom' ||
+        !songAlbum?.resource
+      const isLegacyNeteaseUrl =
+        (songAlbum?.resource === 'netease' || songAlbum?.resource === 'custom') &&
+        url.includes('/song/url/v1')
+      const storedMeting = allowExternalAudioResolve ? getMetingMediaRef(url, 'url') : undefined
       if (id && (url.startsWith(NETEASE_PLAYBACK_PATH + '?') || isLegacyNeteaseUrl))
-        url = (await resolveNeteasePlaybackApi(id, false)) ?? url
+        url = (await resolveNeteasePlaybackApi(id)) ?? url
       else if (storedMeting) {
-        const enhancedUrl =
-          storedMeting.server === 'netease' && id
-            ? await resolveNeteasePlaybackApi(id, true)
-            : undefined
-        url = enhancedUrl ?? metingMediaPath(storedMeting.server, 'url', storedMeting.id)
+        url = metingMediaPath(storedMeting.server, 'url', storedMeting.id)
       }
       if (version !== revision.current) return
       if (!url) throw new Error('Missing source')

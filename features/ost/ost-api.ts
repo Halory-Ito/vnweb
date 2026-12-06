@@ -11,6 +11,10 @@ export function isInternalLyricApiPath(path: string): boolean {
   return path.startsWith('/api/ost/meting?') || path.startsWith(`${NETEASE_LYRIC_PATH}?`)
 }
 
+export function isLocalAssetLyricPath(path: string): boolean {
+  return path.startsWith('/assets/')
+}
+
 export function resolveSongLyricsPath(
   song: { url?: string; lyricsPath?: string } | null | undefined,
 ): string {
@@ -30,13 +34,13 @@ export function resolveSongLyricsPath(
   return ''
 }
 
-export async function resolveNeteasePlaybackApi(id: string, keepStoredUrl: boolean) {
+export async function resolveNeteasePlaybackApi(id: string) {
   const response = await api.request<{ data: { url: string } }>({
     method: 'GET',
     url: '/ost/netease/playback',
-    params: { id, keepStoredUrl },
+    params: { id },
   })
-  return response.status === 204 ? undefined : response.data.data.url
+  return response.data.data.url
 }
 
 export async function getMetingDetails(params: MetingInput): Promise<UnifiedAlbumDetails> {
@@ -101,9 +105,12 @@ export async function getOstAlbumDetails(id: string): Promise<UnifiedAlbumDetail
 export async function fetchLyricTextApi(url: string, signal?: AbortSignal): Promise<string> {
   const legacy = getMetingMediaRef(url, 'lyric') || getMetingMediaRef(url, 'lrc')
   const path = legacy ? metingMediaPath(legacy.server, 'lyric', legacy.id) : url
+  const isApiPath = isInternalLyricApiPath(path)
+  const isAssetPath = isLocalAssetLyricPath(path)
   const response = await api.request<string>({
     method: 'GET',
-    url: isInternalLyricApiPath(path) ? path.slice('/api'.length) : path,
+    baseURL: isAssetPath ? '' : undefined,
+    url: isApiPath ? path.slice('/api'.length) : path,
     responseType: 'text',
     signal,
   })

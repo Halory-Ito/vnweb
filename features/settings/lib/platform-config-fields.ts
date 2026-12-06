@@ -112,5 +112,10 @@ export const METING_CONFIG_FIELDS: readonly PlatformFieldSpec[] = [
     type: 'select',
     options: METING_COVER_SIZES.map((value) => ({ value, label: value + ' px' })),
   },
-  { key: 'neteaseCookie', label: '网易云 Cookie', type: 'password' },
+  {
+    key: 'neteaseCookie',
+    label: '网易云 Cookie',
+    type: 'password',
+    placeholder: '完整网易云 Cookie 或 MUSIC_U 值',
+  },
 ]
