@@ -15,6 +15,17 @@ export type WindowsProcessInfo = {
   executablePath: string
 }
 
+export type WindowsForegroundInfo = {
+  pid: number
+  className: string
+  isMinimized: boolean
+}
+
+export type WindowsActivitySnapshot = {
+  processes: WindowsProcessInfo[]
+  foreground: WindowsForegroundInfo | null
+}
+
 export const IGNORED_DIRECTORY_PROCESS_NAMES = new Set([
   'unins000.exe',
   'unins001.exe',
@@ -220,4 +231,32 @@ export function doesProcessSnapshotMatchTarget(
 
     return false
   })
+}
+
+const MAGPIE_SCALING_WINDOW_CLASS_PREFIX = 'window_magpie_'
+
+/** 判断当前前台激活窗口是否属于目标游戏（含 Magpie 全屏缩放窗口兼容）。 */
+export function isTargetForegroundActive(
+  snapshot: WindowsActivitySnapshot,
+  params: {
+    mode: GameTrackingMode
+    target: string
+    launchedPid?: number
+  },
+): boolean {
+  const fg = snapshot.foreground
+  if (!fg || fg.isMinimized || fg.pid <= 0) {
+    return false
+  }
+
+  if (fg.className.trim().toLowerCase().startsWith(MAGPIE_SCALING_WINDOW_CLASS_PREFIX)) {
+    return true
+  }
+
+  const fgProc = snapshot.processes.find((proc) => proc.pid === fg.pid)
+  if (!fgProc) {
+    return Boolean(params.launchedPid && params.launchedPid > 0 && fg.pid === params.launchedPid)
+  }
+
+  return doesProcessSnapshotMatchTarget([fgProc], params)
 }

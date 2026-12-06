@@ -3,6 +3,7 @@
 import { useAppSettingsEditor } from '../hooks/use-app-settings-editor'
 import { useMagpieSettings } from '../hooks/use-magpie-settings'
 import { AppBrandingSection } from './app-branding-section'
+import { AppPlaytimeSection } from './app-playtime-section'
 import { AppPortSection } from './app-port-section'
 import { AppSpoilerSection } from './app-spoiler-section'
 import { MagpieSettingsSection } from './magpie-settings-section'
@@ -78,6 +79,8 @@ export function GeneralSettings() {
       />
 
       <AppSpoilerSection />
+
+      <AppPlaytimeSection trackActiveWindowOnly={savedSettings.trackActiveWindowOnly} />
 
       {magpie.query.isLoading ? (
         <Skeleton className="h-44 w-full rounded-xl" />

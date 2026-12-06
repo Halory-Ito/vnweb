@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { GamePlayTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { getTrackedGameSnapshot } from '@/lib/server/game-tracker'
+import { ensureGameTrackingSchema } from '@/lib/server/game-tracking-schema'
 
 const getRuntime = async (_req: NextRequest, context: { params: Promise<{ id: string }> }) => {
   try {
@@ -13,10 +15,14 @@ const getRuntime = async (_req: NextRequest, context: { params: Promise<{ id: st
       return NextResponse.json({ error: 'Invalid game id' }, { status: 400 })
     }
 
+    await ensureGameTrackingSchema()
+
     const playRows = await db
       .select({
         isRunning: GamePlayTable.isRunning,
         lastLaunchedAt: GamePlayTable.lastLaunchedAt,
+        trackingLastSeenAt: GamePlayTable.trackingLastSeenAt,
+        trackingActiveSeconds: GamePlayTable.trackingActiveSeconds,
       })
       .from(GamePlayTable)
       .where(eq(GamePlayTable.gameId, gameId))
@@ -28,18 +34,36 @@ const getRuntime = async (_req: NextRequest, context: { params: Promise<{ id: st
         data: {
           isRunning: false,
           currentSessionSeconds: 0,
+          isWindowFocused: false,
         },
       })
     }
 
-    const currentSessionSeconds = play.lastLaunchedAt
+    const tracked = getTrackedGameSnapshot(gameId)
+    const dbActiveSeconds = Math.max(0, Math.floor(play.trackingActiveSeconds ?? 0))
+    const hasCheckpoint = Boolean(play.trackingLastSeenAt?.trim())
+    const wallSeconds = play.lastLaunchedAt
       ? Math.max(0, Math.floor((Date.now() - new Date(play.lastLaunchedAt).getTime()) / 1000))
       : 0
+
+    let currentSessionSeconds: number
+    let isWindowFocused: boolean
+    if (tracked) {
+      currentSessionSeconds = Math.max(dbActiveSeconds, tracked.activeSeconds)
+      isWindowFocused = tracked.isFocused
+    } else if (hasCheckpoint) {
+      currentSessionSeconds = dbActiveSeconds
+      isWindowFocused = false
+    } else {
+      currentSessionSeconds = wallSeconds
+      isWindowFocused = true
+    }
 
     return NextResponse.json({
       data: {
         isRunning: true,
         currentSessionSeconds,
+        isWindowFocused,
       },
     })
   } catch (error) {

@@ -13,6 +13,7 @@ import type { GameDetail } from '@/types'
 export function useGamePlaySession(game: GameDetail) {
   const [isRunning, setIsRunning] = useState(game.isRunning)
   const [sessionSeconds, setSessionSeconds] = useState(game.currentSessionSeconds)
+  const [isWindowFocused, setIsWindowFocused] = useState(true)
   const [exePathOpen, setExePathOpen] = useState(false)
   const [exePathInput, setExePathInput] = useState('')
   const autoStopLockRef = useRef(false)
@@ -28,10 +29,10 @@ export function useGamePlaySession(game: GameDetail) {
   }, [game.id, game.isRunning, game.currentSessionSeconds])
 
   useEffect(() => {
-    if (!isRunning) return
+    if (!isRunning || !isWindowFocused) return
     const timer = window.setInterval(() => setSessionSeconds((seconds) => seconds + 1), 1000)
     return () => window.clearInterval(timer)
-  }, [isRunning])
+  }, [isRunning, isWindowFocused])
 
   const launchMutation = useMutation({
     mutationFn: (exePath?: string) => launchGameById(game.id, exePath),
@@ -104,6 +105,9 @@ export function useGamePlaySession(game: GameDetail) {
 
     if (runtime.isRunning) {
       setSessionSeconds(runtime.currentSessionSeconds)
+      if (typeof runtime.isWindowFocused === 'boolean') {
+        setIsWindowFocused(runtime.isWindowFocused)
+      }
       return
     }
 

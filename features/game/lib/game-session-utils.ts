@@ -25,7 +25,12 @@ function getInFlightMap(): Map<number, Promise<FinalizeGameSessionResult>> {
   return globalForFinalize.__vnwebInFlightGameFinalizations
 }
 
-type FinalizeOptions = { endedAt?: Date; recovering?: boolean; resumeAt?: Date }
+type FinalizeOptions = {
+  endedAt?: Date
+  recovering?: boolean
+  resumeAt?: Date
+  activeSeconds?: number
+}
 
 const safeDiffSeconds = (start: string, end: Date) => {
   const startDate = new Date(start)
@@ -41,7 +46,8 @@ async function runFinalizeGameSession(
   gameId: number,
   options?: FinalizeOptions,
 ): Promise<FinalizeGameSessionResult> {
-  const { stopTrackingGame } = await import('@/lib/server/game-tracker')
+  const { getTrackedGameSnapshot, stopTrackingGame } = await import('@/lib/server/game-tracker')
+  const trackedSnapshot = getTrackedGameSnapshot(gameId)
   stopTrackingGame(gameId)
 
   await ensureGameTrackingSchema()
@@ -52,6 +58,8 @@ async function runFinalizeGameSession(
         id: GamePlayTable.id,
         isRunning: GamePlayTable.isRunning,
         lastLaunchedAt: GamePlayTable.lastLaunchedAt,
+        trackingLastSeenAt: GamePlayTable.trackingLastSeenAt,
+        trackingActiveSeconds: GamePlayTable.trackingActiveSeconds,
       })
       .from(GamePlayTable)
       .where(eq(GamePlayTable.gameId, gameId))
@@ -67,9 +75,23 @@ async function runFinalizeGameSession(
     const endedAt =
       Number.isFinite(launchMs) && rawEnd.getTime() < launchMs ? new Date(launchMs) : rawEnd
     const endedAtIso = endedAt.toISOString()
-    const elapsedSeconds = safeDiffSeconds(play.lastLaunchedAt || '', endedAt)
+    const wallSeconds = safeDiffSeconds(play.lastLaunchedAt || '', endedAt)
 
-    const hasRecord = !options?.recovering || elapsedSeconds > 0
+    const dbActiveSeconds = Math.max(0, Math.floor(play.trackingActiveSeconds ?? 0))
+    const hasCheckpoint = Boolean(play.trackingLastSeenAt?.trim())
+
+    let elapsedSeconds: number
+    if (typeof options?.activeSeconds === 'number' && Number.isFinite(options.activeSeconds)) {
+      elapsedSeconds = Math.max(0, Math.floor(options.activeSeconds))
+    } else if (trackedSnapshot) {
+      elapsedSeconds = Math.max(dbActiveSeconds, trackedSnapshot.activeSeconds)
+    } else if (hasCheckpoint) {
+      elapsedSeconds = dbActiveSeconds
+    } else {
+      elapsedSeconds = wallSeconds
+    }
+
+    const hasRecord = elapsedSeconds > 0
     if (hasRecord)
       await tx.insert(GameRecordTable).values({
         gameId,
@@ -94,6 +116,7 @@ async function runFinalizeGameSession(
         playCount: sql`${GamePlayTable.playCount} + ${hasRecord ? 1 : 0}`,
         lastLaunchedAt: options?.resumeAt?.toISOString() ?? latestTimerEndAt,
         trackingLastSeenAt: options?.resumeAt?.toISOString() ?? '',
+        trackingActiveSeconds: 0,
         isRunning: options?.resumeAt ? 1 : 0,
         ...(options?.resumeAt ? {} : { pid: 0 }),
       })

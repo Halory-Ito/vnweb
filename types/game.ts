@@ -52,6 +52,7 @@ export type GameDetail = {
 export type GameRuntime = {
   isRunning: boolean
   currentSessionSeconds: number
+  isWindowFocused?: boolean
 }
 
 export type GameTimerRecordItem = {

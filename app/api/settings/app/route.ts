@@ -6,6 +6,7 @@ import {
   readAppSettingsFromConfig,
 } from '@/lib/server/app-settings-store'
 import { updateAppConfig } from '@/lib/server/config-rw'
+import { invalidateGameTrackerSettingsCache } from '@/lib/server/game-tracker'
 import { invalidateIpAccessCache } from '@/lib/server/ip-access-control'
 import {
   APP_NAME_MAX_LENGTH,
@@ -99,6 +100,13 @@ export async function POST(req: NextRequest) {
       patch.spoilerProtection = body.spoilerProtection
     }
 
+    if ('trackActiveWindowOnly' in body && body.trackActiveWindowOnly !== undefined) {
+      if (typeof body.trackActiveWindowOnly !== 'boolean') {
+        return NextResponse.json({ error: '仅在游戏窗口激活时计时开关格式无效' }, { status: 400 })
+      }
+      patch.trackActiveWindowOnly = body.trackActiveWindowOnly
+    }
+
     const allowAllMachines = body.allowAllMachines
     if (allowAllMachines !== undefined && typeof allowAllMachines !== 'boolean') {
       return NextResponse.json({ error: '所有机器访问开关格式无效' }, { status: 400 })
@@ -131,6 +139,7 @@ export async function POST(req: NextRequest) {
       })
     })
     invalidateIpAccessCache()
+    if ('trackActiveWindowOnly' in patch) invalidateGameTrackerSettingsCache()
     if ('iconPath' in patch || 'desktopIconPath' in patch) await cleanupUnusedAppIcons(next)
 
     return NextResponse.json(buildAppSettingsResponse(next, req))

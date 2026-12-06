@@ -35,6 +35,7 @@ export type AppSettings = {
   desktopIconPath: string
   port: number
   spoilerProtection: boolean
+  trackActiveWindowOnly: boolean
   allowedIps: string[]
   restrictedAllowedIps: string[]
   blockedIps: string[]
@@ -57,6 +58,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   desktopIconPath: '',
   port: DEFAULT_APP_PORT,
   spoilerProtection: false,
+  trackActiveWindowOnly: true,
   allowedIps: DEFAULT_ALLOWED_IPS,
   restrictedAllowedIps: DEFAULT_ALLOWED_IPS,
   blockedIps: [],
@@ -162,6 +164,7 @@ export function normalizeAppSettings(input: unknown): AppSettings {
     desktopIconPath,
     port: isValidAppPort(rawPort) ? rawPort : DEFAULT_APP_PORT,
     spoilerProtection: source.spoilerProtection === true,
+    trackActiveWindowOnly: source.trackActiveWindowOnly !== false,
     allowedIps,
     blockedIps,
     restrictedAllowedIps: allowedIps.includes('*')
@@ -188,6 +191,7 @@ function areAppSettingsEqual(a: AppSettings, b: AppSettings): boolean {
     a.desktopIconPath === b.desktopIconPath &&
     a.port === b.port &&
     a.spoilerProtection === b.spoilerProtection &&
+    a.trackActiveWindowOnly === b.trackActiveWindowOnly &&
     areAllowedIpsEqual(a.allowedIps, b.allowedIps) &&
     areAllowedIpsEqual(a.restrictedAllowedIps, b.restrictedAllowedIps) &&
     areAllowedIpsEqual(a.blockedIps, b.blockedIps)

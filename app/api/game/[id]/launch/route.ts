@@ -165,6 +165,7 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
           isRunning: 1,
           lastLaunchedAt: launchedAt,
           trackingLastSeenAt: '',
+          trackingActiveSeconds: 0,
           pid: spawnedPid,
         })
         .where(eq(GamePlayTable.id, currentPlay.id))
@@ -174,6 +175,8 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
         exePath: finalExePath,
         isRunning: 1,
         lastLaunchedAt: launchedAt,
+        trackingLastSeenAt: '',
+        trackingActiveSeconds: 0,
         pid: spawnedPid,
       })
     }

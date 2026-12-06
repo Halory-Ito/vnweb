@@ -1,9 +1,14 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { StringDecoder } from 'node:string_decoder'
 
-import type { WindowsProcessInfo } from '@/lib/game-tracking'
+import type {
+  WindowsActivitySnapshot,
+  WindowsForegroundInfo,
+  WindowsProcessInfo,
+} from '@/lib/game-tracking'
 
 const SNAPSHOT_END_SENTINEL = '__VNWEB_SNAPSHOT_END__'
+const FOREGROUND_PREFIX = '#FG\t'
 const SNAPSHOT_TIMEOUT_MS = 10_000
 
 const PROCESS_SNAPSHOT_CSHARP = `
@@ -53,6 +58,18 @@ public static class VnwebProcessSnapshot {
   [DllImport("kernel32.dll", SetLastError = true)]
   private static extern bool CloseHandle(IntPtr hObject);
 
+  [DllImport("user32.dll")]
+  private static extern IntPtr GetForegroundWindow();
+
+  [DllImport("user32.dll")]
+  private static extern bool IsIconic(IntPtr hWnd);
+
+  [DllImport("user32.dll", SetLastError = true)]
+  private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+  [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+  private static extern int GetClassNameW(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+
   private static string TryGetProcessPath(uint pid) {
     if (pid == 0) return "";
     IntPtr handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
@@ -69,10 +86,28 @@ public static class VnwebProcessSnapshot {
     }
   }
 
+  private static void AppendForegroundLine(StringBuilder sb) {
+    IntPtr hwnd = GetForegroundWindow();
+    if (hwnd == IntPtr.Zero) return;
+    uint fgPid = 0;
+    GetWindowThreadProcessId(hwnd, out fgPid);
+    bool minimized = IsIconic(hwnd);
+    var className = new StringBuilder(256);
+    GetClassNameW(hwnd, className, className.Capacity);
+    sb.Append("#FG\\t")
+      .Append(fgPid)
+      .Append('\\t')
+      .Append(minimized ? "1" : "0")
+      .Append('\\t')
+      .Append(className.ToString().Replace('\\t', ' ').Replace('\\r', ' ').Replace('\\n', ' '))
+      .Append('\\n');
+  }
+
   public static string DumpAll() {
-    IntPtr snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snap == IntPtr.Zero || snap == new IntPtr(-1)) return "";
     var sb = new StringBuilder();
+    AppendForegroundLine(sb);
+    IntPtr snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == IntPtr.Zero || snap == new IntPtr(-1)) return sb.ToString();
     try {
       var entry = new PROCESSENTRY32W();
       entry.dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32W));
@@ -95,9 +130,14 @@ public static class VnwebProcessSnapshot {
 }
 `.trim()
 
+const EMPTY_ACTIVITY_SNAPSHOT: WindowsActivitySnapshot = {
+  processes: [],
+  foreground: null,
+}
+
 type PendingSnapshotRequest = {
   lines: string[]
-  resolve: (processes: WindowsProcessInfo[]) => void
+  resolve: (snapshot: WindowsActivitySnapshot) => void
   timer: NodeJS.Timeout
 }
 
@@ -106,7 +146,7 @@ type InspectorState = {
   decoder: StringDecoder
   lineBuffer: string
   pending: PendingSnapshotRequest | null
-  chain: Promise<WindowsProcessInfo[]>
+  chain: Promise<WindowsActivitySnapshot>
 }
 
 const globalForInspector = globalThis as typeof globalThis & {
@@ -120,16 +160,36 @@ function getInspectorState(): InspectorState {
       decoder: new StringDecoder('utf8'),
       lineBuffer: '',
       pending: null,
-      chain: Promise.resolve([]),
+      chain: Promise.resolve(EMPTY_ACTIVITY_SNAPSHOT),
     }
   }
   return globalForInspector.__vnwebProcessInspectorState
 }
 
-function parseSnapshotLines(lines: string[]): WindowsProcessInfo[] {
-  const result: WindowsProcessInfo[] = []
+function parseSnapshotLines(lines: string[]): WindowsActivitySnapshot {
+  const processes: WindowsProcessInfo[] = []
+  let foreground: WindowsForegroundInfo | null = null
+
   for (const line of lines) {
     if (!line) continue
+
+    if (line.startsWith(FOREGROUND_PREFIX)) {
+      const rest = line.slice(FOREGROUND_PREFIX.length)
+      const firstTab = rest.indexOf('\t')
+      const secondTab = firstTab >= 0 ? rest.indexOf('\t', firstTab + 1) : -1
+      if (firstTab > 0 && secondTab > firstTab) {
+        const pid = Number(rest.slice(0, firstTab))
+        if (Number.isInteger(pid) && pid > 0) {
+          foreground = {
+            pid,
+            isMinimized: rest.slice(firstTab + 1, secondTab) === '1',
+            className: rest.slice(secondTab + 1).trim(),
+          }
+        }
+      }
+      continue
+    }
+
     const firstTab = line.indexOf('\t')
     if (firstTab <= 0) continue
     const secondTab = line.indexOf('\t', firstTab + 1)
@@ -138,13 +198,13 @@ function parseSnapshotLines(lines: string[]): WindowsProcessInfo[] {
     const pid = Number(line.slice(0, firstTab))
     if (!Number.isInteger(pid) || pid <= 0) continue
 
-    result.push({
+    processes.push({
       pid,
       name: line.slice(firstTab + 1, secondTab).trim(),
       executablePath: line.slice(secondTab + 1).trim(),
     })
   }
-  return result
+  return { processes, foreground }
 }
 
 function resolvePendingWithEmpty(state: InspectorState) {
@@ -152,7 +212,7 @@ function resolvePendingWithEmpty(state: InspectorState) {
   if (!current) return
   state.pending = null
   clearTimeout(current.timer)
-  current.resolve([])
+  current.resolve(EMPTY_ACTIVITY_SNAPSHOT)
 }
 
 function destroyChild(state: InspectorState, forceKill = false) {
@@ -282,13 +342,13 @@ while ($true) {
   return child
 }
 
-function runSingleSnapshot(state: InspectorState): Promise<WindowsProcessInfo[]> {
-  return new Promise<WindowsProcessInfo[]>((resolve) => {
+function runSingleSnapshot(state: InspectorState): Promise<WindowsActivitySnapshot> {
+  return new Promise<WindowsActivitySnapshot>((resolve) => {
     let child: ChildProcessWithoutNullStreams
     try {
       child = ensureWorkerChild(state)
     } catch {
-      resolve([])
+      resolve(EMPTY_ACTIVITY_SNAPSHOT)
       return
     }
 
@@ -313,15 +373,20 @@ function runSingleSnapshot(state: InspectorState): Promise<WindowsProcessInfo[]>
   })
 }
 
-export async function captureWindowsProcessSnapshot(): Promise<WindowsProcessInfo[]> {
+export async function captureWindowsActivitySnapshot(): Promise<WindowsActivitySnapshot> {
   if (process.platform !== 'win32') {
-    return []
+    return EMPTY_ACTIVITY_SNAPSHOT
   }
 
   const state = getInspectorState()
   const next = state.chain.then(() => runSingleSnapshot(state))
-  state.chain = next.catch(() => [])
+  state.chain = next.catch(() => EMPTY_ACTIVITY_SNAPSHOT)
   return next
+}
+
+export async function captureWindowsProcessSnapshot(): Promise<WindowsProcessInfo[]> {
+  const snapshot = await captureWindowsActivitySnapshot()
+  return snapshot.processes
 }
 
 export function stopWindowsProcessInspector(): void {

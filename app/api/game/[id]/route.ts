@@ -29,6 +29,7 @@ import { localizeGameImageFieldsInBackground } from '@/lib/server/game-image-sto
 import { getLatestTimerEndAt } from '@/lib/server/game-last-run'
 import { ensureGameMagpieSchema } from '@/lib/server/game-magpie-schema'
 import { ensureGameStatusSchema, runGameStatusTransaction } from '@/lib/server/game-status-settings'
+import { getTrackedGameSnapshot } from '@/lib/server/game-tracker'
 import { ensureGameTrackingSchema } from '@/lib/server/game-tracking-schema'
 import { syncVndbCharactersByGameId } from '@/lib/server/vndb-character-sync'
 import { normalizeGameMagpieConfig } from '@/lib/settings/magpie-settings'
@@ -114,6 +115,8 @@ const getGameById = async (_req: NextRequest, context: { params: Promise<{ id: s
         exePath: GamePlayTable.exePath,
         trackingMode: GamePlayTable.trackingMode,
         trackingTarget: GamePlayTable.trackingTarget,
+        trackingLastSeenAt: GamePlayTable.trackingLastSeenAt,
+        trackingActiveSeconds: GamePlayTable.trackingActiveSeconds,
         magpieConfig: GamePlayTable.magpieConfig,
       })
       .from(GamePlayTable)
@@ -140,10 +143,22 @@ const getGameById = async (_req: NextRequest, context: { params: Promise<{ id: s
     const playData = playRows[0]
     const lastLaunchedAt = getLatestTimerEndAt(recordRows)
     const isRunning = (playData?.isRunning ?? 0) === 1
-    const currentSessionSeconds =
-      isRunning && playData?.lastLaunchedAt
-        ? Math.max(0, Math.floor((Date.now() - new Date(playData.lastLaunchedAt).getTime()) / 1000))
-        : 0
+    let currentSessionSeconds = 0
+    if (isRunning) {
+      const tracked = getTrackedGameSnapshot(gameId)
+      const dbActiveSeconds = Math.max(0, Math.floor(playData?.trackingActiveSeconds ?? 0))
+      const hasCheckpoint = Boolean(playData?.trackingLastSeenAt?.trim())
+      if (tracked) {
+        currentSessionSeconds = Math.max(dbActiveSeconds, tracked.activeSeconds)
+      } else if (hasCheckpoint) {
+        currentSessionSeconds = dbActiveSeconds
+      } else if (playData?.lastLaunchedAt) {
+        currentSessionSeconds = Math.max(
+          0,
+          Math.floor((Date.now() - new Date(playData.lastLaunchedAt).getTime()) / 1000),
+        )
+      }
+    }
 
     return NextResponse.json({
       data: {

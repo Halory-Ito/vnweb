@@ -24,6 +24,12 @@ export function ensureGameTrackingSchema(): Promise<void> {
       if (!names.has('trackingTarget')) {
         await db.run(sql`ALTER TABLE \`game_play\` ADD COLUMN \`trackingTarget\` text DEFAULT ''`)
       }
+
+      if (!names.has('trackingActiveSeconds')) {
+        await db.run(
+          sql`ALTER TABLE \`game_play\` ADD COLUMN \`trackingActiveSeconds\` integer DEFAULT 0`,
+        )
+      }
     })().catch((error) => {
       schemaReady = null
       throw error
