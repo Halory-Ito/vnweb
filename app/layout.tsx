@@ -5,6 +5,7 @@ import { ThemeProvider } from 'next-themes'
 import '@/app/globals.css'
 import Script from 'next/script'
 
+import { GlobalCommandPalette } from '@/features/command-palette'
 import { GlobalSongPlayer } from '@/features/ost/components/global-song-player'
 import 'dayjs/locale/zh-cn' // 导入本地化语言
 
@@ -192,6 +193,7 @@ export default function RootLayout({
                   <GuideWebMcpTools />
                   <OstWebMcpTools />
                   <QuoteWebMcpTools />
+                  <GlobalCommandPalette />
                   <GlobalSongPlayer />
                   <Toaster />
                 </TooltipProvider>

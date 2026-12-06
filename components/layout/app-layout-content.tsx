@@ -1,7 +1,7 @@
 'use client'
 
 import { useSetAtom } from 'jotai'
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { AppHeaderActions } from './app-header'
 import AppSideBar from './app-sidebar'
@@ -9,6 +9,7 @@ import LayoutEdgeHandle from './layout-edge-handle'
 import MobileNav from './mobile-nav'
 import WindowControls from './window-controls'
 import { AgentDrawer } from '@/features/agent'
+import { OPEN_AGENT_EVENT } from '@/features/command-palette'
 import { useDesktopWindow } from '@/hooks/use-desktop-window'
 import { mobileNavOpenAtom } from '@/hooks/use-header-dropdown-menu'
 import { useLayoutEdgeDrag } from '@/hooks/use-layout-edge-drag'
@@ -23,6 +24,11 @@ export default function AppLayoutContent({ children }: { children: ReactNode }) 
   const setMobileNavOpen = useSetAtom(mobileNavOpenAtom)
   const [agentOpen, setAgentOpen] = useState(false)
   const handleOpenAgent = useCallback(() => setAgentOpen(true), [])
+  useEffect(() => {
+    const onOpenAgent = () => setAgentOpen(true)
+    window.addEventListener(OPEN_AGENT_EVENT, onOpenAgent)
+    return () => window.removeEventListener(OPEN_AGENT_EVENT, onOpenAgent)
+  }, [])
   const sidebarDrag = useLayoutEdgeDrag('left', sidebarHidden, sidebarRef, setSidebarHidden)
   const headerDrag = useLayoutEdgeDrag('top', headerHidden, headerRef, setHeaderHidden)
   const mobileNavDrag = useLayoutEdgeDrag('left', true, null, () => {

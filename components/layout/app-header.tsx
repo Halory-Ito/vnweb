@@ -8,6 +8,7 @@ import R18Switch from './r18-switch'
 import ThemeSwitch from './theme-switch'
 import { Button } from '@/components/ui/button'
 import { AgentDrawerTrigger } from '@/features/agent'
+import { CommandPaletteTrigger } from '@/features/command-palette'
 import GameHeaderControls from '@/features/game/components/game-header-controls'
 import GameAddButton from '@/features/game/components/import/game-add-button'
 
@@ -47,6 +48,7 @@ export function AppHeaderActions({
       ) : null}
 
       <div className="ml-auto flex items-center gap-2 md:gap-4">
+        <CommandPaletteTrigger />
         <div className="hidden items-center gap-4 md:flex">
           <R18Switch />
           <ThemeSwitch />
