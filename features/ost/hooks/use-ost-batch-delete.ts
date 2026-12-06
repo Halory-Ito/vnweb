@@ -45,6 +45,7 @@ export function useOstBatchDelete(items: OstItem[]) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['ost-manage'] }),
         queryClient.invalidateQueries({ queryKey: ['game-ost-albums'] }),
+        queryClient.invalidateQueries({ queryKey: ['ost-song-catalog'] }),
       ])
       toast.success(`已删除 ${ids.length} 张 OST`)
       setPendingIds([])

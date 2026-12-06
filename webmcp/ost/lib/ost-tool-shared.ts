@@ -8,6 +8,7 @@ export const OST_SOURCE_LABEL: Record<MusicSource, string> = {
   khinsider: 'Khinsider',
   netease: '网易云音乐',
   'meting-api': 'Meting SDK',
+  custom: '自定义',
 }
 
 /** 搜索结果最多回传多少张专辑，避免工具结果与上下文过长 */

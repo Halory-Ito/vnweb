@@ -69,7 +69,13 @@ export function OstShelfShowcase({ item, onEdit, onDelete }: OstShelfShowcasePro
 
   const gameTitle = item.gameNameCn || item.gameName
   const sourceLabel =
-    item.resource === 'netease' ? 'Enhanced' : item.resource === 'meting-api' ? 'Meting' : null
+    item.resource === 'netease'
+      ? 'Enhanced'
+      : item.resource === 'meting-api'
+        ? 'Meting'
+        : item.resource === 'custom'
+          ? '自定义'
+          : null
   const imgError = failedCover === item.cover
 
   return (

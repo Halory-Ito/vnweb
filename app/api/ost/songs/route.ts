@@ -1,11 +1,77 @@
-import { eq, inArray } from 'drizzle-orm'
+import { desc, eq, inArray, ne } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 
-import { GameOstSongsTable, GameOstTable } from '@/db/schema'
+import { GameInfoTable, GameOstSongsTable, GameOstTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+
+const normalizeText = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+
+const parsePositiveInt = (value: string | null) => {
+  if (!value) return null
+  const num = Number(value)
+  return Number.isInteger(num) && num > 0 ? num : null
+}
 
 export async function GET(request: NextRequest) {
   try {
+    const scope = request.nextUrl.searchParams.get('scope')
+    if (scope === 'all') {
+      const excludeOstId = parsePositiveInt(request.nextUrl.searchParams.get('excludeOstId'))
+
+      const albumRows = await db
+        .select({
+          id: GameOstTable.id,
+          gameId: GameOstTable.gameId,
+          name: GameOstTable.name,
+          cover: GameOstTable.cover,
+          resource: GameOstTable.resource,
+          gameName: GameInfoTable.name,
+          gameNameCn: GameInfoTable.nameCn,
+        })
+        .from(GameOstTable)
+        .leftJoin(GameInfoTable, eq(GameOstTable.gameId, GameInfoTable.id))
+        .where(excludeOstId ? ne(GameOstTable.id, excludeOstId) : undefined)
+        .orderBy(desc(GameOstTable.id))
+
+      const albumIds = albumRows.map((row) => row.id)
+      const songRows =
+        albumIds.length > 0
+          ? await db
+              .select({
+                id: GameOstSongsTable.id,
+                gameId: GameOstSongsTable.gameId,
+                ostId: GameOstSongsTable.ostId,
+                name: GameOstSongsTable.name,
+                url: GameOstSongsTable.url,
+                mediaType: GameOstSongsTable.mediaType,
+                lyricsText: GameOstSongsTable.lyricsText,
+                lyricsPath: GameOstSongsTable.lyricsPath,
+                createdAt: GameOstSongsTable.createdAt,
+                updatedAt: GameOstSongsTable.updatedAt,
+              })
+              .from(GameOstSongsTable)
+              .where(inArray(GameOstSongsTable.ostId, albumIds))
+              .orderBy(GameOstSongsTable.ostId, GameOstSongsTable.id)
+          : []
+
+      const albums = albumRows.map((row) => ({
+        id: row.id,
+        gameId: row.gameId,
+        name: row.name,
+        cover: row.cover,
+        resource: row.resource ?? '',
+        gameName: row.gameName ?? '',
+        gameNameCn: row.gameNameCn ?? '',
+      }))
+
+      return NextResponse.json({
+        data: {
+          items: songRows,
+          albums,
+        },
+      })
+    }
+
     const idsParam = request.nextUrl.searchParams.get('ids')
     if (idsParam !== null) {
       const rawParts = idsParam
@@ -109,10 +175,79 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { gameId, ostId, name, url, mediaType = '', lyricsText = '', lyricsPath = '' } = body
+    const body = (await request.json().catch(() => null)) as {
+      gameId?: number
+      ostId?: number
+      name?: string
+      url?: string
+      mediaType?: string
+      lyricsText?: string
+      lyricsPath?: string
+      songs?: Array<{
+        name?: string
+        url?: string
+        mediaType?: string
+        lyricsText?: string
+        lyricsPath?: string
+      }>
+    } | null
 
-    if (!gameId || !ostId || !name || !url) {
+    if (!body) {
+      return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+    }
+
+    const ostId = Number(body.ostId)
+    if (!Number.isInteger(ostId) || ostId <= 0) {
+      return NextResponse.json({ error: '无效的 OST id' }, { status: 400 })
+    }
+
+    const ostRow = await db
+      .select({ id: GameOstTable.id, gameId: GameOstTable.gameId })
+      .from(GameOstTable)
+      .where(eq(GameOstTable.id, ostId))
+      .limit(1)
+
+    if (!ostRow[0]) {
+      return NextResponse.json({ error: 'OST 不存在' }, { status: 404 })
+    }
+
+    const rawGameId = body.gameId
+    const gameId =
+      typeof rawGameId === 'number' && Number.isInteger(rawGameId) && rawGameId >= 0
+        ? rawGameId
+        : ostRow[0].gameId
+
+    if (Array.isArray(body.songs)) {
+      const normalizedSongs = body.songs
+        .map((song) => ({
+          gameId,
+          ostId,
+          name: normalizeText(song.name),
+          url: normalizeText(song.url),
+          mediaType: normalizeText(song.mediaType),
+          lyricsText: normalizeText(song.lyricsText),
+          lyricsPath: normalizeText(song.lyricsPath),
+        }))
+        .filter((song) => Boolean(song.name && song.url))
+
+      if (normalizedSongs.length === 0) {
+        return NextResponse.json({ error: '请至少提供一首有效曲目' }, { status: 400 })
+      }
+
+      const items = await db.transaction(async (tx) =>
+        tx.insert(GameOstSongsTable).values(normalizedSongs).returning(),
+      )
+
+      return NextResponse.json({ data: { items } })
+    }
+
+    const name = normalizeText(body.name)
+    const url = normalizeText(body.url)
+    const mediaType = normalizeText(body.mediaType)
+    const lyricsText = normalizeText(body.lyricsText)
+    const lyricsPath = normalizeText(body.lyricsPath)
+
+    if (!name || !url) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 

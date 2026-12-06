@@ -2,7 +2,12 @@
 
 import { useQuery } from '@tanstack/react-query'
 
-import { fetchLyricTextApi, isInternalLyricApiPath, resolveSongLyricsPath } from '../ost-api'
+import {
+  fetchLyricTextApi,
+  isInternalLyricApiPath,
+  isLocalAssetLyricPath,
+  resolveSongLyricsPath,
+} from '../ost-api'
 
 import type { OstSongItem } from '@/types'
 
@@ -11,7 +16,9 @@ const REMOTE_URL_RE = /^https?:\/\//i
 export function useSongLyricPreview(item: OstSongItem | null) {
   const inlineText = item?.lyricsText?.trim() ?? ''
   const path = resolveSongLyricsPath(item)
-  const isRemote = !inlineText && (REMOTE_URL_RE.test(path) || isInternalLyricApiPath(path))
+  const isRemote =
+    !inlineText &&
+    (REMOTE_URL_RE.test(path) || isInternalLyricApiPath(path) || isLocalAssetLyricPath(path))
 
   const query = useQuery({
     queryKey: ['ost-lyric-preview', path],

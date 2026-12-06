@@ -4,6 +4,8 @@ import { motion } from 'motion/react'
 import { use } from 'react'
 
 import { OstAlbumHero } from '@/features/ost/components/ost-album-hero'
+import { OstLocalAudioDialog } from '@/features/ost/components/ost-local-audio-dialog'
+import { OstTrackPickerDialog } from '@/features/ost/components/ost-track-picker-dialog'
 import { SongDeleteDialog } from '@/features/ost/components/song-delete-dialog'
 import { SongFormDialog } from '@/features/ost/components/song-form-dialog'
 import { SongLyricDialog } from '@/features/ost/components/song-lyric-dialog'
@@ -43,6 +45,8 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
           onSearch={() => {}}
           onReset={() => manage.setKeywordInput('')}
           onCreate={manage.openCreateDialog}
+          onImportFromOst={() => manage.setTrackPickerOpen(true)}
+          onUploadLocal={() => manage.setLocalUploadOpen(true)}
         />
 
         <SongManageContent
@@ -65,6 +69,21 @@ export default function SongPage({ params }: { params: Promise<{ id: string }> }
         isSubmitting={manage.isSubmitting}
         onOpenChange={manage.handleDialogOpenChange}
         onSubmit={manage.handleSubmit}
+      />
+
+      <OstTrackPickerDialog
+        open={manage.trackPickerOpen}
+        excludeOstId={ostId}
+        isSubmitting={manage.isSubmitting}
+        onOpenChange={manage.setTrackPickerOpen}
+        onConfirm={manage.handleAddSongsBatch}
+      />
+
+      <OstLocalAudioDialog
+        open={manage.localUploadOpen}
+        isSubmitting={manage.isSubmitting}
+        onOpenChange={manage.setLocalUploadOpen}
+        onUploaded={manage.handleAddSongsBatch}
       />
 
       <SongDeleteDialog

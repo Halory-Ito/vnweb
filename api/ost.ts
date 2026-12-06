@@ -1,6 +1,13 @@
 import { api } from '@/lib/request-utils'
 
-import type { OstCreateAlbum, OstManageItem, OstSongItem } from '@/types/ost'
+import type {
+  OstCreateAlbum,
+  OstManageItem,
+  OstSongCatalog,
+  OstSongInput,
+  OstSongItem,
+  UploadedOstAudio,
+} from '@/types/ost'
 
 export const getOstManageList = async (params?: { keyword?: string; gameId?: number }) => {
   const response = await api.get('/ost', {
@@ -130,4 +137,51 @@ export const deleteOstManageItem = async (id: number) => {
       id: number
     }
   }
+}
+
+export async function getOstSongCatalogApi(excludeOstId?: number): Promise<OstSongCatalog> {
+  const response = await api.request<{ data: OstSongCatalog }>({
+    method: 'GET',
+    url: '/ost/songs',
+    params: {
+      scope: 'all',
+      ...(excludeOstId && excludeOstId > 0 ? { excludeOstId } : {}),
+    },
+  })
+  return response.data.data
+}
+
+export async function createOstSongsBatchApi(payload: {
+  gameId: number
+  ostId: number
+  songs: OstSongInput[]
+}): Promise<{ items: OstSongItem[] }> {
+  const response = await api.request<{ data: { items: OstSongItem[] } }>({
+    method: 'POST',
+    url: '/ost/songs',
+    data: payload,
+  })
+  return response.data.data
+}
+
+export async function uploadOstCoverApi(file: File): Promise<{ url: string }> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await api.request<{ data: { url: string } }>({
+    method: 'POST',
+    url: '/ost/upload/cover',
+    data: formData,
+  })
+  return response.data.data
+}
+
+export async function uploadOstAudioApi(file: File): Promise<UploadedOstAudio> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await api.request<{ data: UploadedOstAudio }>({
+    method: 'POST',
+    url: '/ost/upload/audio',
+    data: formData,
+  })
+  return response.data.data
 }

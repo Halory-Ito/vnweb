@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { getAlbumDetails, type OstService } from '../lib/ost-utils'
 import { METING_ID_PATTERN } from '../meting-types'
 import { searchOstAlbumsPage } from '../ost-api'
+import { useOstCustomTracks } from './use-ost-custom-tracks'
 import { DEFAULT_OST_SEARCH_PAGE_SIZE, type OstSearchSession } from './use-ost-search-results'
 import { getGameCardList } from '@/api'
 import { useEnabledPlatforms } from '@/hooks/use-enabled-platforms'
@@ -15,13 +16,21 @@ import type { MetingServer } from '../meting-types'
 import type { UnifiedAlbumDetails, UnifiedSearchResult } from '../types'
 import type { OstCreateAlbum } from '@/types/ost'
 
+export type OstCreateTab = 'online' | 'custom'
+
 export type OstFormSubmission =
   | { gameId: number; name: string; cover: string }
   | { gameId: number; albums: OstCreateAlbum[] }
 
 export type OstFormDialogProps = {
   open: boolean
-  editingItem: { id: number; gameId: number; name: string; cover?: string } | null
+  editingItem: {
+    id: number
+    gameId: number
+    name: string
+    cover?: string
+    resource?: string
+  } | null
   isSubmitting: boolean
   onOpenChange: (open: boolean) => void
   onSubmit: (data: OstFormSubmission) => void
@@ -53,6 +62,7 @@ export function parseOstAlbumIds(input: string) {
 export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) {
   const { isPlatformEnabled } = useEnabledPlatforms()
   const [form, setForm] = useState(emptyForm)
+  const [createTab, setCreateTabState] = useState<OstCreateTab>('online')
   const [service, setService] = useState<OstService>('enhanced-api')
   const availableServices = OST_SERVICE_OPTIONS.filter((option) =>
     isPlatformEnabled(option.platformKey, 'music-service'),
@@ -64,7 +74,9 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
   const [mode, setMode] = useState<'search' | 'album'>('search')
   const [searchSession, setSearchSession] = useState<OstSearchSession | null>(null)
   const [showResults, setShowResults] = useState(false)
+  const [trackPickerOpen, setTrackPickerOpen] = useState(false)
   const [albums, setAlbums] = useState<UnifiedAlbumDetails[]>([])
+  const customTracks = useOstCustomTracks()
   const version = useRef(0)
   const searchSessionId = useRef(0)
   const { data: gameCards = [] } = useQuery({
@@ -80,8 +92,13 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
     setShowResults(false)
   }
 
+  const hasAvailableOnlineService = availableServices.length > 0
+  const resetCustomTracks = customTracks.resetTracks
+
   useEffect(() => {
     version.current++
+    const defaultTab: OstCreateTab = hasAvailableOnlineService ? 'online' : 'custom'
+    setCreateTabState(defaultTab)
     setForm(
       editingItem
         ? {
@@ -90,7 +107,10 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
             name: editingItem.name,
             cover: editingItem.cover || '',
           }
-        : emptyForm,
+        : {
+            ...emptyForm,
+            gameId: defaultTab === 'custom' ? '0' : '',
+          },
     )
     setService('enhanced-api')
     setServer('netease')
@@ -98,7 +118,22 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
     setAlbums([])
     setSearchSession(null)
     setShowResults(false)
-  }, [open, editingItem])
+    setTrackPickerOpen(false)
+    resetCustomTracks()
+  }, [open, editingItem, hasAvailableOnlineService, resetCustomTracks])
+
+  const setCreateTab = (nextTab: OstCreateTab) => {
+    setCreateTabState(nextTab)
+    setForm((prev) => {
+      if (nextTab === 'custom' && !prev.gameId) {
+        return { ...prev, gameId: '0' }
+      }
+      if (nextTab === 'online' && prev.gameId === '0') {
+        return { ...prev, gameId: '' }
+      }
+      return prev
+    })
+  }
 
   const keyword = form.searchKeyword.trim()
   const ids = mode === 'album' ? parseOstAlbumIds(keyword) : []
@@ -167,12 +202,24 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
     },
   })
 
-  const isBusy = search.isPending || loadAlbums.isPending
-  const isValid =
-    Number(form.gameId) > 0 &&
-    (editingItem
-      ? !!form.name.trim() && !!form.cover.trim()
-      : albums.length > 0 && albums.every(({ name, cover }) => !!name.trim() && !!cover.trim()))
+  const isBusy = search.isPending || loadAlbums.isPending || customTracks.isUploadingAudio
+  const isCustomCreate = !editingItem && createTab === 'custom'
+  const allowUnboundGame = Boolean(editingItem) || isCustomCreate
+  const parsedGameId = form.gameId === '' ? -1 : Number(form.gameId)
+
+  const isValid = editingItem
+    ? Number.isInteger(parsedGameId) &&
+      parsedGameId >= 0 &&
+      !!form.name.trim() &&
+      !!form.cover.trim()
+    : isCustomCreate
+      ? Number.isInteger(parsedGameId) &&
+        parsedGameId >= 0 &&
+        !!form.name.trim() &&
+        !!form.cover.trim()
+      : parsedGameId > 0 &&
+        albums.length > 0 &&
+        albums.every(({ name, cover }) => !!name.trim() && !!cover.trim())
 
   const runSearch = () => {
     if (!canSearch || isBusy) return
@@ -198,27 +245,49 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
       previous.map((album, position) => (index === position ? { ...album, ...patch } : album)),
     )
 
-  const submit = () => {
+  const submit = async () => {
     if (!isValid || isBusy) return
-    const gameId = Number(form.gameId)
+    const gameId = Number(form.gameId) || 0
+
     if (editingItem) {
       onSubmit({ gameId, name: form.name.trim(), cover: form.cover.trim() })
-    } else {
+      return
+    }
+
+    if (createTab === 'custom') {
+      const songs = await customTracks.resolveSongsForSubmit()
+      if (!songs) return
       onSubmit({
         gameId,
-        albums: albums.map(({ name, cover, source, songs }) => ({
-          name: name.trim(),
-          cover: cover.trim(),
-          resource: source,
-          songs,
-        })),
+        albums: [
+          {
+            name: form.name.trim(),
+            cover: form.cover.trim(),
+            resource: 'custom',
+            songs,
+          },
+        ],
       })
+      return
     }
+
+    onSubmit({
+      gameId,
+      albums: albums.map(({ name, cover, source, songs }) => ({
+        name: name.trim(),
+        cover: cover.trim(),
+        resource: source,
+        songs,
+      })),
+    })
   }
 
   return {
     form,
     setForm,
+    createTab,
+    setCreateTab,
+    allowUnboundGame,
     availableServices,
     service: activeService,
     setService,
@@ -229,6 +298,9 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
     searchSession,
     showResults,
     setShowResults,
+    trackPickerOpen,
+    setTrackPickerOpen,
+    customTracks,
     albums,
     updateAlbum,
     resetResults,

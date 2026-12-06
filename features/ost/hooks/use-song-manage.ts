@@ -5,7 +5,14 @@ import { useSetAtom } from 'jotai'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
-import { createOstSong, deleteOstSong, getOstById, getOstSongs, updateOstSong } from '@/api'
+import {
+  createOstSong,
+  createOstSongsBatchApi,
+  deleteOstSong,
+  getOstById,
+  getOstSongs,
+  updateOstSong,
+} from '@/api'
 import { bgAtom } from '@/atom/global'
 import { useRecordVisit } from '@/features/recent'
 import {
@@ -13,7 +20,7 @@ import {
   readBackgroundSettings,
 } from '@/lib/settings/background-settings'
 
-import type { OstManageItem, OstSongItem } from '@/types'
+import type { OstManageItem, OstSongInput, OstSongItem } from '@/types'
 
 const getDefaultSettingsBg = () => {
   const settings = readBackgroundSettings()
@@ -28,6 +35,8 @@ export function useSongManage(ostId: number) {
   const queryClient = useQueryClient()
   const setBg = useSetAtom(bgAtom)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [trackPickerOpen, setTrackPickerOpen] = useState(false)
+  const [localUploadOpen, setLocalUploadOpen] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<OstSongItem | null>(null)
   const [editingItem, setEditingItem] = useState<OstSongItem | null>(null)
   const [lyricPreviewItem, setLyricPreviewItem] = useState<OstSongItem | null>(null)
@@ -143,7 +152,10 @@ export function useSongManage(ostId: number) {
         }
         setDialogOpen(false)
         setEditingItem(null)
-        await queryClient.invalidateQueries({ queryKey: ['ost-songs', ostId] })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['ost-songs', ostId] }),
+          queryClient.invalidateQueries({ queryKey: ['ost-song-catalog'] }),
+        ])
       } catch (error) {
         const err = error as { response?: { data?: { error?: string } }; message?: string }
         toast.error(err.response?.data?.error || err.message || '保存歌曲失败')
@@ -154,6 +166,38 @@ export function useSongManage(ostId: number) {
     [editingItem, ostId, ostItem, queryClient],
   )
 
+  const handleAddSongsBatch = useCallback(
+    async (songs: OstSongInput[]) => {
+      if (songs.length === 0) return
+      if (!ostItem) {
+        toast.error('OST 信息获取失败，无法添加歌曲')
+        return
+      }
+
+      setIsSubmitting(true)
+      try {
+        await createOstSongsBatchApi({
+          gameId: ostItem.gameId,
+          ostId,
+          songs,
+        })
+        toast.success(`已添加 ${songs.length} 首歌曲`)
+        setTrackPickerOpen(false)
+        setLocalUploadOpen(false)
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['ost-songs', ostId] }),
+          queryClient.invalidateQueries({ queryKey: ['ost-song-catalog'] }),
+        ])
+      } catch (error) {
+        const err = error as { response?: { data?: { error?: string } }; message?: string }
+        toast.error(err.response?.data?.error || err.message || '添加歌曲失败')
+      } finally {
+        setIsSubmitting(false)
+      }
+    },
+    [ostId, ostItem, queryClient],
+  )
+
   const handleDelete = useCallback(async () => {
     if (!pendingDelete) return
     setIsSubmitting(true)
@@ -161,7 +205,10 @@ export function useSongManage(ostId: number) {
       await deleteOstSong(pendingDelete.id)
       toast.success('歌曲已删除')
       setPendingDelete(null)
-      await queryClient.invalidateQueries({ queryKey: ['ost-songs', ostId] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['ost-songs', ostId] }),
+        queryClient.invalidateQueries({ queryKey: ['ost-song-catalog'] }),
+      ])
     } catch (error) {
       const err = error as { response?: { data?: { error?: string } }; message?: string }
       toast.error(err.response?.data?.error || err.message || '删除歌曲失败')
@@ -179,6 +226,10 @@ export function useSongManage(ostId: number) {
     keywordInput,
     setKeywordInput,
     dialogOpen,
+    trackPickerOpen,
+    setTrackPickerOpen,
+    localUploadOpen,
+    setLocalUploadOpen,
     pendingDelete,
     setPendingDelete,
     editingItem,
@@ -189,6 +240,7 @@ export function useSongManage(ostId: number) {
     openEditDialog,
     handleDialogOpenChange,
     handleSubmit,
+    handleAddSongsBatch,
     handleDelete,
     refreshSongs: () => void queryClient.invalidateQueries({ queryKey: ['ost-songs', ostId] }),
   }

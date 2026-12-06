@@ -6,6 +6,7 @@ import path from 'node:path'
 import { GameInfoTable, GameOstTable, GameOstSongsTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
 import { api } from '@/lib/request-utils'
+import { cleanupUnusedOstAssets } from '@/lib/server/ost-storage'
 import { getAssetsDir, getLegacyPublicAssetsDir } from '@/lib/server/runtime-paths.mjs'
 
 import type { OstCreateAlbum } from '@/types/ost'
@@ -68,13 +69,22 @@ const getOstList = async (req: NextRequest) => {
         gameBg: GameInfoTable.bg,
       })
       .from(GameOstTable)
-      .innerJoin(GameInfoTable, eq(GameOstTable.gameId, GameInfoTable.id))
+      .leftJoin(GameInfoTable, eq(GameOstTable.gameId, GameInfoTable.id))
       .where(conditions.length > 0 ? and(...conditions) : undefined)
       .orderBy(desc(GameOstTable.id))
 
+    const items = rows.map((row) => ({
+      ...row,
+      resource: row.resource ?? '',
+      gameName: row.gameName ?? '',
+      gameNameCn: row.gameNameCn ?? '',
+      gameCover: row.gameCover ?? '',
+      gameBg: row.gameBg ?? '',
+    }))
+
     return NextResponse.json({
       data: {
-        items: rows,
+        items,
       },
     })
   } catch (error) {
@@ -144,8 +154,9 @@ const createOst = async (req: NextRequest) => {
       | { gameId?: number; albums: OstCreateAlbum[] }
       | null
 
-    const gameId = Number(payload?.gameId)
-    if (!payload || !Number.isInteger(gameId) || gameId <= 0) {
+    const rawGameId = payload?.gameId
+    const gameId = rawGameId === undefined || rawGameId === null ? 0 : Number(rawGameId)
+    if (!payload || !Number.isInteger(gameId) || gameId < 0) {
       return NextResponse.json({ error: '无效的游戏 id' }, { status: 400 })
     }
 
@@ -156,17 +167,24 @@ const createOst = async (req: NextRequest) => {
       !albums.length ||
       albums.some((album) => !normalizeText(album?.name) || !normalizeText(album?.cover))
     ) {
-      return NextResponse.json({ error: '游戏、OST名称和封面不能为空' }, { status: 400 })
+      return NextResponse.json({ error: 'OST 名称和封面不能为空' }, { status: 400 })
     }
 
-    const game = await db
-      .select({ id: GameInfoTable.id })
-      .from(GameInfoTable)
-      .where(eq(GameInfoTable.id, gameId))
-      .limit(1)
+    const allCustom = albums.every((album) => normalizeText(album?.resource) === 'custom')
+    if (gameId === 0 && !allCustom) {
+      return NextResponse.json({ error: '请选择关联游戏' }, { status: 400 })
+    }
 
-    if (!game[0]) {
-      return NextResponse.json({ error: '游戏不存在' }, { status: 404 })
+    if (gameId > 0) {
+      const game = await db
+        .select({ id: GameInfoTable.id })
+        .from(GameInfoTable)
+        .where(eq(GameInfoTable.id, gameId))
+        .limit(1)
+
+      if (!game[0]) {
+        return NextResponse.json({ error: '游戏不存在' }, { status: 404 })
+      }
     }
 
     const now = new Date().toISOString()
@@ -185,20 +203,22 @@ const createOst = async (req: NextRequest) => {
           })
           .returning()
 
-        if (album.songs?.length) {
-          await tx.insert(GameOstSongsTable).values(
-            album.songs.map((song) => ({
-              gameId,
-              ostId: item.id,
-              name: normalizeText(song.name),
-              url: normalizeText(song.url),
-              mediaType: normalizeText(song.mediaType),
-              lyricsText: normalizeText(song.lyricsText),
-              lyricsPath: normalizeText(song.lyricsPath),
-              createdAt: now,
-              updatedAt: now,
-            })),
-          )
+        const validSongs = (album.songs ?? [])
+          .map((song) => ({
+            gameId,
+            ostId: item.id,
+            name: normalizeText(song.name),
+            url: normalizeText(song.url),
+            mediaType: normalizeText(song.mediaType),
+            lyricsText: normalizeText(song.lyricsText),
+            lyricsPath: normalizeText(song.lyricsPath),
+            createdAt: now,
+            updatedAt: now,
+          }))
+          .filter((song) => Boolean(song.name && song.url))
+
+        if (validSongs.length > 0) {
+          await tx.insert(GameOstSongsTable).values(validSongs)
         }
         created.push(item)
       }
@@ -225,7 +245,7 @@ const deleteOst = async (req: NextRequest) => {
 
     // 检查 OST 是否存在
     const existing = await db
-      .select({ id: GameOstTable.id })
+      .select({ id: GameOstTable.id, cover: GameOstTable.cover })
       .from(GameOstTable)
       .where(eq(GameOstTable.id, ostId))
       .limit(1)
@@ -234,11 +254,18 @@ const deleteOst = async (req: NextRequest) => {
       return NextResponse.json({ error: 'OST 不存在' }, { status: 404 })
     }
 
+    const songs = await db
+      .select({ url: GameOstSongsTable.url })
+      .from(GameOstSongsTable)
+      .where(eq(GameOstSongsTable.ostId, ostId))
+
     // 删除关联的歌曲记录
     await db.delete(GameOstSongsTable).where(eq(GameOstSongsTable.ostId, ostId))
 
     // 删除 OST 记录
     await db.delete(GameOstTable).where(eq(GameOstTable.id, ostId))
+
+    await cleanupUnusedOstAssets([existing[0].cover, ...songs.map((song) => song.url)])
 
     return NextResponse.json({ data: { success: true } })
   } catch (error) {

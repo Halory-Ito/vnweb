@@ -207,8 +207,8 @@ export function useOstManage() {
 
   const handleSubmit = useCallback(
     async (data: OstFormSubmission) => {
-      if (!Number.isInteger(data.gameId) || data.gameId <= 0) {
-        toast.error('请选择游戏')
+      if (!Number.isInteger(data.gameId) || data.gameId < 0) {
+        toast.error('请选择有效的关联游戏')
         return
       }
       const progressToastId = toast.loading('正在保存 OST...', { duration: 30000 })
@@ -225,7 +225,10 @@ export function useOstManage() {
 
         setDialogOpen(false)
         setEditingItem(null)
-        await queryClient.invalidateQueries({ queryKey: ['ost-manage'] })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['ost-manage'] }),
+          queryClient.invalidateQueries({ queryKey: ['ost-song-catalog'] }),
+        ])
       } catch (error) {
         const err = error as { response?: { data?: { error?: string } }; message?: string }
         toast.error(err.response?.data?.error || err.message || '保存 OST 失败', {
@@ -245,7 +248,10 @@ export function useOstManage() {
       await deleteOstManageItem(pendingDelete.id)
       toast.success('OST 已删除')
       setPendingDelete(null)
-      await queryClient.invalidateQueries({ queryKey: ['ost-manage'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['ost-manage'] }),
+        queryClient.invalidateQueries({ queryKey: ['ost-song-catalog'] }),
+      ])
     } catch (error) {
       const err = error as { response?: { data?: { error?: string } }; message?: string }
       toast.error(err.response?.data?.error || err.message || '删除 OST 失败')

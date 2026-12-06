@@ -25,15 +25,38 @@ export type OstSongItem = {
   updatedAt?: string
 }
 
+export type OstSongInput = {
+  name: string
+  url: string
+  mediaType?: string
+  lyricsText?: string
+  lyricsPath?: string
+}
+
 export type OstCreateAlbum = {
   name: string
   cover: string
   resource?: string
-  songs?: Array<{
-    name: string
-    url: string
-    mediaType?: string
-    lyricsText?: string
-    lyricsPath?: string
-  }>
+  songs?: OstSongInput[]
+}
+
+export type OstCatalogAlbum = {
+  id: number
+  gameId: number
+  name: string
+  cover: string
+  resource: string
+  gameName: string
+  gameNameCn: string
+}
+
+export type OstSongCatalog = {
+  items: OstSongItem[]
+  albums: OstCatalogAlbum[]
+}
+
+export type UploadedOstAudio = {
+  url: string
+  mediaType: string
+  name: string
 }

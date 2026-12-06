@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { GameOstSongsTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { cleanupUnusedOstAssets } from '@/lib/server/ost-storage'
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -18,6 +19,16 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     if (!name || !url) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+    }
+
+    const existing = await db
+      .select({ url: GameOstSongsTable.url })
+      .from(GameOstSongsTable)
+      .where(eq(GameOstSongsTable.id, songId))
+      .limit(1)
+
+    if (!existing[0]) {
+      return NextResponse.json({ error: 'Song not found' }, { status: 404 })
     }
 
     const result = await db
@@ -35,6 +46,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     if (result.length === 0) {
       return NextResponse.json({ error: 'Song not found' }, { status: 404 })
+    }
+
+    if (existing[0].url && existing[0].url !== url) {
+      await cleanupUnusedOstAssets([existing[0].url])
     }
 
     return NextResponse.json({ data: { item: result[0] } })
@@ -63,6 +78,8 @@ export async function DELETE(
     if (result.length === 0) {
       return NextResponse.json({ error: 'Song not found' }, { status: 404 })
     }
+
+    await cleanupUnusedOstAssets([result[0].url])
 
     return NextResponse.json({ data: { item: result[0] } })
   } catch (error) {

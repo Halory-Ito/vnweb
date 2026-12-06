@@ -44,7 +44,7 @@ export interface GameCardListItem {
 // ==================== Unified Types ====================
 
 /** 数据源类型 */
-export type MusicSource = 'khinsider' | 'netease' | 'meting-api'
+export type MusicSource = 'khinsider' | 'netease' | 'meting-api' | 'custom'
 
 /**
  * 统一的专辑搜索结果

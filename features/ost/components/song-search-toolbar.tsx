@@ -1,6 +1,6 @@
 'use client'
 
-import { PlusIcon, RotateCcwIcon, SearchIcon } from 'lucide-react'
+import { ListMusicIcon, PlusIcon, RotateCcwIcon, SearchIcon, UploadIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
@@ -11,6 +11,8 @@ type SongSearchToolbarProps = {
   onSearch: () => void
   onReset: () => void
   onCreate: () => void
+  onImportFromOst: () => void
+  onUploadLocal: () => void
 }
 
 export function SongSearchToolbar({
@@ -19,6 +21,8 @@ export function SongSearchToolbar({
   onSearch,
   onReset,
   onCreate,
+  onImportFromOst,
+  onUploadLocal,
 }: SongSearchToolbarProps) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -44,6 +48,14 @@ export function SongSearchToolbar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" onClick={onImportFromOst} variant="outline" className="rounded-full">
+          <ListMusicIcon />
+          <span>从其他 OST 添加</span>
+        </Button>
+        <Button type="button" onClick={onUploadLocal} variant="outline" className="rounded-full">
+          <UploadIcon />
+          <span>上传本地歌曲</span>
+        </Button>
         <Button type="button" onClick={onCreate} variant="outline" className="rounded-full">
           <PlusIcon />
           <span>添加歌曲</span>
