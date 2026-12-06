@@ -26,7 +26,9 @@
     "tauri": "node scripts/run-tauri.mjs",
     "tauri:build": "node scripts/prepare-tauri-resources.mjs && node scripts/run-tauri.mjs build",
     "tauri:dev": "node scripts/run-tauri.mjs dev",
-    "tauri:prepare": "node scripts/prepare-tauri-resources.mjs"
+    "tauri:prepare": "node scripts/prepare-tauri-resources.mjs",
+    "version:check": "node scripts/sync-version.mjs --check",
+    "version:sync": "node scripts/sync-version.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

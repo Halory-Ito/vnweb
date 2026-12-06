@@ -9,7 +9,6 @@ const releasesUrl = `${repositoryUrl}/releases`
 export const projectInfo = {
   name,
   version,
-  build: process.env.NEXT_PUBLIC_VNWEB_DESKTOP_BUILD,
   releasesUrl,
   links: [
     { label: '开发者', text: 'Halory-Ito', href: 'https://github.com/Halory-Ito' },

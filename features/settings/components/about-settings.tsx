@@ -25,7 +25,6 @@ export function AboutSettings() {
           <dt className="shrink-0">项目版本</dt>
           <dd className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:justify-end">
             <Badge variant="outline">v{projectInfo.version}</Badge>
-            {projectInfo.build && <span>构建 {projectInfo.build}</span>}
             <ProjectUpdateControls />
           </dd>
         </div>

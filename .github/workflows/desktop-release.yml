@@ -44,6 +44,20 @@ jobs:
             $previousVersion = ($previousJson | Out-String | ConvertFrom-Json).version
             $changed = $version -cne $previousVersion
           }
+
+          if ($changed) {
+            $packageVersion = (Get-Content -LiteralPath 'package.json' -Raw -Encoding utf8 | ConvertFrom-Json).version
+            $cargoToml = Get-Content -LiteralPath 'Cargo.toml' -Raw -Encoding utf8
+            $cargoMatch = [regex]::Match($cargoToml, '(?ms)\[workspace\.package\][^\[]*?^\s*version\s*=\s*"([^"]+)"')
+            if (-not $cargoMatch.Success) {
+              throw 'Could not read [workspace.package] version from Cargo.toml.'
+            }
+            $cargoVersion = $cargoMatch.Groups[1].Value
+
+            if ($packageVersion -cne $version -or $cargoVersion -cne $version) {
+              throw "Version mismatch: tauri.conf.json=$version, package.json=$packageVersion, Cargo.toml=$cargoVersion. Run 'npm run version:sync $version' to synchronize them."
+            }
+          }
           Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "version=$version" -Encoding utf8
           Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "changed=$($changed.ToString().ToLowerInvariant())" -Encoding utf8
 
@@ -73,8 +87,6 @@ jobs:
         run: npm ci
 
       - name: Build desktop app
-        env:
-          NEXT_PUBLIC_VNWEB_DESKTOP_BUILD: ${{ github.run_number }}
         run: npm run tauri:build
 
       - uses: actions/upload-artifact@v4
@@ -102,7 +114,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: desktop-build-${{ github.run_number }}
+          RELEASE_TAG: v${{ needs.check-version.outputs.version }}
           RELEASE_TITLE: v${{ needs.check-version.outputs.version }}
           TAURI_VERSION: ${{ needs.check-version.outputs.version }}
           BEFORE_SHA: ${{ github.event.before }}
@@ -123,7 +135,17 @@ jobs:
 
           commit_line='| "- [" + .sha[0:7] + "](" + .html_url + ") " + (.commit.message | split("\n")[0])'
           commit_notes=''
-          if [[ "$BEFORE_SHA" != 0000000000000000000000000000000000000000 ]]; then
+          previous_tag="$(gh api "repos/$GH_REPO/releases?per_page=20" 2>/dev/null \
+            | jq -r --arg tag "$RELEASE_TAG" '[.[] | select(.draft == false and .tag_name != $tag)][0].tag_name // empty' || true)"
+          if [[ -n "$previous_tag" ]]; then
+            encoded_base="$(jq -rn --arg s "$previous_tag" '$s | @uri')"
+            if ! commit_notes="$(gh api --paginate "repos/$GH_REPO/compare/$encoded_base...$GITHUB_SHA?per_page=100" \
+              --jq ".commits[] $commit_line")"; then
+              echo "Cannot compare commits since $previous_tag. Falling back to push range."
+              commit_notes=''
+            fi
+          fi
+          if [[ -z "$commit_notes" && "$BEFORE_SHA" != 0000000000000000000000000000000000000000 ]]; then
             if ! commit_notes="$(gh api --paginate "repos/$GH_REPO/compare/$BEFORE_SHA...$GITHUB_SHA?per_page=100" \
               --jq ".commits[] $commit_line")"; then
               echo "Cannot compare push commits. Using the commit at $GITHUB_SHA."
@@ -141,5 +163,12 @@ jobs:
               --notes-file release-notes.md
           fi
 
+          prerelease_flag='--prerelease=false'
+          latest_flag='--latest=true'
+          if [[ "$TAURI_VERSION" == *-* ]]; then
+            prerelease_flag='--prerelease=true'
+            latest_flag='--latest=false'
+          fi
+
           gh release upload "$RELEASE_TAG" installer/*_x64-setup.exe --clobber
-          gh release edit "$RELEASE_TAG" --title "$RELEASE_TITLE" --draft=false --latest=true --notes-file release-notes.md
+          gh release edit "$RELEASE_TAG" --title "$RELEASE_TITLE" --draft=false "$prerelease_flag" "$latest_flag" --notes-file release-notes.md
