@@ -457,6 +457,106 @@ pub fn read_app_settings(data_dir: &Path) -> AppSettings {
     }
 }
 
+pub const MAX_WINDOW_ICON_SIZE: u32 = 256;
+pub const TRAY_ICON_SIZE: u32 = 64;
+
+fn clone_image_owned(image: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
+    tauri::image::Image::new_owned(image.rgba().to_vec(), image.width(), image.height())
+}
+
+pub fn resize_rgba_square(
+    image: &tauri::image::Image<'_>,
+    target_size: u32,
+) -> tauri::image::Image<'static> {
+    let src_w = image.width();
+    let src_h = image.height();
+    let src = image.rgba();
+
+    if target_size == 0 || src_w == 0 || src_h == 0 || src.len() < (src_w as usize * src_h as usize * 4)
+    {
+        return clone_image_owned(image);
+    }
+
+    if src_w == target_size && src_h == target_size {
+        return clone_image_owned(image);
+    }
+
+    let scale = (f64::from(target_size) / f64::from(src_w))
+        .min(f64::from(target_size) / f64::from(src_h));
+    let draw_w = ((f64::from(src_w) * scale).round() as u32).clamp(1, target_size);
+    let draw_h = ((f64::from(src_h) * scale).round() as u32).clamp(1, target_size);
+    let offset_x = (target_size - draw_w) / 2;
+    let offset_y = (target_size - draw_h) / 2;
+
+    let mut dst = vec![0u8; target_size as usize * target_size as usize * 4];
+    let step_x = f64::from(src_w) / f64::from(draw_w);
+    let step_y = f64::from(src_h) / f64::from(draw_h);
+
+    for dy in 0..draw_h {
+        let y0 = (f64::from(dy) * step_y).floor() as u32;
+        let y1 = ((f64::from(dy + 1) * step_y).ceil() as u32)
+            .max(y0 + 1)
+            .min(src_h);
+        for dx in 0..draw_w {
+            let x0 = (f64::from(dx) * step_x).floor() as u32;
+            let x1 = ((f64::from(dx + 1) * step_x).ceil() as u32)
+                .max(x0 + 1)
+                .min(src_w);
+
+            let mut r_sum = 0u64;
+            let mut g_sum = 0u64;
+            let mut b_sum = 0u64;
+            let mut a_sum = 0u64;
+            let mut count = 0u64;
+
+            for sy in y0..y1 {
+                let row = sy as usize * src_w as usize;
+                for sx in x0..x1 {
+                    let idx = (row + sx as usize) * 4;
+                    let a = u64::from(src[idx + 3]);
+                    r_sum += u64::from(src[idx]) * a;
+                    g_sum += u64::from(src[idx + 1]) * a;
+                    b_sum += u64::from(src[idx + 2]) * a;
+                    a_sum += a;
+                    count += 1;
+                }
+            }
+
+            if count > 0 && a_sum > 0 {
+                let out_idx = ((offset_y + dy) as usize * target_size as usize
+                    + (offset_x + dx) as usize)
+                    * 4;
+                dst[out_idx] = ((r_sum + a_sum / 2) / a_sum).min(255) as u8;
+                dst[out_idx + 1] = ((g_sum + a_sum / 2) / a_sum).min(255) as u8;
+                dst[out_idx + 2] = ((b_sum + a_sum / 2) / a_sum).min(255) as u8;
+                dst[out_idx + 3] = ((a_sum + count / 2) / count).min(255) as u8;
+            }
+        }
+    }
+
+    tauri::image::Image::new_owned(dst, target_size, target_size)
+}
+
+pub fn prepare_window_icon(image: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
+    if image.width() > MAX_WINDOW_ICON_SIZE
+        || image.height() > MAX_WINDOW_ICON_SIZE
+        || image.width() != image.height()
+    {
+        return resize_rgba_square(image, MAX_WINDOW_ICON_SIZE);
+    }
+    clone_image_owned(image)
+}
+
+pub fn prepare_tray_icon(image: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
+    if image.width() > TRAY_ICON_SIZE
+        || image.height() > TRAY_ICON_SIZE
+        || image.width() != image.height()
+    {
+        return resize_rgba_square(image, TRAY_ICON_SIZE);
+    }
+    clone_image_owned(image)
+}
+
 pub fn load_custom_app_icon(
     data_dir: &Path,
     settings: &AppSettings,
@@ -478,7 +578,7 @@ pub fn load_custom_app_icon(
     let full_path = data_dir.join("assets").join("app").join(file_name);
     let bytes = std::fs::read(full_path).ok()?;
     let image = tauri::image::Image::from_bytes(&bytes).ok()?;
-    Some(image.to_owned())
+    Some(prepare_window_icon(&image))
 }
 
 pub fn read_native_title_bar_setting(data_dir: &Path) -> bool {
@@ -1097,5 +1197,34 @@ mod tests {
             "::1/128".to_string(),
             "::ffff:127.0.0.1".to_string()
         ]));
+    }
+
+    #[test]
+    fn downscales_large_icons_for_window_and_tray() {
+        let mut rgba = vec![0u8; 400 * 200 * 4];
+        for pixel in rgba.chunks_exact_mut(4) {
+            pixel.copy_from_slice(&[100, 150, 200, 255]);
+        }
+        let source = tauri::image::Image::new_owned(rgba, 400, 200);
+
+        let window_icon = prepare_window_icon(&source);
+        assert_eq!(window_icon.width(), MAX_WINDOW_ICON_SIZE);
+        assert_eq!(window_icon.height(), MAX_WINDOW_ICON_SIZE);
+        assert_eq!(
+            window_icon.rgba().len(),
+            (MAX_WINDOW_ICON_SIZE * MAX_WINDOW_ICON_SIZE * 4) as usize
+        );
+
+        let tray_icon = prepare_tray_icon(&source);
+        assert_eq!(tray_icon.width(), TRAY_ICON_SIZE);
+        assert_eq!(tray_icon.height(), TRAY_ICON_SIZE);
+        assert_eq!(
+            tray_icon.rgba().len(),
+            (TRAY_ICON_SIZE * TRAY_ICON_SIZE * 4) as usize
+        );
+        // Top padding row should stay transparent; center pixel should stay opaque.
+        assert_eq!(tray_icon.rgba()[3], 0);
+        let center = ((TRAY_ICON_SIZE / 2) * TRAY_ICON_SIZE + (TRAY_ICON_SIZE / 2)) as usize * 4;
+        assert_eq!(tray_icon.rgba()[center + 3], 255);
     }
 }

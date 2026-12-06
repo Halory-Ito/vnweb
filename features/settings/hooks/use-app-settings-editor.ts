@@ -158,15 +158,12 @@ export function useAppSettingsEditor() {
     mutationFn: async (file: File) => {
       const formData = new FormData()
       formData.append('file', file)
-      const isPng = file.type === 'image/png' && file.name.toLowerCase().endsWith('.png')
-      if (!isPng) {
-        const desktopBlob = await renderDesktopPngBlob(file)
-        if (desktopBlob) {
-          formData.append(
-            'desktopIcon',
-            new File([desktopBlob], 'desktop-icon.png', { type: 'image/png' }),
-          )
-        }
+      const desktopBlob = await renderDesktopPngBlob(file)
+      if (desktopBlob) {
+        formData.append(
+          'desktopIcon',
+          new File([desktopBlob], 'desktop-icon.png', { type: 'image/png' }),
+        )
       }
       return uploadAppIconApi(formData)
     },

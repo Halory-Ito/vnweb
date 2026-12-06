@@ -6,6 +6,7 @@ mod tray;
 
 use std::env;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use tauri::webview::NewWindowResponse;
@@ -22,6 +23,7 @@ pub struct AppState {
     pub server: ServerManager,
     pub paths: RuntimePaths,
     pub is_quitting: AtomicBool,
+    pub tray_branding: Mutex<Option<tray::TrayBrandingSnapshot>>,
 }
 
 #[derive(serde::Serialize)]
@@ -50,9 +52,6 @@ fn sync_app_branding(app: AppHandle, window_title: Option<String>) -> Result<(),
     let app_settings = read_app_settings(&data_dir);
     let custom_icon = load_custom_app_icon(&data_dir, &app_settings);
 
-    tray::apply_tray_branding(&app, &app_settings, custom_icon.clone())
-        .map_err(|e| e.to_string())?;
-
     if let Some(window) = app.get_webview_window("main") {
         let title = window_title
             .as_deref()
@@ -60,9 +59,16 @@ fn sync_app_branding(app: AppHandle, window_title: Option<String>) -> Result<(),
             .filter(|t| !t.is_empty())
             .unwrap_or(&app_settings.name);
         let _ = window.set_title(title);
-        if let Some(icon) = custom_icon.or_else(|| app.default_window_icon().cloned()) {
+        if let Some(icon) = custom_icon
+            .clone()
+            .or_else(|| app.default_window_icon().cloned())
+        {
             let _ = window.set_icon(icon);
         }
+    }
+
+    if let Err(error) = tray::apply_tray_branding(&app, &app_settings, custom_icon) {
+        eprintln!("Apply tray branding failed: {error}");
     }
 
     Ok(())
@@ -147,12 +153,15 @@ pub fn run() {
                 server: ServerManager::default(),
                 paths: paths.clone(),
                 is_quitting: AtomicBool::new(false),
+                tray_branding: Mutex::new(None),
             });
 
             let app_settings = read_app_settings(&paths.data_dir);
             let custom_icon = load_custom_app_icon(&paths.data_dir, &app_settings);
 
-            tray::setup_tray(app.handle(), &app_settings, custom_icon.clone())?;
+            if let Err(error) = tray::setup_tray(app.handle(), &app_settings, custom_icon.clone()) {
+                eprintln!("Setup tray failed: {error}");
+            }
 
             let is_desktop_sidecar = is_sidecar_mode();
 
