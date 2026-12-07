@@ -1,4 +1,5 @@
 import { getBGMGameInfoByIdApi, searchBGMSubjectsApi } from './bangumi'
+import { searchHltbGamesApi } from './hltb'
 import { getSteamGameInfoByIdApi, searchSteamGamesByNameApi } from './steam'
 import { getSGDBGameByIdApi, searchSGDBGamesApi } from './steamgriddb'
 import { getVndbGameInfoByIdApi, searchVndbGamesApi } from './vndb'
@@ -62,6 +63,10 @@ export const searchGameByNameApi = async (
 
   if (provider === 'steam') {
     return searchSteamGamesByNameApi(keyword, offset, limit)
+  }
+
+  if (provider === 'hltb') {
+    return searchHltbGamesApi(keyword, offset, limit)
   }
 
   return {

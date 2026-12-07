@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 
+import GameAveragePlaytimeRow from './game-average-playtime-row'
 import { SpoilerText } from '@/components/spoiler-blur'
 import { useSpoilerProtection } from '@/hooks/use-app-settings'
 
@@ -139,6 +140,7 @@ export default function GameOverview({ game, onSearch }: GameOverviewProps) {
               onTagClick={onSearch}
             />
             <InfoRow label="平台" values={game.platforms} onTagClick={onSearch} />
+            <GameAveragePlaytimeRow gameId={game.id} externalSourceIds={game.externalSourceIds} />
           </div>
         </div>
 

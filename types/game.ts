@@ -151,3 +151,19 @@ export type GameSidebarProps = {
   items: GameSidebarItemProps[]
 }
 export type GameStatusNames = Record<number, string>
+
+export type GameAveragePlaytimeProvider = 'vndb' | 'hltb' | 'steam'
+
+export type GameAveragePlaytimeItem = {
+  provider: GameAveragePlaytimeProvider
+  providerLabel: string
+  externalId: string
+  minutes: number | null
+  durationText: string
+  displayText: string
+  detailText?: string
+}
+
+export type GameAveragePlaytimeResult = {
+  items: GameAveragePlaytimeItem[]
+}
