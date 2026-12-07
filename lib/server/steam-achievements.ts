@@ -3,7 +3,13 @@ import axios from 'axios'
 import type { GameSteamAchievement, GameSteamAchievements } from '@/types/game-achievement'
 
 const STEAM_STATS_API = 'https://api.steampowered.com/ISteamUserStats'
+const STEAM_STORE_APP_DETAILS_API = 'https://store.steampowered.com/api/appdetails'
+const STEAM_COMMUNITY_STATS_BASE = 'https://steamcommunity.com/stats'
+const STEAM_ACHIEVEMENT_ICON_BASE =
+  'https://shared.fastly.steamstatic.com/community_assets/images/apps'
 const REQUEST_OPTIONS = { timeout: 10_000, maxRedirects: 0 }
+const USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36'
 
 type SteamAchievementDefinition = {
   name: string
@@ -20,6 +26,19 @@ type SteamPlayerAchievement = {
   unlocktime?: number
   name?: string
   description?: string
+}
+
+type CommunityAchievementItem = {
+  api_name?: string
+  name?: string
+  description?: string
+  hidden?: boolean | number
+  icon_achieved?: string
+  icon_unachieved?: string
+}
+
+type CommunityAchievementGroup = {
+  achievements?: CommunityAchievementItem[]
 }
 
 async function fetchAchievementDefinitions(
@@ -51,31 +70,173 @@ function preferChineseText(simplified?: string, traditional?: string) {
   return !hasChineseText(simplified) && hasChineseText(traditional) ? traditional : simplified
 }
 
+function toCommunityIconUrl(appId: number, fileName?: string) {
+  const trimmed = (fileName ?? '').trim()
+  if (!trimmed) return ''
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return toIconUrl(trimmed)
+  }
+  return `${STEAM_ACHIEVEMENT_ICON_BASE}/${appId}/${encodeURIComponent(trimmed)}`
+}
+
+function extractCommunityAchievementGroups(
+  html: string,
+  appId: number,
+): CommunityAchievementGroup[] | null {
+  const marker = `"appid":${appId},"language":`
+  const escapedMarker = `\\"appid\\":${appId},\\"language\\":`
+  let text = html
+  let idx = text.indexOf(marker)
+
+  if (idx === -1) {
+    const escapedIdx = text.indexOf(escapedMarker)
+    if (escapedIdx === -1) return null
+    const start = Math.max(0, escapedIdx - 8)
+    const slice = text.slice(start)
+    text = slice.replace(/\\"/g, '"').replace(/\\\\/g, '\\')
+    idx = text.indexOf(marker)
+    if (idx === -1) return null
+  }
+
+  const groupsIdx = text.indexOf('"groups":', idx)
+  if (groupsIdx === -1) return null
+  const arrayStart = text.indexOf('[', groupsIdx)
+  if (arrayStart === -1) return null
+
+  let depth = 0
+  let inString = false
+  let escaped = false
+  let arrayEnd = -1
+
+  for (let i = arrayStart; i < text.length; i += 1) {
+    const ch = text[i]
+    if (inString) {
+      if (escaped) {
+        escaped = false
+      } else if (ch === '\\') {
+        escaped = true
+      } else if (ch === '"') {
+        inString = false
+      }
+      continue
+    }
+
+    if (ch === '"') {
+      inString = true
+    } else if (ch === '[') {
+      depth += 1
+    } else if (ch === ']') {
+      depth -= 1
+      if (depth === 0) {
+        arrayEnd = i
+        break
+      }
+    }
+  }
+
+  if (arrayEnd === -1) return null
+
+  try {
+    const parsed = JSON.parse(text.slice(arrayStart, arrayEnd + 1)) as unknown
+    return Array.isArray(parsed) ? (parsed as CommunityAchievementGroup[]) : null
+  } catch {
+    return null
+  }
+}
+
+async function fetchCommunityAchievementDefinitions(
+  appId: number,
+  language: 'schinese' | 'tchinese' = 'schinese',
+): Promise<Map<string, SteamAchievementDefinition> | null> {
+  try {
+    const { data } = await axios.get<string>(
+      `${STEAM_COMMUNITY_STATS_BASE}/${appId}/achievements/`,
+      {
+        timeout: 10_000,
+        responseType: 'text',
+        params: { l: language },
+        headers: {
+          'User-Agent': USER_AGENT,
+          Cookie: `Steam_Language=${language}`,
+          'Accept-Language': language === 'tchinese' ? 'zh-TW,zh;q=0.9' : 'zh-CN,zh;q=0.9',
+        },
+      },
+    )
+    if (typeof data !== 'string' || !data) return null
+
+    const groups = extractCommunityAchievementGroups(data, appId)
+    if (!groups) return null
+
+    const map = new Map<string, SteamAchievementDefinition>()
+    for (const group of groups) {
+      for (const item of group.achievements ?? []) {
+        const apiName = item.api_name?.trim()
+        if (!apiName) continue
+        map.set(apiName, {
+          name: apiName,
+          displayName: item.name?.trim() || apiName,
+          description: item.description?.trim() || '',
+          icon: toCommunityIconUrl(appId, item.icon_achieved),
+          icongray: toCommunityIconUrl(appId, item.icon_unachieved || item.icon_achieved),
+          hidden: item.hidden ? 1 : 0,
+        })
+      }
+    }
+    return map
+  } catch {
+    return null
+  }
+}
+
 async function fetchLocalizedAchievementDefinitions(appId: number, key: string) {
-  const simplified = await fetchAchievementDefinitions(appId, key, 'schinese')
+  const simplified = key
+    ? await fetchAchievementDefinitions(appId, key, 'schinese').catch(() => null)
+    : null
+  const primary = simplified ?? (await fetchCommunityAchievementDefinitions(appId, 'schinese'))
   if (
-    !simplified ||
-    !Array.from(simplified.values()).some(
+    !primary ||
+    !primary.size ||
+    !Array.from(primary.values()).some(
       ({ displayName, description }) =>
         !hasChineseText(displayName) || (description?.trim() && !hasChineseText(description)),
     )
   ) {
-    return simplified
+    return primary
   }
 
-  const traditional = await fetchAchievementDefinitions(appId, key, 'tchinese').catch(() => null)
-  if (!traditional?.size) return simplified
+  const traditional = key
+    ? await fetchAchievementDefinitions(appId, key, 'tchinese').catch(() => null)
+    : await fetchCommunityAchievementDefinitions(appId, 'tchinese')
+  if (!traditional?.size) return primary
 
-  for (const [id, definition] of simplified) {
+  for (const [id, definition] of primary) {
     const fallback = traditional.get(id)
     if (!fallback) continue
-    simplified.set(id, {
+    primary.set(id, {
       ...definition,
       displayName: preferChineseText(definition.displayName, fallback.displayName),
       description: preferChineseText(definition.description, fallback.description),
     })
   }
-  return simplified
+  return primary
+}
+
+async function checkStoreHasNoAchievements(appId: number): Promise<boolean> {
+  try {
+    const { data } = await axios.get<
+      Record<string, { success?: boolean; data?: { achievements?: { total?: number } } }>
+    >(STEAM_STORE_APP_DETAILS_API, {
+      timeout: 8_000,
+      headers: { 'User-Agent': USER_AGENT },
+      params: { appids: appId, filters: 'achievements' },
+    })
+    const entry = data?.[String(appId)]
+    if (!entry?.success) return false
+    const total = Number(entry.data?.achievements?.total ?? 0)
+    return !Number.isFinite(total) || total <= 0
+  } catch {
+    return false
+  }
 }
 
 async function fetchGlobalUnlockRates(appId: number) {
@@ -131,7 +292,7 @@ export async function getSteamAchievements(
   steamId: string,
 ): Promise<GameSteamAchievements> {
   const [definitionsResult, globalResult, playerResult] = await Promise.allSettled([
-    key ? fetchLocalizedAchievementDefinitions(appId, key) : null,
+    fetchLocalizedAchievementDefinitions(appId, key),
     fetchGlobalUnlockRates(appId),
     key && steamId ? fetchPlayerAchievements(appId, key, steamId) : null,
   ])
@@ -153,7 +314,7 @@ export async function getSteamAchievements(
       title: definition?.displayName?.trim() || record?.name?.trim() || id,
       description: definition?.description?.trim() || record?.description?.trim() || '',
       iconUrl: toIconUrl(
-        unlocked === true ? definition?.icon : definition?.icongray || definition?.icon,
+        unlocked === false ? definition?.icongray || definition?.icon : definition?.icon,
       ),
       hidden: definition?.hidden === 1,
       unlocked,
@@ -165,11 +326,16 @@ export async function getSteamAchievements(
     }
   })
 
+  const confirmedNoAchievements =
+    items.length === 0 &&
+    ((definitions !== null && definitions.size === 0) || (await checkStoreHasNoAchievements(appId)))
+
   return {
     appId,
     items,
-    detailsStatus: definitions ? 'available' : key ? 'unavailable' : 'missing-key',
-    globalRatesAvailable: rates !== null,
+    detailsStatus:
+      definitions || confirmedNoAchievements ? 'available' : key ? 'unavailable' : 'missing-key',
+    globalRatesAvailable: rates !== null || confirmedNoAchievements,
     progress: player
       ? {
           status: 'available',
