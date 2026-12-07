@@ -64,6 +64,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import GameBulkUpdateMetadataDialog from '@/features/game/components/dialog/game-bulk-update-metadata-dialog'
 import GameCard from '@/features/game/components/game-card'
+import { useLibraryScrollRestoration } from '@/features/game/hooks/use-library-scroll-restoration'
 import GameHomeGrid from '@/features/home/components/game-home-grid'
 import LibraryFolderHeader from '@/features/home/components/library-folder-header'
 import LibraryGameFilter from '@/features/home/components/library-game-filter'
@@ -159,6 +160,10 @@ export default function CollectionDetailPage() {
   })
 
   const collection = collections.find((item) => item.id === collectionId)
+  const scrollContainerRef = useLibraryScrollRestoration({
+    scrollKey: `collection:${collectionId}`,
+    isReady: !isLoading && !isError && Boolean(collection),
+  })
   const otherCollections = collections.filter((item) => item.id !== collectionId)
   const {
     filters,
@@ -360,7 +365,10 @@ export default function CollectionDetailPage() {
   }
 
   return (
-    <div className="@container/library h-[100cqh] w-full min-w-0 overflow-y-auto p-3 sm:p-4">
+    <div
+      ref={scrollContainerRef}
+      className="@container/library h-[100cqh] w-full min-w-0 overflow-y-auto p-3 sm:p-4"
+    >
       <LibraryFolderHeader title={collection.name} className="mb-4">
         <div className="flex flex-wrap items-center gap-2">
           <LibraryGameFilter {...filters} />
