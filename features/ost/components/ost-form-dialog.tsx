@@ -53,8 +53,7 @@ export function OstFormDialog(props: OstFormDialogProps) {
 
               <OstGameSelect
                 value={form.gameId}
-                label={state.createTab === 'custom' ? '关联游戏（可选）' : '关联游戏'}
-                allowUnbound={state.allowUnboundGame}
+                label="关联游戏（可选）"
                 disabled={isLocked}
                 gameCards={gameCards}
                 onChange={(value) => setForm((prev) => ({ ...prev, gameId: value }))}
@@ -106,8 +105,7 @@ export function OstFormDialog(props: OstFormDialogProps) {
             <>
               <OstGameSelect
                 value={form.gameId}
-                label="关联游戏"
-                allowUnbound
+                label="关联游戏（可选）"
                 disabled={isSubmitting}
                 gameCards={gameCards}
                 onChange={(value) => setForm((prev) => ({ ...prev, gameId: value }))}

@@ -170,11 +170,6 @@ const createOst = async (req: NextRequest) => {
       return NextResponse.json({ error: 'OST 名称和封面不能为空' }, { status: 400 })
     }
 
-    const allCustom = albums.every((album) => normalizeText(album?.resource) === 'custom')
-    if (gameId === 0 && !allCustom) {
-      return NextResponse.json({ error: '请选择关联游戏' }, { status: 400 })
-    }
-
     if (gameId > 0) {
       const game = await db
         .select({ id: GameInfoTable.id })

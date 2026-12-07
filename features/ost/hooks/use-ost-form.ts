@@ -45,7 +45,7 @@ const OST_SERVICE_OPTIONS: ReadonlyArray<{
   { value: 'meting-api', label: 'Meting SDK', platformKey: 'meting' },
 ]
 
-const emptyForm = { gameId: '', name: '', cover: '', searchKeyword: '' }
+const emptyForm = { gameId: '0', name: '', cover: '', searchKeyword: '' }
 const validId = /^\d{1,30}$/
 
 export function parseOstAlbumIds(input: string) {
@@ -62,7 +62,7 @@ export function parseOstAlbumIds(input: string) {
 export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) {
   const { isPlatformEnabled } = useEnabledPlatforms()
   const [form, setForm] = useState(emptyForm)
-  const [createTab, setCreateTabState] = useState<OstCreateTab>('online')
+  const [createTab, setCreateTab] = useState<OstCreateTab>('online')
   const [service, setService] = useState<OstService>('enhanced-api')
   const availableServices = OST_SERVICE_OPTIONS.filter((option) =>
     isPlatformEnabled(option.platformKey, 'music-service'),
@@ -98,7 +98,7 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
   useEffect(() => {
     version.current++
     const defaultTab: OstCreateTab = hasAvailableOnlineService ? 'online' : 'custom'
-    setCreateTabState(defaultTab)
+    setCreateTab(defaultTab)
     setForm(
       editingItem
         ? {
@@ -109,7 +109,7 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
           }
         : {
             ...emptyForm,
-            gameId: defaultTab === 'custom' ? '0' : '',
+            gameId: '0',
           },
     )
     setService('enhanced-api')
@@ -121,19 +121,6 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
     setTrackPickerOpen(false)
     resetCustomTracks()
   }, [open, editingItem, hasAvailableOnlineService, resetCustomTracks])
-
-  const setCreateTab = (nextTab: OstCreateTab) => {
-    setCreateTabState(nextTab)
-    setForm((prev) => {
-      if (nextTab === 'custom' && !prev.gameId) {
-        return { ...prev, gameId: '0' }
-      }
-      if (nextTab === 'online' && prev.gameId === '0') {
-        return { ...prev, gameId: '' }
-      }
-      return prev
-    })
-  }
 
   const keyword = form.searchKeyword.trim()
   const ids = mode === 'album' ? parseOstAlbumIds(keyword) : []
@@ -204,20 +191,13 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
 
   const isBusy = search.isPending || loadAlbums.isPending || customTracks.isUploadingAudio
   const isCustomCreate = !editingItem && createTab === 'custom'
-  const allowUnboundGame = Boolean(editingItem) || isCustomCreate
   const parsedGameId = form.gameId === '' ? -1 : Number(form.gameId)
+  const hasValidGameId = Number.isInteger(parsedGameId) && parsedGameId >= 0
 
-  const isValid = editingItem
-    ? Number.isInteger(parsedGameId) &&
-      parsedGameId >= 0 &&
-      !!form.name.trim() &&
-      !!form.cover.trim()
-    : isCustomCreate
-      ? Number.isInteger(parsedGameId) &&
-        parsedGameId >= 0 &&
-        !!form.name.trim() &&
-        !!form.cover.trim()
-      : parsedGameId > 0 &&
+  const isValid =
+    editingItem || isCustomCreate
+      ? hasValidGameId && !!form.name.trim() && !!form.cover.trim()
+      : hasValidGameId &&
         albums.length > 0 &&
         albums.every(({ name, cover }) => !!name.trim() && !!cover.trim())
 
@@ -287,7 +267,6 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
     setForm,
     createTab,
     setCreateTab,
-    allowUnboundGame,
     availableServices,
     service: activeService,
     setService,
