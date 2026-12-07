@@ -9,6 +9,7 @@ import { immersiveThemeAtom, resolveImmersiveThemeId } from '../lib/immersive-th
 import { ImmersiveBackdropMask } from './immersive-backdrop-mask'
 import { ImmersiveThemePicker } from './immersive-theme-picker'
 import { LiquidGlassSurface } from './liquid-glass-surface'
+import { PlayerImmersiveQueuePopover } from './player-immersive-queue-popover'
 import { PlayerLyricTrackToggles } from './player-lyric-track-toggles'
 import { PlayerModeButton } from './player-mode-button'
 import { PlayerProgress } from './player-progress'
@@ -95,16 +96,24 @@ export function PlayerImmersiveLyrics({
           onPrev={() => player.move(-1)}
           onNext={() => player.move(1)}
         />
-        {lyrics.cues.length > 0 ? (
-          <PlayerLyricTrackToggles
-            tracks={lyrics.tracks}
-            hasTranslation={lyrics.hasTranslation}
-            hasRomaji={lyrics.hasRomaji}
-            onToggle={lyrics.toggleTrack}
+        <div className="flex items-center gap-1">
+          {lyrics.cues.length > 0 ? (
+            <PlayerLyricTrackToggles
+              tracks={lyrics.tracks}
+              hasTranslation={lyrics.hasTranslation}
+              hasRomaji={lyrics.hasRomaji}
+              onToggle={lyrics.toggleTrack}
+            />
+          ) : null}
+          <PlayerImmersiveQueuePopover
+            items={player.selection?.items ?? []}
+            currentSongId={song.id}
+            isPlaying={player.status.isPlaying}
+            form={form}
+            onSelect={player.selectSong}
+            onOpenChange={onControlsHover}
           />
-        ) : (
-          <div className="w-8" aria-hidden="true" />
-        )}
+        </div>
       </div>
     </>
   )

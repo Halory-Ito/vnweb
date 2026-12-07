@@ -1,9 +1,12 @@
-'use client'
+import { OstLayoutGroup } from '@/features/ost/components/ost-layout-group'
 
-import { LayoutGroup } from 'motion/react'
-
+import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
+export const metadata: Metadata = {
+  title: 'OST',
+}
+
 export default function OstLayout({ children }: { children: ReactNode }) {
-  return <LayoutGroup id="ost-shared-layout">{children}</LayoutGroup>
+  return <OstLayoutGroup>{children}</OstLayoutGroup>
 }

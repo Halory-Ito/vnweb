@@ -5,6 +5,7 @@ import { Disc3, ListMusic, Maximize2, MicVocal, Minimize2, X } from 'lucide-reac
 import { LiquidGlassSurface } from './liquid-glass-surface'
 import { PlayerFloatingDrawer, type DrawerTab } from './player-floating-drawer'
 import { PlayerFormPicker } from './player-form-picker'
+import { PlayerHeaderLyricsButton } from './player-header-lyrics-button'
 import { PlayerModeButton } from './player-mode-button'
 import { PlayerProgress } from './player-progress'
 import { PlayerTransport } from './player-transport'
@@ -156,6 +157,7 @@ export function PlayerLiquidCard({
               >
                 <MicVocal className="size-4" />
               </Button>
+              <PlayerHeaderLyricsButton form="liquid-glass" />
             </div>
 
             <PlayerTransport

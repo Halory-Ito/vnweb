@@ -3,6 +3,7 @@
 import { Disc3, LoaderCircle, Maximize2, Pause, Play, SkipForward, X } from 'lucide-react'
 
 import { LiquidGlassSurface } from './liquid-glass-surface'
+import { PlayerHeaderLyricsButton } from './player-header-lyrics-button'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -139,6 +140,7 @@ export function PlayerLiquidMini({ player, drag, onExpand, onFullscreen }: Playe
           >
             <SkipForward className="size-3.5" />
           </Button>
+          <PlayerHeaderLyricsButton form="liquid-glass" size="xs" />
           <Button
             type="button"
             variant="ghost"

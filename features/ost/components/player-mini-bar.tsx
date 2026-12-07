@@ -2,6 +2,7 @@
 
 import { Disc3, LoaderCircle, Maximize2, Pause, Play, SkipForward, X } from 'lucide-react'
 
+import { PlayerHeaderLyricsButton } from './player-header-lyrics-button'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -123,6 +124,7 @@ export function PlayerMiniBar({ player, drag, onExpand, onFullscreen }: PlayerMi
         >
           <SkipForward className="size-3.5" />
         </Button>
+        <PlayerHeaderLyricsButton size="xs" />
         <Button
           type="button"
           variant="ghost"

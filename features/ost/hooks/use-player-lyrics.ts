@@ -12,14 +12,13 @@ import type { OstSongItem } from '@/types'
 
 export type LyricTrackVisibility = Record<LyricTrackKey, boolean>
 
-const lyricTracksAtom = atomWithStorage<LyricTrackVisibility>('ost-player-lyric-tracks', {
+export const lyricTracksAtom = atomWithStorage<LyricTrackVisibility>('ost-player-lyric-tracks', {
   original: true,
   translation: true,
   romaji: false,
 })
 
-export function usePlayerLyrics(song: OstSongItem, time: number) {
-  const [tracks, setTracks] = useAtom(lyricTracksAtom)
+export function useSongLyricsData(song: OstSongItem) {
   const inline = song.lyricsText?.trim()
   const path = resolveSongLyricsPath(song)
   const file = useQuery({
@@ -29,6 +28,18 @@ export function usePlayerLyrics(song: OstSongItem, time: number) {
   })
   const text = inline || file.data || ''
   const parsed = useMemo(() => parseLrc(text), [text])
+
+  return {
+    text,
+    parsed,
+    loading: file.isLoading,
+    error: file.isError,
+  }
+}
+
+export function usePlayerLyrics(song: OstSongItem, time: number) {
+  const [tracks, setTracks] = useAtom(lyricTracksAtom)
+  const { text, parsed, loading, error } = useSongLyricsData(song)
   const active = useMemo(() => findActiveCueIndex(parsed.cues, time), [parsed.cues, time])
   const viewport = useRef<HTMLDivElement>(null)
   const current = useRef<HTMLButtonElement>(null)
@@ -69,7 +80,7 @@ export function usePlayerLyrics(song: OstSongItem, time: number) {
     active,
     viewport,
     current,
-    loading: file.isLoading,
-    error: file.isError,
+    loading,
+    error,
   }
 }

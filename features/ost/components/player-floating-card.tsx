@@ -4,6 +4,7 @@ import { Disc3, ListMusic, Maximize2, MicVocal, Minimize2, X } from 'lucide-reac
 
 import { PlayerFloatingDrawer, type DrawerTab } from './player-floating-drawer'
 import { PlayerFormPicker } from './player-form-picker'
+import { PlayerHeaderLyricsButton } from './player-header-lyrics-button'
 import { PlayerModeButton } from './player-mode-button'
 import { PlayerProgress } from './player-progress'
 import { PlayerTransport } from './player-transport'
@@ -139,6 +140,7 @@ export function PlayerFloatingCard({
             >
               <MicVocal className="size-4" />
             </Button>
+            <PlayerHeaderLyricsButton />
           </div>
 
           <PlayerTransport

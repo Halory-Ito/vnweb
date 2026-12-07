@@ -1,4 +1,6 @@
 export * from './types'
+export { HeaderLyrics } from './components/header-lyrics'
+export { effectiveFloatingPlayerHiddenAtom, headerLyricsVisibleAtom } from './lib/header-lyrics'
 export { OstDeleteDialog } from './components/ost-delete-dialog'
 export { OstFormDialog } from './components/ost-form-dialog'
 export { OstLocalAudioDialog } from './components/ost-local-audio-dialog'
