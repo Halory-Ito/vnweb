@@ -19,8 +19,12 @@ export default function GameInfo({ game }: GameInfoProps) {
     <>
       <div className="w-full space-y-6 p-4 md:p-6">
         <GameInfoHeader {...info.headerProps} />
-        <GameStats {...info.statsProps} />
-        <GameInfoTabs game={game} />
+        <div className="game-info-enter-stats">
+          <GameStats {...info.statsProps} />
+        </div>
+        <div className="game-info-enter-tabs">
+          <GameInfoTabs game={game} />
+        </div>
       </div>
       <GameInfoDialogs {...info.dialogs} />
     </>

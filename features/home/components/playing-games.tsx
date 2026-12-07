@@ -28,6 +28,7 @@ const PlayingGames = ({
           <GameCard
             key={item.id}
             {...item}
+            layoutScope="playing"
             isSelected={selectedGameIds.includes(item.id)}
             showSelection
             selectionMode={selectionMode}

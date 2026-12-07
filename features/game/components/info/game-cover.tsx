@@ -2,9 +2,14 @@
 
 import 'atropos/css'
 import Atropos from 'atropos/react'
+import { motion, useReducedMotion } from 'motion/react'
 
 import { useGameCoverArtwork } from '../../hooks/use-game-cover-artwork'
 import { useGameCoverHover } from '../../hooks/use-game-cover-hover'
+import {
+  GAME_COVER_SPRING_TRANSITION,
+  getActiveGameCoverTransition,
+} from '../../lib/game-cover-transition'
 import { cn } from '@/lib/utils'
 
 const BOX_SIZE_CLASS = 'w-32 md:w-40'
@@ -16,14 +21,26 @@ const BOX_FACES = [
 ]
 
 type GameCoverProps = {
+  gameId?: number | string
   cover: string
   background: string
   logo: string
   title: string
+  className?: string
 }
 
-export default function GameCover({ cover, background, logo, title }: GameCoverProps) {
+export default function GameCover({
+  gameId,
+  cover,
+  background,
+  logo,
+  title,
+  className,
+}: GameCoverProps) {
   const hasHoverEffect = useGameCoverHover()
+  const reduceMotion = useReducedMotion()
+  const activeTransition = reduceMotion ? null : getActiveGameCoverTransition(gameId)
+  const sharedLayoutId = activeTransition?.layoutId
   const {
     artwork,
     isParallax,
@@ -36,15 +53,18 @@ export default function GameCover({ cover, background, logo, title }: GameCoverP
 
   if (!artwork) {
     return (
-      <div
+      <motion.div
         data-slot="game-cover"
+        layoutId={sharedLayoutId}
+        transition={GAME_COVER_SPRING_TRANSITION}
         className={cn(
           'flex h-44 shrink-0 items-center justify-center rounded-md border text-sm md:h-56',
           BOX_SIZE_CLASS,
+          !sharedLayoutId && className,
         )}
       >
         游戏封面
-      </div>
+      </motion.div>
     )
   }
 
@@ -89,7 +109,12 @@ export default function GameCover({ cover, background, logo, title }: GameCoverP
   const size = isLandscape ? 'w-full max-w-88 md:w-[42%]' : BOX_SIZE_CLASS
 
   return (
-    <div data-slot="game-cover" className={cn('my-2 shrink-0 md:my-0', size)}>
+    <motion.div
+      data-slot="game-cover"
+      layoutId={sharedLayoutId}
+      transition={GAME_COVER_SPRING_TRANSITION}
+      className={cn('my-2 shrink-0 md:my-0', size, !sharedLayoutId && className)}
+    >
       {hasHoverEffect ? (
         <Atropos
           key={isParallax ? 'parallax' : 'box'}
@@ -115,6 +140,6 @@ export default function GameCover({ cover, background, logo, title }: GameCoverP
       ) : (
         <div className={surface}>{artworkLayers}</div>
       )}
-    </div>
+    </motion.div>
   )
 }

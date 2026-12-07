@@ -15,5 +15,6 @@ type GameCardProps = {
   selectionMode?: boolean
   modifierSelectEnabled?: boolean
   showPlayInfo?: boolean
+  layoutScope?: string
   onToggleSelect?: (id: string) => void
 }

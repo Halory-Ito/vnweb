@@ -6,6 +6,7 @@ import LibraryFolderContextMenu from '../components/library-folder-context-menu'
 import { useGameHome } from '../hooks/use-game-home'
 import { GameSidebarContent } from '@/features/game/components/game-sidebar'
 import { useGameSidebar } from '@/features/game/hooks/use-game-sidebar'
+import { useLibraryScrollRestoration } from '@/features/game/hooks/use-library-scroll-restoration'
 import { gameLibraryGroupAtom } from '@/lib/settings/game-library-group'
 
 export default function GameListHome() {
@@ -23,9 +24,16 @@ export default function GameListHome() {
     listGameIds,
   })
   const createCollection = () => home.setCreateCollectionOpen(true)
+  const scrollContainerRef = useLibraryScrollRestoration({
+    scrollKey: `list:${groupBy}`,
+    isReady: !query.isLoading,
+  })
 
   return (
-    <div className="flex h-[100cqh] min-w-0 flex-col overflow-y-auto p-2 sm:p-4">
+    <div
+      ref={scrollContainerRef}
+      className="flex h-[100cqh] min-w-0 flex-col overflow-y-auto p-2 sm:p-4"
+    >
       <div className="shrink-0">
         <GameSidebarContent {...query} onCreateCollection={createCollection} />
       </div>

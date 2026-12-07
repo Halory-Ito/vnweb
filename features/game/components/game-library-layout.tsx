@@ -1,6 +1,7 @@
 'use client'
 
 import { useAtomValue } from 'jotai'
+import { LayoutGroup } from 'motion/react'
 import { useSelectedLayoutSegment } from 'next/navigation'
 
 import {
@@ -22,43 +23,51 @@ export default function GameLibraryLayout({ children }: { children: React.ReactN
   const { groupRef, onLayoutChanged } = useGameLibraryPanelLayout(showSidebar, LIST_PANEL_LAYOUT)
 
   if (layout === 'hybrid') {
-    return <HybridGameLibraryLayout isMobile={isMobile}>{children}</HybridGameLibraryLayout>
+    return (
+      <LayoutGroup id="game-shared-layout">
+        <HybridGameLibraryLayout isMobile={isMobile}>{children}</HybridGameLibraryLayout>
+      </LayoutGroup>
+    )
   }
 
   return (
-    <div className="h-full w-full min-w-0">
-      <ResizablePanelGroup
-        groupRef={groupRef}
-        onLayoutChanged={onLayoutChanged}
-        orientation="horizontal"
-        disabled={!showSidebar}
-        className={cn('w-full min-w-0 overflow-hidden', !showSidebar && 'touch-auto!')}
-      >
-        {showSidebar ? (
-          <>
-            <ResizablePanel
-              key={LIST_PANEL_LAYOUT.sidebarId}
-              id={LIST_PANEL_LAYOUT.sidebarId}
-              className="h-full min-w-0 overflow-x-hidden"
-              defaultSize="16%"
-            >
-              <GameSidebar />
-            </ResizablePanel>
-            <ResizableHandle
-              key="game-sidebar-handle"
-              aria-label="调整游戏库面板宽度"
-              className="h-full"
-            />
-          </>
-        ) : null}
-        <ResizablePanel
-          key={LIST_PANEL_LAYOUT.contentId}
-          id={LIST_PANEL_LAYOUT.contentId}
-          className={cn('h-full min-w-0 overflow-x-hidden', !showSidebar && 'touch-auto!')}
+    <LayoutGroup id="game-shared-layout">
+      <div className="h-full w-full min-w-0">
+        <ResizablePanelGroup
+          groupRef={groupRef}
+          onLayoutChanged={onLayoutChanged}
+          orientation="horizontal"
+          disabled={!showSidebar}
+          className={cn('w-full min-w-0 overflow-hidden', !showSidebar && 'touch-auto!')}
         >
-          {children}
-        </ResizablePanel>
-      </ResizablePanelGroup>
-    </div>
+          {showSidebar ? (
+            <>
+              <ResizablePanel
+                key={LIST_PANEL_LAYOUT.sidebarId}
+                id={LIST_PANEL_LAYOUT.sidebarId}
+                className="h-full min-w-0 overflow-x-hidden"
+                defaultSize="16%"
+              >
+                <div className="game-info-enter-sidebar h-full min-w-0">
+                  <GameSidebar />
+                </div>
+              </ResizablePanel>
+              <ResizableHandle
+                key="game-sidebar-handle"
+                aria-label="调整游戏库面板宽度"
+                className="h-full"
+              />
+            </>
+          ) : null}
+          <ResizablePanel
+            key={LIST_PANEL_LAYOUT.contentId}
+            id={LIST_PANEL_LAYOUT.contentId}
+            className={cn('h-full min-w-0 overflow-x-hidden', !showSidebar && 'touch-auto!')}
+          >
+            {children}
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </div>
+    </LayoutGroup>
   )
 }

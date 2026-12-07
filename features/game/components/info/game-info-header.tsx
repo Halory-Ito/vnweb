@@ -28,7 +28,7 @@ export default function GameInfoHeader({
 }: GameInfoHeaderProps) {
   return (
     <div className="group/game-header flex flex-col items-center justify-center gap-6 rounded-md p-4 md:flex-row md:justify-between md:gap-8">
-      <div className="min-w-0 space-y-3 text-center md:text-left">
+      <div className="game-info-enter-header min-w-0 space-y-3 text-center md:text-left">
         {game.logo ? (
           <img
             src={game.logo}
@@ -58,10 +58,12 @@ export default function GameInfoHeader({
       </div>
       <GameCover
         key={game.id}
+        gameId={game.id}
         cover={game.cover}
         background={game.bg}
         logo={game.logo}
         title={title}
+        className="game-info-enter-cover"
       />
     </div>
   )

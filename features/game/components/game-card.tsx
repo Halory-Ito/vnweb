@@ -2,6 +2,7 @@
 
 import { useAtomValue } from 'jotai'
 import { CheckIcon, ImageOffIcon, PlayIcon } from 'lucide-react'
+import { motion } from 'motion/react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
@@ -9,6 +10,8 @@ import { toast } from 'sonner'
 
 import { useGameCardLaunch } from '../hooks/use-game-card-launch'
 import { useGameCardTitleColor } from '../hooks/use-game-card-title-color'
+import { useGameCardTransition } from '../hooks/use-game-card-transition'
+import { GAME_COVER_SPRING_TRANSITION } from '../lib/game-cover-transition'
 import GameCardPlayInfo from './game-card-play-info'
 import GameExePathDialog from './game-exe-path-dialog'
 import { Button } from '@/components/ui/button'
@@ -19,6 +22,15 @@ export default function GameCard(props: GameCardProps) {
   const titleColor = useGameCardTitleColor(props.status)
   const titleHidden = useAtomValue(gameCardTitleHiddenAtom)
   const radius = useAtomValue(gameCardRadiusAtom)
+  const { sharedLayoutId, isDetailLink, prefetchDetail, activateTransition } =
+    useGameCardTransition({
+      id: props.id,
+      gameHref,
+      cover: props.cover,
+      title: props.title,
+      borderRadius: radius,
+      layoutScope: props.layoutScope,
+    })
   const [imageError, setImageError] = useState(false)
   const showSelection = Boolean(props.showSelection)
   const isSelected = Boolean(props.isSelected)
@@ -28,7 +40,10 @@ export default function GameCard(props: GameCardProps) {
   const handleLaunchAndOpen = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault()
     event.stopPropagation()
-    if (!selectionMode) launch()
+    if (!selectionMode) {
+      activateTransition()
+      launch()
+    }
   }
 
   const handleCardClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -39,6 +54,7 @@ export default function GameCard(props: GameCardProps) {
     }
 
     if (!showSelection || !selectionMode || !props.onToggleSelect) {
+      activateTransition()
       return
     }
     event.preventDefault()
@@ -55,8 +71,11 @@ export default function GameCard(props: GameCardProps) {
     <>
       <Link
         href={gameHref}
+        prefetch={isDetailLink ? true : undefined}
         aria-label={titleHidden ? props.title : undefined}
-        className="group relative flex w-full flex-col items-center p-1"
+        className="group relative flex w-full flex-col items-center p-1 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]"
+        onMouseEnter={prefetchDetail}
+        onFocus={prefetchDetail}
         onClick={handleCardClick}
       >
         {showSelection ? (
@@ -75,8 +94,10 @@ export default function GameCard(props: GameCardProps) {
         ) : null}
 
         <div className="relative w-full">
-          <div
-            className="relative aspect-3/4 w-full overflow-hidden shadow-lg transition-all duration-300 md:group-hover:shadow-2xl"
+          <motion.div
+            layoutId={sharedLayoutId}
+            transition={GAME_COVER_SPRING_TRANSITION}
+            className="relative aspect-3/4 w-full overflow-hidden shadow-lg transition-shadow duration-300 md:group-hover:shadow-2xl"
             style={{ borderRadius: radius }}
           >
             <div className="bg-primary/20 pointer-events-none absolute -inset-4 opacity-0 blur-3xl transition-opacity duration-500 md:group-hover:opacity-60" />
@@ -126,7 +147,7 @@ export default function GameCard(props: GameCardProps) {
                 ) : null}
               </div>
             )}
-          </div>
+          </motion.div>
         </div>
 
         {titleHidden ? null : (

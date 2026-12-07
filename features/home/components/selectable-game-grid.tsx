@@ -8,7 +8,8 @@ export default function SelectableGameGrid({
   selectedGameIds,
   selectionMode,
   onToggleSelect,
-}: SelectableGameProps & { games: GameCardsData }) {
+  layoutScope,
+}: SelectableGameProps & { games: GameCardsData; layoutScope?: string }) {
   const selectedIds = new Set(selectedGameIds)
 
   return (
@@ -17,6 +18,7 @@ export default function SelectableGameGrid({
         <GameCard
           key={game.id}
           {...game}
+          layoutScope={layoutScope}
           isSelected={selectedIds.has(game.id)}
           showSelection
           selectionMode={selectionMode}

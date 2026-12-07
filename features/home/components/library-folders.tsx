@@ -49,7 +49,7 @@ export default function LibraryFolders({
           .map(({ href, title, games }) => (
             <section key={href} className="min-w-0 space-y-3">
               <h2 className="text-base font-semibold wrap-break-word">{title}</h2>
-              <SelectableGameGrid games={games} {...selection} />
+              <SelectableGameGrid games={games} layoutScope={`group-${href}`} {...selection} />
             </section>
           ))
       ) : (
@@ -102,7 +102,11 @@ export default function LibraryFolders({
                   </Button>
                 </div>
                 {games.length ? (
-                  <SelectableGameGrid games={games} {...selection} />
+                  <SelectableGameGrid
+                    games={games}
+                    layoutScope={`collection-${id}`}
+                    {...selection}
+                  />
                 ) : (
                   <p className="text-muted-foreground text-sm">该收藏夹暂无游戏</p>
                 )}

@@ -10,6 +10,7 @@ import { getGameById } from '@/api'
 import { bgAtom } from '@/atom/global'
 import { Button } from '@/components/ui/button'
 import GameInfoSkeleton from '@/features/game/components/info/game-info-skeleton'
+import { armLibraryScrollRestore } from '@/features/game/lib/library-scroll-restoration'
 import GameInfo from '@/features/game/views/game-info'
 import { useRecordVisit } from '@/features/recent'
 import { updateLastGameBackground } from '@/lib/settings/background-settings'
@@ -25,7 +26,7 @@ function GameInfoEmptyState({ icon: Icon, title, description, children }: GameIn
   return (
     <div className="mx-auto max-h-[100cqh] w-full overflow-y-auto">
       <div className="flex min-h-[100cqh] items-center justify-center p-4 md:p-6">
-        <div className="bg-background/80 w-full max-w-xl rounded-2xl border px-6 py-10 text-center shadow-sm backdrop-blur-sm md:px-8">
+        <div className="game-info-enter-state bg-background/80 w-full max-w-xl rounded-2xl border px-6 py-10 text-center shadow-sm backdrop-blur-sm md:px-8">
           <div className="bg-muted text-muted-foreground mx-auto mb-4 flex size-14 items-center justify-center rounded-full border">
             <Icon className="size-7" />
           </div>
@@ -58,6 +59,10 @@ export default function GameInfoPage({
   })
 
   useEffect(() => {
+    armLibraryScrollRestore()
+  }, [gameId])
+
+  useEffect(() => {
     if (data?.bg) {
       setBg(data.bg)
       updateLastGameBackground(data.bg)
@@ -70,7 +75,7 @@ export default function GameInfoPage({
   if (isLoading) {
     return (
       <div className="mx-auto max-h-[100cqh] w-full overflow-y-auto">
-        <GameInfoSkeleton />
+        <GameInfoSkeleton gameId={gameId} />
       </div>
     )
   }
@@ -112,7 +117,7 @@ export default function GameInfoPage({
   }
 
   return (
-    <div className="mx-auto max-h-[100cqh] w-full overflow-y-auto">
+    <div key={data.id} className="mx-auto max-h-[100cqh] w-full overflow-y-auto">
       <GameInfo game={data} />
       {children}
     </div>

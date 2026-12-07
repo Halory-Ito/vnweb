@@ -34,34 +34,34 @@ export default function GameInfoTabs({ game }: { game: GameDetail }) {
           <TabsTrigger value="guide">攻略</TabsTrigger>
         </TabsList>
       </div>
-      <TabsContent value="overview">
+      <TabsContent value="overview" className="game-info-tab-panel">
         <GameOverview game={game} onSearch={searchGame} />
       </TabsContent>
-      <TabsContent value="characters">
+      <TabsContent value="characters" className="game-info-tab-panel">
         <GameCharacters gameId={game.id} />
       </TabsContent>
-      <TabsContent value="cg">
+      <TabsContent value="cg" className="game-info-tab-panel">
         <GameCg gameId={game.id} />
       </TabsContent>
-      <TabsContent value="pv">
+      <TabsContent value="pv" className="game-info-tab-panel">
         <GamePV gameId={game.id} />
       </TabsContent>
-      <TabsContent value="ost">
+      <TabsContent value="ost" className="game-info-tab-panel">
         <GameOST key={game.id} gameId={game.id} cover={game.cover} bg={game.bg} />
       </TabsContent>
-      <TabsContent value="record">
+      <TabsContent value="record" className="game-info-tab-panel">
         <GameRecord gameId={game.id} />
       </TabsContent>
-      <TabsContent value="achievements">
+      <TabsContent value="achievements" className="game-info-tab-panel">
         <GameAchievements key={game.id} gameId={game.id} />
       </TabsContent>
-      <TabsContent value="memory">
+      <TabsContent value="memory" className="game-info-tab-panel">
         <GameMemory gameId={game.id} />
       </TabsContent>
-      <TabsContent value="quote">
+      <TabsContent value="quote" className="game-info-tab-panel">
         <GameQuote gameId={game.id} />
       </TabsContent>
-      <TabsContent value="guide">
+      <TabsContent value="guide" className="game-info-tab-panel">
         <GameGuideView gameId={game.id} />
       </TabsContent>
     </Tabs>

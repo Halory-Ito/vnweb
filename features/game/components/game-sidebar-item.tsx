@@ -9,6 +9,8 @@ import { useRouter } from 'next/navigation'
 import { memo, useState } from 'react'
 import { toast } from 'sonner'
 
+import { clearGameCoverTransition } from '../lib/game-cover-transition'
+import { armLibraryScrollRestore } from '../lib/library-scroll-restoration'
 import GameSettingsPanel from './game-settings-panel'
 import {
   addGameToCollection,
@@ -85,6 +87,8 @@ export const GameSidebarItem = memo(function GameSidebarItem({
 
   const handleItemClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (!ctrlPressed && !event.ctrlKey && !event.metaKey) {
+      clearGameCoverTransition()
+      armLibraryScrollRestore()
       return
     }
 
@@ -95,6 +99,8 @@ export const GameSidebarItem = memo(function GameSidebarItem({
   }
 
   const navigateToInfoPage = () => {
+    clearGameCoverTransition()
+    armLibraryScrollRestore()
     router.push(`/game/info/${id}`)
   }
 

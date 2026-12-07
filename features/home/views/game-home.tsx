@@ -16,6 +16,7 @@ import { gameSearchAtom } from '@/atom/global'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty'
 import { useGameStatusNames } from '@/features/game/hooks/use-game-status-names'
+import { useLibraryScrollRestoration } from '@/features/game/hooks/use-library-scroll-restoration'
 import AllGame from '@/features/home/components/all-game'
 import GameHomeSkeleton from '@/features/home/components/home-skeleton'
 import { gameLibraryGridDisplayAtom } from '@/lib/settings/game-library-grid-display'
@@ -59,6 +60,16 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
     foldersOnly: showGroupedFolders && !showSections,
     showGameFilters: !showGroupedFolders,
     keyword,
+  })
+  const isScrollReady =
+    !home.gameCardsQuery.isLoading &&
+    !home.collectionsQuery.isLoading &&
+    !home.gameCardsQuery.isError &&
+    !home.collectionsQuery.isError
+  const scrollKey = `grid:${hybrid ? 'hybrid' : 'grid'}:${gridDisplay}:${groupBy}:${activeFolder ?? ''}:${keyword}`
+  const scrollContainerRef = useLibraryScrollRestoration({
+    scrollKey,
+    isReady: isScrollReady,
   })
 
   if (home.gameCardsQuery.isLoading || home.collectionsQuery.isLoading) {
@@ -106,7 +117,10 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
   }
 
   return (
-    <div className="@container/library max-h-[100cqh] w-full min-w-0 space-y-6 overflow-x-hidden overflow-y-auto p-3 sm:space-y-8 sm:p-4">
+    <div
+      ref={scrollContainerRef}
+      className="@container/library max-h-[100cqh] w-full min-w-0 space-y-6 overflow-x-hidden overflow-y-auto p-3 sm:space-y-8 sm:p-4"
+    >
       {activeFolder !== undefined && !hybrid ? (
         <Button asChild variant="outline" size="sm">
           <Link href="/game/home">
