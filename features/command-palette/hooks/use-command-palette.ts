@@ -44,6 +44,8 @@ export type CommandQuickAction = {
   onSelect: () => void
 }
 
+const SEARCH_DEBOUNCE_MS = 300
+
 export function useCommandPalette() {
   const router = useRouter()
   const [open, setOpen] = useAtom(commandPaletteOpenAtom)
@@ -53,6 +55,7 @@ export function useCommandPalette() {
 
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [isComposing, setIsComposing] = useState(false)
   const [isBusyAction, setIsBusyAction] = useState(false)
 
   useEffect(() => {
@@ -67,18 +70,20 @@ export function useCommandPalette() {
   }, [setOpen])
 
   useEffect(() => {
+    if (!open || isComposing) return
     const trimmed = query.trim()
     if (!trimmed) {
       setDebouncedQuery('')
       return
     }
-    const timer = window.setTimeout(() => setDebouncedQuery(trimmed), 180)
+    const timer = window.setTimeout(() => setDebouncedQuery(trimmed), SEARCH_DEBOUNCE_MS)
     return () => window.clearTimeout(timer)
-  }, [query])
+  }, [isComposing, open, query])
 
   const searchQuery = useQuery({
     queryKey: ['command-palette-search', debouncedQuery, showNsfw],
-    queryFn: () => searchCommandPaletteApi({ q: debouncedQuery, includeNsfw: showNsfw }),
+    queryFn: ({ signal }) =>
+      searchCommandPaletteApi({ q: debouncedQuery, includeNsfw: showNsfw }, signal),
     enabled: open,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
@@ -90,10 +95,20 @@ export function useCommandPalette() {
       if (!nextOpen) {
         setQuery('')
         setDebouncedQuery('')
+        setIsComposing(false)
       }
     },
     [setOpen],
   )
+
+  const handleCompositionStart = useCallback(() => {
+    setIsComposing(true)
+  }, [])
+
+  const handleCompositionEnd = useCallback((nextValue: string) => {
+    setIsComposing(false)
+    setQuery(nextValue)
+  }, [])
 
   const navigate = useCallback(
     (href: string) => {
@@ -216,14 +231,14 @@ export function useCommandPalette() {
       },
     )
 
-    return items.filter((item) => matchesCommandQuery(item.label, item.keywords, query))
+    return items.filter((item) => matchesCommandQuery(item.label, item.keywords, debouncedQuery))
   }, [
+    debouncedQuery,
     handleOpenChange,
     isDark,
     lastLaunchableGame,
     launchGame,
     pickRandomGame,
-    query,
     setShowNsfw,
     setTheme,
     showNsfw,
@@ -232,19 +247,26 @@ export function useCommandPalette() {
 
   const navigationItems = useMemo(
     () =>
-      NAVIGATION_COMMANDS.filter((item) => matchesCommandQuery(item.label, item.keywords, query)),
-    [query],
+      NAVIGATION_COMMANDS.filter((item) =>
+        matchesCommandQuery(item.label, item.keywords, debouncedQuery),
+      ),
+    [debouncedQuery],
   )
 
   const settingsItems = useMemo(
-    () => SETTINGS_COMMANDS.filter((item) => matchesCommandQuery(item.label, item.keywords, query)),
-    [query],
+    () =>
+      SETTINGS_COMMANDS.filter((item) =>
+        matchesCommandQuery(item.label, item.keywords, debouncedQuery),
+      ),
+    [debouncedQuery],
   )
+
+  const effectiveQuery = searchQuery.data ? searchQuery.data.query : debouncedQuery
 
   const hasServerResults = useMemo(() => {
     const data = searchQuery.data
     if (!data) return false
-    if (!query.trim()) {
+    if (!effectiveQuery.trim()) {
       return data.recentGames.length > 0 || data.recentVisits.length > 0
     }
     return (
@@ -255,7 +277,7 @@ export function useCommandPalette() {
       data.osts.length > 0 ||
       data.quotes.length > 0
     )
-  }, [query, searchQuery.data])
+  }, [effectiveQuery, searchQuery.data])
 
   const hasAnyResults =
     hasServerResults ||
@@ -263,13 +285,19 @@ export function useCommandPalette() {
     navigationItems.length > 0 ||
     settingsItems.length > 0
 
+  const isDebouncing = isComposing || query.trim() !== debouncedQuery
+
   return {
     open,
     query,
+    debouncedQuery: effectiveQuery,
     setQuery,
+    handleCompositionStart,
+    handleCompositionEnd,
     handleOpenChange,
     data: searchQuery.data,
     isSearching: searchQuery.isFetching,
+    isDebouncing,
     quickActions,
     navigationItems,
     settingsItems,

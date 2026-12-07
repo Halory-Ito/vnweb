@@ -75,10 +75,13 @@ export type RandomGameResult = {
   href: string
 } | null
 
-export async function searchCommandPaletteApi(params: {
-  q: string
-  includeNsfw: boolean
-}): Promise<CommandPaletteSearchResult> {
+export async function searchCommandPaletteApi(
+  params: {
+    q: string
+    includeNsfw: boolean
+  },
+  signal?: AbortSignal,
+): Promise<CommandPaletteSearchResult> {
   const response = await api.request<{ data: CommandPaletteSearchResult }>({
     method: 'GET',
     url: '/command-palette/search',
@@ -86,6 +89,7 @@ export async function searchCommandPaletteApi(params: {
       q: params.q,
       includeNsfw: params.includeNsfw,
     },
+    signal,
   })
   return response.data.data
 }

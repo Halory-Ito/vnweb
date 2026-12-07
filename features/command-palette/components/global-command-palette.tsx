@@ -23,10 +23,14 @@ export function GlobalCommandPalette() {
   const {
     open,
     query,
+    debouncedQuery,
     setQuery,
+    handleCompositionStart,
+    handleCompositionEnd,
     handleOpenChange,
     data,
     isSearching,
+    isDebouncing,
     quickActions,
     navigationItems,
     settingsItems,
@@ -52,6 +56,8 @@ export function GlobalCommandPalette() {
             <CommandInput
               value={query}
               onValueChange={setQuery}
+              onCompositionStart={handleCompositionStart}
+              onCompositionEnd={(event) => handleCompositionEnd(event.currentTarget.value)}
               placeholder="搜索游戏、角色、回忆、攻略、OST、台词或命令..."
             />
             {isSearching && (
@@ -63,11 +69,11 @@ export function GlobalCommandPalette() {
           </div>
 
           <CommandList className="max-h-[min(65vh,420px)]">
-            {!hasAnyResults && !isSearching && (
+            {!hasAnyResults && !isSearching && !isDebouncing && (
               <div className="text-muted-foreground py-8 text-center text-sm">未找到匹配结果</div>
             )}
 
-            <CommandPaletteResults query={query} data={data} onNavigate={navigate} />
+            <CommandPaletteResults query={debouncedQuery} data={data} onNavigate={navigate} />
 
             {quickActions.length > 0 && (
               <CommandGroup heading="快捷操作">
