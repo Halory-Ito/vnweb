@@ -46,8 +46,7 @@ export default function ThemeContent() {
   const handleSave = async () => {
     setIsSaving(true)
     try {
-      const response = await api.put('/settings/theme-css', { content })
-      const payload = response.data as ThemeCssResponse
+      await api.put('/settings/theme-css', { content })
 
       setSavedContent(content)
       toast.success('主题文件已保存')

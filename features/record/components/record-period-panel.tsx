@@ -1,7 +1,6 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import dayjs from 'dayjs'
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -10,7 +9,7 @@ import {
   ChartLineIcon,
   TimerIcon,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import {
   Cell,
   Bar,
@@ -20,18 +19,10 @@ import {
   LineChart,
   Pie,
   PieChart,
-  ReferenceArea,
-  ReferenceLine,
   XAxis,
   YAxis,
 } from 'recharts'
 
-import {
-  fetchRecordMonthReportApi,
-  fetchRecordYearReportApi,
-  fetchRecordTimelineApi,
-  type RecordTimelineRange,
-} from '@/app/record/query-options'
 import { Button } from '@/components/ui/button'
 import {
   ChartContainer,
@@ -39,9 +30,15 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart'
-import { useChartSettings } from '@/features/appearance/hooks/use-chart-settings'
+import { useChartSettings } from '@/features/appearance'
 import { RankStatsCard } from '@/features/record/components/rank-stats-card'
 import { ChartStatsCard, SimpleStatsCard } from '@/features/record/components/stats-card'
+import {
+  fetchRecordMonthReportApi,
+  fetchRecordYearReportApi,
+  fetchRecordTimelineApi,
+  type RecordTimelineRange,
+} from '@/features/record/record-api'
 
 type RecordChartType = 'line' | 'bar'
 type DistributionMode = 'type' | 'publisher'
@@ -63,7 +60,6 @@ const formatHours = (seconds: number) => Number((seconds / 3600).toFixed(2))
 export default function RecordPeriodPanel({ range, title }: RecordPeriodPanelProps) {
   const isClient = typeof window !== 'undefined'
   const [offset, setOffset] = useState(0)
-  const [chartType, setChartType] = useState<RecordChartType>('line')
   const [yearlyChartType, setYearlyChartType] = useState<RecordChartType>('bar')
   const [monthlyChartType, setMonthlyChartType] = useState<RecordChartType>('bar')
   const [distributionMode, setDistributionMode] = useState<DistributionMode>('type')
@@ -105,7 +101,7 @@ export default function RecordPeriodPanel({ range, title }: RecordPeriodPanelPro
     '#db2777',
   ]
 
-  const { data, isLoading, isRefetching } = useQuery({
+  const { data } = useQuery({
     queryKey: ['record-timeline', range, offset],
     queryFn: () => fetchRecordTimelineApi({ range, offset }),
     enabled: isClient,
@@ -130,18 +126,6 @@ export default function RecordPeriodPanel({ range, title }: RecordPeriodPanelPro
     queryFn: () => fetchRecordYearReportApi({ offset }),
     enabled: isClient && range === 'year',
   })
-
-  const points = data?.points ?? []
-  const averageHours = useMemo(() => {
-    if (points.length === 0) {
-      return 0
-    }
-    const total = points.reduce((sum, item) => sum + item.hours, 0)
-    return Number((total / points.length).toFixed(2))
-  }, [points])
-
-  const todayKey = range === 'year' ? dayjs().format('YYYY-MM') : dayjs().format('YYYY-MM-DD')
-  const todayLabel = points.find((item) => item.key === todayKey)?.label
 
   const yearlyDistributionRaw =
     distributionMode === 'type'

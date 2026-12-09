@@ -13,9 +13,7 @@ export default function LiveVisualizer({ audioRef, isPlaying, color }: LiveVisua
   const animationRef = useRef<number>(0)
 
   // 使用 Ref 保持 Web Audio 节点的引用，避免重新创建导致的音频波动
-  const audioContextRef = useRef<AudioContext | null>(null)
   const analyserRef = useRef<AnalyserNode | null>(null)
-  const sourceRef = useRef<MediaElementAudioSourceNode | null>(null)
 
   // 用于平滑动画的缓存数组
   const prevHeights = useRef<number[]>([])
