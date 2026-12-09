@@ -23,6 +23,7 @@ type PaginationProps = {
   pageSize: number
   total: number
   totalPages: number
+  disabled?: boolean
   onPageChange: (page: number) => void
   onPageSizeChange: (pageSize: number) => void
   pageSizeOptions?: string[]
@@ -39,6 +40,7 @@ export function Pagination({
   pageSize,
   total,
   totalPages,
+  disabled = false,
   onPageChange,
   onPageSizeChange,
   pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
@@ -84,6 +86,7 @@ export function Pagination({
           <span className="text-muted-foreground text-sm">{sizeLabel}</span>
           <Select
             value={String(sizeSelection?.value ?? pageSize)}
+            disabled={disabled}
             onValueChange={(value) => onPageSizeChange(Number(value))}
           >
             <SelectTrigger
@@ -111,7 +114,7 @@ export function Pagination({
             className="size-8"
             aria-label="首页"
             onClick={() => onPageChange(1)}
-            disabled={page === 1}
+            disabled={disabled || page === 1}
           >
             <ChevronsLeftIcon className="size-4" />
           </Button>
@@ -121,7 +124,7 @@ export function Pagination({
             className="size-8"
             aria-label="上一页"
             onClick={() => onPageChange(page - 1)}
-            disabled={page === 1}
+            disabled={disabled || page === 1}
           >
             <ChevronLeftIcon className="size-4" />
           </Button>
@@ -141,7 +144,7 @@ export function Pagination({
             className="size-8"
             aria-label="下一页"
             onClick={() => onPageChange(page + 1)}
-            disabled={page === totalPages}
+            disabled={disabled || page === totalPages}
           >
             <ChevronRightIcon className="size-4" />
           </Button>
@@ -151,7 +154,7 @@ export function Pagination({
             className="size-8"
             aria-label="末页"
             onClick={() => onPageChange(totalPages)}
-            disabled={page === totalPages}
+            disabled={disabled || page === totalPages}
           >
             <ChevronsRightIcon className="size-4" />
           </Button>

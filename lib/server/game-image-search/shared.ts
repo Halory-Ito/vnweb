@@ -15,6 +15,7 @@ export const MAX_RESULT_ITEMS = 30
 export type ImageSearchResult = {
   game: { id: string | number; name: string } | null
   items: GameSearchImageItem[]
+  total?: number
 }
 
 const UNSUPPORTED_MEDIA_EXT_RE = /\.(mp4|webm|swf|zip)$/i
@@ -39,7 +40,7 @@ export const isSupportedImageUrl = (url: string): boolean => {
 
 export const finalizeItems = (
   items: GameSearchImageItem[],
-  limit = MAX_RESULT_ITEMS,
+  limit = Infinity,
 ): GameSearchImageItem[] => {
   const seen = new Set<string>()
   const result: GameSearchImageItem[] = []
@@ -51,6 +52,23 @@ export const finalizeItems = (
     if (result.length >= limit) break
   }
   return result
+}
+
+export function readImageSearchTotal(value: unknown): number | undefined {
+  const total = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value
+  return typeof total === 'number' && Number.isSafeInteger(total) && total >= 0 ? total : undefined
+}
+
+/** Only inspect the XML response's root element, which carries the total for the tag query. */
+export function readBooruXmlTotal(xml: string): number | undefined {
+  const root = /^\s*(?:<\?xml[^>]*\?>\s*)?<posts\b([^>]*)>/i.exec(xml)?.[1]
+  return readImageSearchTotal(root?.match(/\scount\s*=\s*["'](\d+)["']/i)?.[1])
+}
+
+export function requireImageSearchTotal(value: unknown, platform: string): number {
+  const total = readImageSearchTotal(value)
+  if (total === undefined) throw new Error(`${platform} 未返回有效的搜索结果总数`)
+  return total
 }
 
 export const sortByImageType = (

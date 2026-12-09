@@ -22,7 +22,8 @@ export function CgImportSearchTab({ imp }: { imp: CgImportController }) {
   const sourceOption = imageSearch.source ? getGameImageSourceOption(imageSearch.source) : null
   const hasSources = imageSearch.availableSources.length > 0
   const allSelected =
-    imageSearch.images.length > 0 && selectedUrls.length >= imageSearch.images.length
+    imageSearch.images.length > 0 &&
+    imageSearch.images.every((item) => selectedUrls.includes(item.url))
   const matchText = imageSearch.matchedGameName
     ? `当前匹配：${imageSearch.matchedGameName}`
     : '尚未匹配结果'
@@ -82,7 +83,7 @@ export function CgImportSearchTab({ imp }: { imp: CgImportController }) {
               <Checkbox
                 checked={imageSearch.includeNsfw}
                 disabled={isBusy}
-                onCheckedChange={(checked) => imageSearch.setIncludeNsfw(Boolean(checked))}
+                onCheckedChange={(checked) => imp.handleSearchNsfwChange(Boolean(checked))}
               />
               <span>包含 NSFW</span>
             </label>
@@ -96,17 +97,18 @@ export function CgImportSearchTab({ imp }: { imp: CgImportController }) {
             disabled={isBusy}
             onClick={imp.selectAllSearchImages}
           >
-            {allSelected ? '取消全选' : `全选 (${imageSearch.images.length})`}
+            {allSelected ? '取消本页全选' : `全选本页 (${imageSearch.images.length})`}
           </Button>
         ) : null}
       </div>
 
       <CgImportSearchGrid
         images={imageSearch.images}
+        pagination={imageSearch.pagination}
         isSearching={imageSearch.isSearching}
         isBusy={isBusy}
         selectedUrls={selectedUrls}
-        onToggleUrl={imp.toggleSelectedUrl}
+        onToggleImage={imp.toggleSelectedImage}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">

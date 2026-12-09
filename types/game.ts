@@ -88,6 +88,17 @@ export type GameResolveItem = {
   title: string
 }
 
+export type GameImageSearchPage = {
+  page: number
+  pageSize: number
+}
+
+export type GameImageSearchResult = {
+  game: { id: string | number; name: string } | null
+  items: GameSearchImageItem[]
+  total: number
+}
+
 export type GameSearchImageItem = {
   id: string | number
   url: string

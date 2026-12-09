@@ -243,7 +243,10 @@ type RawgScreenshotItem = {
   height?: number
 }
 
-export async function searchRawgImages(keyword: string): Promise<ImageSearchResult> {
+export async function searchRawgImages(
+  keyword: string,
+  includeAllPages = false,
+): Promise<ImageSearchResult> {
   const { rawg } = await readPlatformSettings()
   const apiKey = rawg.apiKey.trim()
   if (!apiKey) {
@@ -298,13 +301,28 @@ export async function searchRawgImages(keyword: string): Promise<ImageSearchResu
   const primary = entries.find((item) => typeof item.id === 'number')
   if (!primary?.id) return { game: null, items: [] }
 
-  const screenshotsRes = await axios
-    .get<{ results?: RawgScreenshotItem[] }>(`${origin}/games/${primary.id}/screenshots`, {
-      timeout: REQUEST_TIMEOUT_MS,
-      headers: { 'User-Agent': APP_USER_AGENT },
-      params: { key: apiKey, page_size: 20 },
-    })
-    .catch(() => null)
+  const screenshots: RawgScreenshotItem[] = []
+  try {
+    for (let page = 1; ; page += 1) {
+      const { data } = await axios.get<{ results?: RawgScreenshotItem[]; next?: string | null }>(
+        `${origin}/games/${primary.id}/screenshots`,
+        {
+          timeout: REQUEST_TIMEOUT_MS,
+          headers: { 'User-Agent': APP_USER_AGENT },
+          params: { key: apiKey, page_size: 20, page },
+        },
+      )
+      screenshots.push(...(data.results ?? []))
+      if (!includeAllPages || !data.next) break
+    }
+  } catch (error) {
+    if (
+      includeAllPages &&
+      !(axios.isAxiosError(error) && error.response?.status === 404 && screenshots.length === 0)
+    ) {
+      throw formatUpstreamError(error, 'RAWG')
+    }
+  }
 
   const items: GameSearchImageItem[] = []
   if (primary.background_image) {
@@ -328,7 +346,7 @@ export async function searchRawgImages(keyword: string): Promise<ImageSearchResu
     })
   }
 
-  for (const [idx, ss] of (screenshotsRes?.data?.results ?? []).entries()) {
+  for (const [idx, ss] of screenshots.entries()) {
     if (!ss.image) continue
     items.push({
       id: `rawg-${primary.id}-ss-${ss.id ?? idx}`,

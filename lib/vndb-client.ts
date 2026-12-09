@@ -69,7 +69,16 @@ async function getSGDBClient(): Promise<SGDB> {
 
 type SGDBClientMethods = Pick<
   SGDB,
-  'searchGame' | 'getGameById' | 'getGridsById' | 'getIconsById' | 'getLogosById' | 'getHeroesById'
+  | 'searchGame'
+  | 'getGameById'
+  | 'getGridsById'
+  | 'getIconsById'
+  | 'getLogosById'
+  | 'getHeroesById'
+  | 'getGrids'
+  | 'getIcons'
+  | 'getLogos'
+  | 'getHeroes'
 >
 
 export const SGDBClient: SGDBClientMethods = {
@@ -79,6 +88,10 @@ export const SGDBClient: SGDBClientMethods = {
   getIconsById: async (...args) => (await getSGDBClient()).getIconsById(...args),
   getLogosById: async (...args) => (await getSGDBClient()).getLogosById(...args),
   getHeroesById: async (...args) => (await getSGDBClient()).getHeroesById(...args),
+  getGrids: async (...args) => (await getSGDBClient()).getGrids(...args),
+  getIcons: async (...args) => (await getSGDBClient()).getIcons(...args),
+  getLogos: async (...args) => (await getSGDBClient()).getLogos(...args),
+  getHeroes: async (...args) => (await getSGDBClient()).getHeroes(...args),
 }
 
 export const SteamClient = axios.create({

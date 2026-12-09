@@ -13,9 +13,17 @@ import { BGMClient, SGDBClient, VNDBClient } from '@/lib/vndb-client'
 import type { GameSearchImageItem } from '@/types/game'
 
 // ── SteamGridDB ───────────────────────────────────────────
+const steamGridDbLoaders = {
+  cover: SGDBClient.getGrids,
+  bg: SGDBClient.getHeroes,
+  icon: SGDBClient.getIcons,
+  logo: SGDBClient.getLogos,
+}
+
 export async function searchSteamGridDBImages(
   keyword: string,
   imageType: GameImageType,
+  includeAllPages = false,
 ): Promise<ImageSearchResult> {
   let game: { id: number; name: string } | null = null
   if (/^\d+$/.test(keyword)) {
@@ -29,33 +37,24 @@ export async function searchSteamGridDBImages(
 
   if (!game) return { game: null, items: [] }
 
-  const raw =
-    imageType === 'cover'
-      ? await SGDBClient.getGridsById(game.id)
-      : imageType === 'bg'
-        ? await SGDBClient.getHeroesById(game.id)
-        : imageType === 'icon'
-          ? await SGDBClient.getIconsById(game.id)
-          : await SGDBClient.getLogosById(game.id)
-
   const items: GameSearchImageItem[] = []
-  for (const entry of raw ?? []) {
-    if (!entry || typeof entry !== 'object') continue
-    const item = entry as {
-      id?: number
-      url?: URL | string
-      thumb?: URL | string
-      width?: number
-      height?: number
+  const seen = new Set<number>()
+  const load = steamGridDbLoaders[imageType]
+  for (let page = 0; ; page += 1) {
+    const raw = await load({ type: 'game', id: game.id, page: includeAllPages ? page : undefined })
+    const sizeBefore = seen.size
+    for (const item of raw ?? []) {
+      if (typeof item?.id !== 'number' || seen.has(item.id)) continue
+      seen.add(item.id)
+      items.push({
+        id: item.id,
+        url: String(item.url ?? ''),
+        thumb: String(item.thumb ?? ''),
+        width: Number(item.width ?? 0),
+        height: Number(item.height ?? 0),
+      })
     }
-    if (typeof item.id !== 'number') continue
-    items.push({
-      id: item.id,
-      url: String(item.url ?? ''),
-      thumb: String(item.thumb ?? ''),
-      width: Number(item.width ?? 0),
-      height: Number(item.height ?? 0),
-    })
+    if (!includeAllPages || seen.size === sizeBefore) break
   }
 
   return { game, items: finalizeItems(items) }
@@ -199,7 +198,7 @@ export async function searchVndbImages(
   if (imageType === 'cover') {
     const ids = entries.flatMap((entry) => (entry.id ? [entry.id] : []))
     const releaseCovers = await searchVndbReleaseCovers(ids, includeNsfw)
-    return { game, items: finalizeItems([...items, ...releaseCovers], Infinity) }
+    return { game, items: finalizeItems([...items, ...releaseCovers]) }
   }
 
   return { game, items: finalizeItems(items) }

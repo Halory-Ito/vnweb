@@ -8,7 +8,8 @@ import type {
   GameFilterState,
   GameResolveItem,
   GameRuntime,
-  GameSearchImageItem,
+  GameImageSearchPage,
+  GameImageSearchResult,
   GameSidebarProps,
   GameTimerRecordItem,
   GameTrackingMode,
@@ -106,6 +107,7 @@ export const updateGameTimerRecordsById = async (
   id: number,
   payload: {
     records: Array<{
+      id?: string
       startAt: string
       endAt: string
     }>
@@ -239,16 +241,9 @@ export const searchGameImages = async (payload: {
   keyword: string
   imageType: GameImageType
   includeNsfw?: boolean
+  pagination?: GameImageSearchPage
 }) => {
-  const response = await api.request<{
-    data: {
-      game: {
-        id: string | number
-        name: string
-      } | null
-      items: GameSearchImageItem[]
-    }
-  }>({
+  const response = await api.request<{ data: GameImageSearchResult }>({
     method: 'POST',
     url: '/game/image-search',
     data: payload,

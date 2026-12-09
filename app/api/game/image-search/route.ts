@@ -11,11 +11,14 @@ import { searchGameImagesFromSource } from '@/lib/server/game-image-search'
 import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
 import { GAME_IMAGE_TYPE_TO_FEATURE_CATEGORY } from '@/lib/settings/platform-visibility'
 
+import type { GameImageSearchPage } from '@/types/game'
+
 type SearchImagePayload = {
   source?: string
   keyword?: string
   imageType?: GameImageType
   includeNsfw?: boolean
+  pagination?: GameImageSearchPage
 }
 
 const VALID_IMAGE_TYPES = new Set<GameImageType>(['cover', 'bg', 'icon', 'logo'])
@@ -29,9 +32,23 @@ const searchImages = async (req: NextRequest) => {
       ? (payload.imageType as GameImageType)
       : 'cover'
     const includeNsfw = typeof payload.includeNsfw === 'boolean' ? payload.includeNsfw : undefined
+    const pagination = payload.pagination
 
     if (!keyword) {
       return NextResponse.json({ error: '请输入名称或 id' }, { status: 400 })
+    }
+
+    if (
+      pagination !== undefined &&
+      (!pagination ||
+        !Number.isSafeInteger(pagination.page) ||
+        pagination.page < 1 ||
+        !Number.isInteger(pagination.pageSize) ||
+        pagination.pageSize < 1 ||
+        pagination.pageSize > 100 ||
+        !Number.isSafeInteger(pagination.page * pagination.pageSize))
+    ) {
+      return NextResponse.json({ error: '无效的分页参数' }, { status: 400 })
     }
 
     if (!isGameImageSource(rawSource)) {
@@ -56,6 +73,7 @@ const searchImages = async (req: NextRequest) => {
       keyword,
       imageType,
       includeNsfw,
+      pagination,
     })
 
     return NextResponse.json({ data: result })

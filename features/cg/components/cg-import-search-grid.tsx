@@ -4,33 +4,34 @@ import { CircleCheckIcon, Loader2Icon } from 'lucide-react'
 
 import { Pagination } from '@/components/custom-pagination'
 import { formatSearchImageCaption } from '@/features/cg/lib/cg-format'
-import { useGameImagePagination } from '@/features/game/hooks/use-game-image-pagination'
 import { buildGameImagePreviewUrl } from '@/lib/game-image-preview'
 import { cn } from '@/lib/utils'
 
+import type { GameImagePagination } from '@/hooks/use-game-image-pagination'
 import type { GameSearchImageItem } from '@/types'
 
 type CgImportSearchGridProps = {
   images: GameSearchImageItem[]
+  pagination: GameImagePagination
   isSearching: boolean
   isBusy: boolean
   selectedUrls: string[]
-  onToggleUrl: (url: string) => void
+  onToggleImage: (image: GameSearchImageItem) => void
 }
 
 export function CgImportSearchGrid({
   images,
+  pagination,
   isSearching,
   isBusy,
   selectedUrls,
-  onToggleUrl,
+  onToggleImage,
 }: CgImportSearchGridProps) {
-  const pagination = useGameImagePagination(images, 'bg')
-
   return (
     <>
       <div
         ref={pagination.scrollRef}
+        aria-busy={isSearching}
         className="bg-muted/20 max-h-72 min-h-48 flex-1 overflow-y-auto rounded-md border p-2.5"
       >
         {images.length === 0 ? (
@@ -46,14 +47,14 @@ export function CgImportSearchGrid({
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {pagination.pageImages.map((item) => {
+            {images.map((item) => {
               const isSelected = selectedUrls.includes(item.url)
               return (
                 <button
                   key={item.id}
                   type="button"
                   disabled={isBusy}
-                  onClick={() => onToggleUrl(item.url)}
+                  onClick={() => onToggleImage(item)}
                   className={cn(
                     'bg-muted/25 hover:bg-muted/45 focus-visible:ring-ring relative flex flex-col overflow-hidden rounded-md border text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
                     isSelected && 'ring-primary bg-muted/45 ring-2',
@@ -81,12 +82,13 @@ export function CgImportSearchGrid({
         )}
       </div>
 
-      {pagination.showPagination ? (
+      {pagination.total > 0 ? (
         <Pagination
           page={pagination.page}
           pageSize={pagination.pageSize}
           total={pagination.total}
           totalPages={pagination.totalPages}
+          disabled={isSearching || isBusy}
           pageSizeOptions={pagination.pageSizeOptions}
           itemUnit="张"
           itemName="图片"

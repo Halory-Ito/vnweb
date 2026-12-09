@@ -1,9 +1,9 @@
 import { CircleCheckIcon, Loader2Icon } from 'lucide-react'
 
 import { Pagination } from '@/components/custom-pagination'
-import { useGameImagePagination } from '@/features/game/hooks/use-game-image-pagination'
 import { cn } from '@/lib/utils'
 
+import type { GameImagePagination } from '@/hooks/use-game-image-pagination'
 import type { GameImageType } from '@/lib/game-image-sources'
 import type { GameSearchImageItem } from '@/types'
 
@@ -24,18 +24,20 @@ const PREVIEW_ASPECT_BY_TYPE: Record<GameImageType, string> = {
 type GameImageSearchGridProps = {
   imageType: GameImageType
   images: GameSearchImageItem[]
+  pagination: GameImagePagination
   isSearching: boolean
   selectedUrl: string
-  onSelectUrl: (url: string) => void
+  onSelectImage: (image: GameSearchImageItem) => void
 }
 
 /** 媒体资源搜索结果的可滚动自适应分页网格。 */
 export function GameImageSearchGrid({
   imageType,
   images,
+  pagination,
   isSearching,
   selectedUrl,
-  onSelectUrl,
+  onSelectImage,
 }: GameImageSearchGridProps) {
   const {
     page,
@@ -43,17 +45,16 @@ export function GameImageSearchGrid({
     pageSizeOptions,
     total,
     totalPages,
-    showPagination,
-    pageImages,
     scrollRef,
     changePage,
     changePageSize,
-  } = useGameImagePagination(images, imageType)
+  } = pagination
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div
         ref={scrollRef}
+        aria-busy={isSearching}
         className="bg-muted/20 min-h-0 flex-1 overflow-y-auto rounded-md border p-2 sm:p-3"
       >
         {images.length === 0 ? (
@@ -69,7 +70,7 @@ export function GameImageSearchGrid({
           </div>
         ) : (
           <div className={cn('grid gap-2.5 sm:gap-3', GRID_COLUMNS_BY_TYPE[imageType])}>
-            {pageImages.map((item) => {
+            {images.map((item) => {
               const isSelected = selectedUrl === item.url
               const sizeText =
                 item.width > 0 && item.height > 0 ? `${item.width}×${item.height}` : ''
@@ -86,7 +87,7 @@ export function GameImageSearchGrid({
                     'bg-muted/25 hover:bg-muted/45 focus-visible:ring-ring relative flex flex-col overflow-hidden rounded-md border text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
                     isSelected && 'ring-primary bg-muted/45 ring-2',
                   )}
-                  onClick={() => onSelectUrl(item.url)}
+                  onClick={() => onSelectImage(item)}
                 >
                   <div
                     className={cn(
@@ -114,13 +115,14 @@ export function GameImageSearchGrid({
           </div>
         )}
       </div>
-      {showPagination ? (
+      {total > 0 ? (
         <div className="shrink-0">
           <Pagination
             page={page}
             pageSize={pageSize}
             total={total}
             totalPages={totalPages}
+            disabled={isSearching}
             pageSizeOptions={pageSizeOptions}
             itemUnit="张"
             itemName="图片"

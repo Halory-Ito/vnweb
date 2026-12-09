@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
+import type { GameImagePagination } from '@/hooks/use-game-image-pagination'
 import type {
   GameImageSource,
   GameImageSourceOption,
@@ -44,8 +45,9 @@ type GameImageSearchDialogProps = {
   isSearching: boolean
   matchedGameName: string
   images: GameSearchImageItem[]
+  pagination: GameImagePagination
   selectedUrl: string
-  onSelectUrl: (url: string) => void
+  onSelectImage: (image: GameSearchImageItem) => void
   onSearch: (imageType: GameImageType) => void
   onConfirm: () => void
 }
@@ -68,8 +70,9 @@ export function GameImageSearchDialog({
   isSearching,
   matchedGameName,
   images,
+  pagination,
   selectedUrl,
-  onSelectUrl,
+  onSelectImage,
   onSearch,
   onConfirm,
 }: GameImageSearchDialogProps) {
@@ -96,9 +99,10 @@ export function GameImageSearchDialog({
         <GameImageSearchGrid
           imageType={imageType}
           images={images}
+          pagination={pagination}
           isSearching={isSearching}
           selectedUrl={selectedUrl}
-          onSelectUrl={onSelectUrl}
+          onSelectImage={onSelectImage}
         />
 
         <div className="shrink-0 space-y-3 border-t pt-3">

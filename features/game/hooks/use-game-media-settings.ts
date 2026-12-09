@@ -11,10 +11,10 @@ import {
   readFileAsDataUrl,
   type ImageField,
 } from '../lib/game-settings-media'
-import { useGameImageSearch } from './use-game-image-search'
 import { useGameMediaCrop } from './use-game-media-crop'
 import { localizeGameImageById, updateGameSettingsById } from '@/api'
 import { bgAtom } from '@/atom/global'
+import { useGameImageSearch } from '@/hooks/use-game-image-search'
 import {
   DEFAULT_LAST_GAME_BACKGROUND_IMAGE,
   readBackgroundSettings,
@@ -157,7 +157,7 @@ export function useGameMediaSettings(game: GameDetail, gameTitle: string) {
   }
 
   const applySelectedSearchImage = () => {
-    const selected = imageSearch.images.find((item) => item.url === imageSearch.selectedUrl)
+    const selected = imageSearch.selectedImage
     if (!selected) {
       toast.error('请先选择图片')
       return

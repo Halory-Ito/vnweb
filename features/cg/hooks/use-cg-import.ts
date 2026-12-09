@@ -13,7 +13,9 @@ import {
   uploadGameCgsApi,
 } from '@/features/cg/cg-api'
 import { getCgErrorMessage, pickCgDirectory } from '@/features/cg/lib/cg-format'
-import { useGameImageSearch } from '@/features/game/hooks/use-game-image-search'
+import { useGameImageSearch } from '@/hooks/use-game-image-search'
+
+import type { GameSearchImageItem } from '@/types'
 
 export type CgImportTab = 'upload' | 'directory' | 'search' | 'url'
 
@@ -71,10 +73,15 @@ export function useCgImport({
     prepareSearch: prepareImageSearch,
     handleSearch: executeImageSearch,
     handleSourceChange: changeImageSearchSource,
+    setIncludeNsfw: setImageSearchIncludeNsfw,
     images: searchImages,
     source: searchSource,
   } = imageSearch
-  const [selectedUrls, setSelectedUrls] = useState<string[]>([])
+  const [selectedSearchImages, setSelectedSearchImages] = useState<GameSearchImageItem[]>([])
+  const selectedUrls = useMemo(
+    () => selectedSearchImages.map((item) => item.url),
+    [selectedSearchImages],
+  )
   const [searchSaveToLocal, setSearchSaveToLocal] = useState(true)
   const [isImportingSearch, setIsImportingSearch] = useState(false)
 
@@ -157,7 +164,7 @@ export function useCgImport({
     if (initKey !== lastSearchInitRef.current && selectedGameTitle) {
       lastSearchInitRef.current = initKey
       prepareImageSearch(selectedGameTitle)
-      setSelectedUrls([])
+      setSelectedSearchImages([])
     }
   }, [effectiveGameId, open, prepareImageSearch, selectedGameTitle])
 
@@ -208,7 +215,7 @@ export function useCgImport({
       return
     }
     clearPendingFiles()
-    setSelectedUrls([])
+    setSelectedSearchImages([])
     onClose()
   }, [clearPendingFiles, isBusy, onClose])
 
@@ -329,27 +336,43 @@ export function useCgImport({
   }, [category, directory, effectiveGameId, onClose, onCompleted, recursive])
 
   const handleSearchExecute = useCallback(async () => {
-    setSelectedUrls([])
+    setSelectedSearchImages([])
     await executeImageSearch('bg')
   }, [executeImageSearch])
 
   const handleSearchSourceChange = useCallback(
     (nextSource: Parameters<typeof changeImageSearchSource>[0]) => {
-      setSelectedUrls([])
+      setSelectedSearchImages([])
       changeImageSearchSource(nextSource)
     },
     [changeImageSearchSource],
   )
 
-  const toggleSelectedUrl = useCallback((url: string) => {
-    setSelectedUrls((prev) =>
-      prev.includes(url) ? prev.filter((item) => item !== url) : [...prev, url],
+  const handleSearchNsfwChange = useCallback(
+    (enabled: boolean) => {
+      setSelectedSearchImages([])
+      setImageSearchIncludeNsfw(enabled)
+    },
+    [setImageSearchIncludeNsfw],
+  )
+
+  const toggleSelectedImage = useCallback((image: GameSearchImageItem) => {
+    setSelectedSearchImages((prev) =>
+      prev.some((item) => item.url === image.url)
+        ? prev.filter((item) => item.url !== image.url)
+        : [...prev, image],
     )
   }, [])
 
   const selectAllSearchImages = useCallback(() => {
-    const allUrls = searchImages.map((item) => item.url)
-    setSelectedUrls((prev) => (prev.length >= allUrls.length ? [] : allUrls))
+    setSelectedSearchImages((prev) => {
+      const selected = new Set(prev.map((item) => item.url))
+      if (searchImages.every((item) => selected.has(item.url))) {
+        const pageUrls = new Set(searchImages.map((item) => item.url))
+        return prev.filter((item) => !pageUrls.has(item.url))
+      }
+      return [...prev, ...searchImages.filter((item) => !selected.has(item.url))]
+    })
   }, [searchImages])
 
   const submitSearch = useCallback(async () => {
@@ -357,24 +380,20 @@ export function useCgImport({
       toast.error('请先选择目标游戏')
       return
     }
-    if (!selectedUrls.length) {
+    if (!selectedSearchImages.length) {
       toast.error('请先勾选至少一张搜索结果图片')
       return
     }
 
-    const imageByUrl = new Map(searchImages.map((item) => [item.url, item]))
-    const items = selectedUrls.map((url) => {
-      const matched = imageByUrl.get(url)
-      return {
-        url,
-        thumbnail: matched?.thumb || '',
-        name: matched?.label || '',
-        category,
-        source: searchSource || '在线搜图',
-        width: matched?.width || null,
-        height: matched?.height || null,
-      }
-    })
+    const items = selectedSearchImages.map((image) => ({
+      url: image.url,
+      thumbnail: image.thumb || '',
+      name: image.label || '',
+      category,
+      source: searchSource || '在线搜图',
+      width: image.width || null,
+      height: image.height || null,
+    }))
 
     setIsImportingSearch(true)
     try {
@@ -388,7 +407,7 @@ export function useCgImport({
         toast.success(
           `成功导入 ${result.inserted} 张 CG${result.skipped ? `，跳过重复 ${result.skipped} 张` : ''}${result.failed ? `，失败 ${result.failed} 张` : ''}`,
         )
-        setSelectedUrls([])
+        setSelectedSearchImages([])
         await onCompleted?.(effectiveGameId)
         onClose()
       } else {
@@ -404,10 +423,9 @@ export function useCgImport({
     effectiveGameId,
     onClose,
     onCompleted,
-    searchImages,
     searchSaveToLocal,
     searchSource,
-    selectedUrls,
+    selectedSearchImages,
   ])
 
   const parsedUrls = useMemo(() => {
@@ -518,7 +536,8 @@ export function useCgImport({
     isImportingSearch,
     handleSearchExecute,
     handleSearchSourceChange,
-    toggleSelectedUrl,
+    handleSearchNsfwChange,
+    toggleSelectedImage,
     selectAllSearchImages,
     submitSearch,
     // URL tab
