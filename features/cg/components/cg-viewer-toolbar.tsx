@@ -24,7 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
-import type { useImageViewer } from '@/features/game/hooks/use-image-viewer'
+import type { useImageViewer } from '@/hooks/use-image-viewer'
 import type { CgRecord } from '@/types/cg'
 
 type CgViewerToolbarProps = {

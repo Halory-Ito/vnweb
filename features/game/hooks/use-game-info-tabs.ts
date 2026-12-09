@@ -7,6 +7,7 @@ const GAME_INFO_TABS = [
   'overview',
   'characters',
   'cg',
+  'screenshots',
   'pv',
   'ost',
   'record',

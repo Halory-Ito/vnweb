@@ -3,7 +3,6 @@
 import { RotateCcwIcon, RotateCwIcon, Undo2Icon, ZoomInIcon, ZoomOutIcon } from 'lucide-react'
 import { useState } from 'react'
 
-import { initialImageViewerView, useImageViewer } from '../../hooks/use-image-viewer'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,9 +11,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { initialImageViewerView, useImageViewer } from '@/hooks/use-image-viewer'
 import { cn } from '@/lib/utils'
 
-import type { ImageViewerViewState } from '../../hooks/use-image-viewer'
+import type { ImageViewerViewState } from '@/hooks/use-image-viewer'
 
 type GameImageViewerDialogProps = {
   open: boolean

@@ -10,8 +10,9 @@ import GameOverview from './game-overview'
 import GamePV from './game-pv'
 import GameQuote from './game-quote'
 import GameRecord from './game-record'
+import GameScreenshots from './game-screenshots'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import GameGuideView from '@/features/guide/views/game-guide-view'
+import { GameGuideView } from '@/features/guide'
 
 import type { GameDetail } from '@/types'
 
@@ -25,6 +26,7 @@ export default function GameInfoTabs({ game }: { game: GameDetail }) {
           <TabsTrigger value="overview">概览</TabsTrigger>
           <TabsTrigger value="characters">相关人物</TabsTrigger>
           <TabsTrigger value="cg">CG</TabsTrigger>
+          <TabsTrigger value="screenshots">截图</TabsTrigger>
           <TabsTrigger value="pv">PV</TabsTrigger>
           <TabsTrigger value="ost">OST</TabsTrigger>
           <TabsTrigger value="record">记录</TabsTrigger>
@@ -42,6 +44,9 @@ export default function GameInfoTabs({ game }: { game: GameDetail }) {
       </TabsContent>
       <TabsContent value="cg" className="game-info-tab-panel">
         <GameCg gameId={game.id} />
+      </TabsContent>
+      <TabsContent value="screenshots" className="game-info-tab-panel">
+        <GameScreenshots key={game.id} gameId={game.id} />
       </TabsContent>
       <TabsContent value="pv" className="game-info-tab-panel">
         <GamePV gameId={game.id} />

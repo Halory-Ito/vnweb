@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { Dispatch, PointerEvent, SetStateAction, SyntheticEvent } from 'react'
 
@@ -13,7 +13,11 @@ export const initialImageViewerView = { zoom: 1, rotation: 0, offset: center }
 
 type Size = { width: number; height: number }
 type View = typeof initialImageViewerView
-export type ImageViewerViewState = { view: View; setView: Dispatch<SetStateAction<View>> }
+export type ImageViewerViewState = {
+  view: View
+  setView: Dispatch<SetStateAction<View>>
+  imageKey?: string
+}
 
 function fitImage(image: Size, viewport: Size, rotation: number) {
   const sideways = rotation % 180 !== 0
@@ -45,13 +49,36 @@ function changeZoom(view: View, amount: number, image: Size, viewport: Size): Vi
   return { ...next, offset: clampOffset(next.offset, getPanLimits(image, viewport, next)) }
 }
 
-export function useImageViewer({ view, setView }: ImageViewerViewState) {
+export function useKeyedImageViewerView(imageKey: string): ImageViewerViewState {
+  const [state, setState] = useState({ key: imageKey, value: initialImageViewerView })
+  const view = state.key === imageKey ? state.value : initialImageViewerView
+
+  const setView: Dispatch<SetStateAction<View>> = useCallback(
+    (updater) => {
+      setState((previous) => {
+        const base = previous.key === imageKey ? previous.value : initialImageViewerView
+        const next = typeof updater === 'function' ? updater(base) : updater
+        return previous.key === imageKey && next === previous.value
+          ? previous
+          : { key: imageKey, value: next }
+      })
+    },
+    [imageKey],
+  )
+
+  return { view, setView, imageKey }
+}
+
+export function useImageViewer({ view, setView, imageKey = '' }: ImageViewerViewState) {
   const viewportRef = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ pointerId: number; x: number; y: number } | null>(null)
+  const drag = useRef<{ key: string; pointerId: number; x: number; y: number } | null>(null)
   const [viewport, setViewport] = useState<Size>({ width: 0, height: 0 })
-  const [image, setImage] = useState<Size | null>(null)
-  const [isDragging, setIsDragging] = useState(false)
-  const [loadError, setLoadError] = useState(false)
+  const [loadedImage, setLoadedImage] = useState<(Size & { key: string }) | null>(null)
+  const [draggingKey, setDraggingKey] = useState<string | null>(null)
+  const [failedKey, setFailedKey] = useState<string | null>(null)
+  const image = loadedImage && loadedImage.key === imageKey ? loadedImage : null
+  const isDragging = draggingKey === imageKey
+  const loadError = failedKey === imageKey
   const ready = Boolean(image && viewport.width && viewport.height && !loadError)
   const fit = image && fitImage(image, viewport, view.rotation)
   const limits = image ? getPanLimits(image, viewport, view) : center
@@ -108,19 +135,20 @@ export function useImageViewer({ view, setView }: ImageViewerViewState) {
   }
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (!canPan || drag.current || event.button !== 0) return
+    if (!canPan || (drag.current && drag.current.key === imageKey) || event.button !== 0) return
     event.currentTarget.setPointerCapture(event.pointerId)
     drag.current = {
+      key: imageKey,
       pointerId: event.pointerId,
       x: event.clientX - offset.x,
       y: event.clientY - offset.y,
     }
-    setIsDragging(true)
+    setDraggingKey(imageKey)
   }
 
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
     const start = drag.current
-    if (!start || start.pointerId !== event.pointerId) return
+    if (!start || start.key !== imageKey || start.pointerId !== event.pointerId) return
     const nextOffset = clampOffset(
       { x: event.clientX - start.x, y: event.clientY - start.y },
       limits,
@@ -134,7 +162,7 @@ export function useImageViewer({ view, setView }: ImageViewerViewState) {
   function handlePointerEnd(event: PointerEvent<HTMLDivElement>) {
     if (drag.current?.pointerId !== event.pointerId) return
     drag.current = null
-    setIsDragging(false)
+    setDraggingKey(null)
   }
 
   return {
@@ -165,9 +193,13 @@ export function useImageViewer({ view, setView }: ImageViewerViewState) {
     handlePointerEnd,
     handleLoad: (event: SyntheticEvent<HTMLImageElement>) => {
       const { naturalWidth: width, naturalHeight: height } = event.currentTarget
-      if (width && height) setImage({ width, height })
-      else setLoadError(true)
+      if (width && height) {
+        setFailedKey((prev) => (prev === imageKey ? null : prev))
+        setLoadedImage({ key: imageKey, width, height })
+      } else {
+        setFailedKey(imageKey)
+      }
     },
-    handleLoadError: () => setLoadError(true),
+    handleLoadError: () => setFailedKey(imageKey),
   }
 }

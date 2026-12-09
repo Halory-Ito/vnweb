@@ -17,7 +17,7 @@ import {
   getCgCategoryLabel,
   getCgDisplayName,
 } from '@/features/cg/lib/cg-format'
-import { initialImageViewerView, useImageViewer } from '@/features/game/hooks/use-image-viewer'
+import { initialImageViewerView, useImageViewer } from '@/hooks/use-image-viewer'
 import { buildGameImagePreviewUrl } from '@/lib/game-image-preview'
 import { cn } from '@/lib/utils'
 
