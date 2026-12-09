@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation'
 import { memo, useEffect, useState } from 'react'
 
 import { useGameSidebar } from '../hooks/use-game-sidebar'
+import GameHeaderControls from './game-header-controls'
 import { GameSidebarItem } from './game-sidebar-item'
 import {
   Accordion,
@@ -12,10 +13,10 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
-import LibraryCategoryIcon from '@/features/home/components/library-category-icon'
-import LibraryFolderContextMenu from '@/features/home/components/library-folder-context-menu'
-import LibraryFolderLogoDialog from '@/features/home/components/library-folder-logo-dialog'
-import { useLibraryFolderLogos } from '@/features/home/hooks/use-library-folder-logos'
+import { LibraryCategoryIcon } from '@/features/home'
+import { LibraryFolderContextMenu } from '@/features/home'
+import { LibraryFolderLogoDialog } from '@/features/home'
+import { useLibraryFolderLogos } from '@/features/home'
 
 type GameSidebarContentProps = ReturnType<typeof useGameSidebar> & {
   onCreateCollection?: () => void
@@ -136,5 +137,14 @@ const GameSidebarGroups = memo(function GameSidebarGroups({
 
 export default function GameSidebar() {
   const query = useGameSidebar()
-  return <GameSidebarContent {...query} />
+  return (
+    <div className="flex h-full min-w-0 flex-col">
+      <div className="shrink-0 px-2 pt-2">
+        <GameHeaderControls />
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <GameSidebarContent {...query} />
+      </div>
+    </div>
+  )
 }

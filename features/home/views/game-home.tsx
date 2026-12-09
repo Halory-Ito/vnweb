@@ -15,10 +15,11 @@ import { getGameCardList } from '@/api'
 import { gameSearchAtom } from '@/atom/global'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty'
-import { useGameStatusNames } from '@/features/game/hooks/use-game-status-names'
-import { useLibraryScrollRestoration } from '@/features/game/hooks/use-library-scroll-restoration'
+import { GameHeaderControls } from '@/features/game'
+import { useLibraryScrollRestoration } from '@/features/game'
 import AllGame from '@/features/home/components/all-game'
 import GameHomeSkeleton from '@/features/home/components/home-skeleton'
+import { useGameStatusNames } from '@/hooks/use-game-status-names'
 import { gameLibraryGridDisplayAtom } from '@/lib/settings/game-library-grid-display'
 import { gameLibraryGroupAtom } from '@/lib/settings/game-library-group'
 import { gameLibraryLayoutAtom } from '@/lib/settings/game-library-layout'
@@ -128,6 +129,11 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
           </Link>
         </Button>
       ) : null}
+      {isGroupedGridRoot ? (
+        <div className="flex items-center">
+          <GameHeaderControls className="w-full sm:max-w-72" />
+        </div>
+      ) : null}
       {showGroupedFolders ? (
         <LibraryFolders
           games={home.gameCards}
@@ -144,6 +150,7 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
         <AllGame
           title={folderTitle}
           headerVariant={hybrid ? hybridHeader : 'card'}
+          showSearch={!isGroupedGridRoot}
           gameCards={home.gameFilters.filteredGames}
           filters={home.gameFilters}
           selectedGameIds={home.selectedGameIds}

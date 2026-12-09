@@ -1,3 +1,5 @@
+'use client'
+
 import { Gamepad2Icon } from 'lucide-react'
 
 import { useLibraryGameSort } from '../hooks/use-library-game-sort'
@@ -8,12 +10,14 @@ import LibraryGameFilter, { type LibraryGameFilterProps } from './library-game-f
 import LibraryGameSort from './library-game-sort'
 import SelectableGameGrid from './selectable-game-grid'
 import { Empty, EmptyTitle } from '@/components/ui/empty'
+import { GameHeaderControls } from '@/features/game'
 import { cn } from '@/lib/utils'
 
 type AllGameProps = SelectableGameProps & {
   gameCards: GameCardsData
   title?: string
   headerVariant?: 'card' | 'plain' | 'folder'
+  showSearch?: boolean
   filters: LibraryGameFilterProps & { isSearching: boolean }
 }
 
@@ -21,6 +25,7 @@ const AllGame = ({
   gameCards,
   title = '所有游戏',
   headerVariant = 'card',
+  showSearch = true,
   filters,
   selectedGameIds,
   selectionMode,
@@ -28,7 +33,8 @@ const AllGame = ({
 }: AllGameProps) => {
   const { items, ...sortControls } = useLibraryGameSort(gameCards)
   const controls = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+      {showSearch ? <GameHeaderControls className="min-w-44 flex-1 sm:w-56 sm:flex-none" /> : null}
       <LibraryGameFilter {...filters} />
       <LibraryGameSort {...sortControls} />
     </div>
