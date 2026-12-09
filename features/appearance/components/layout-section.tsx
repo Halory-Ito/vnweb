@@ -6,8 +6,8 @@ import FolderPaletteEditor from './folder-palette-editor'
 import GridDisplaySetting from './grid-display-setting'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import GameLibraryLayoutSelect from '@/features/game/components/game-library-layout-select'
-import LibraryGroupSelect from '@/features/home/components/library-group-select'
+import { GameLibraryLayoutSelect } from '@/features/game'
+import { LibraryGroupSelect } from '@/features/home'
 import {
   borderlessAtom,
   nativeTitleBarAtom,

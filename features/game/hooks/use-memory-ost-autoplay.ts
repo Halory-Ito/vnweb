@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { getOstSongsByIdsApi } from '@/api'
-import { type PlayerAlbum, useSongPlayer } from '@/features/ost/hooks/use-song-player'
+import { type PlayerAlbum, useSongPlayer } from '@/features/ost'
 import { useMemoryMetadataSettings } from '@/hooks/use-memory-metadata-settings'
 
 import type { OstSongItem } from '@/types'

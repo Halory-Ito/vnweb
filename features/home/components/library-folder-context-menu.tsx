@@ -1,3 +1,5 @@
+'use client'
+
 import { FolderPlusIcon, ImageIcon } from 'lucide-react'
 
 import {

@@ -2,13 +2,13 @@ import { desc, eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 
 import { CollectionGameTable, CollectionTable, GameInfoTable, GamePlayTable } from '@/db/schema'
-import { normalizeGamePlayStatus } from '@/features/game/lib/game-status'
 import {
   getLibraryFolderHref,
   getLibraryFolderKeys,
   getLibraryFolderTitle,
 } from '@/features/home/lib/library-grouping'
 import { db } from '@/lib/drizzle'
+import { normalizeGamePlayStatus } from '@/lib/game-status'
 import { gameMetadataSearchColumns, getGameSearchMetadata } from '@/lib/server/game-metadata-search'
 import { readGameStatusSettings } from '@/lib/server/game-status-settings'
 import { resolveLayoutLibraryGroup } from '@/lib/settings/layout-settings'

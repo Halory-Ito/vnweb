@@ -8,8 +8,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { useGameStatusNames } from '@/features/game/hooks/use-game-status-names'
-import { getGamePlayStatusOptions } from '@/features/game/lib/game-status'
+import { useGameStatusNames } from '@/hooks/use-game-status-names'
+import { getGamePlayStatusOptions } from '@/lib/game-status'
 import { GAME_STATUS_SYNC_LABELS, GAME_STATUS_SYNC_OPTIONS } from '@/lib/settings/game-status-sync'
 
 import type { GameStatusSyncProvider } from '@/types'

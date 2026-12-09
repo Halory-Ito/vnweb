@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation'
 
-import { EndingDetailView } from '@/features/guide/views/ending-detail-view'
+import { EndingDetailView } from '@/features/guide'
 import { useRecordVisit } from '@/features/recent'
 
 export default function EndingDetailPage() {

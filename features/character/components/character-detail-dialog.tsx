@@ -22,7 +22,7 @@ import {
   buildCharacterInfoRows,
   getCharacterDisplayName,
 } from '@/features/character/lib/character-format'
-import CharacterQuotes from '@/features/game/components/character-quotes'
+import { CharacterQuotes } from '@/features/game'
 
 import type { CharacterRecord } from '@/types/character'
 

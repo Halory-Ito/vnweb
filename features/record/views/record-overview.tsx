@@ -22,7 +22,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart'
-import { useChartSettings } from '@/features/appearance/hooks/use-chart-settings'
+import { useChartSettings } from '@/features/appearance'
 
 export default function RecordOverview() {
   const isClient = typeof window !== 'undefined'

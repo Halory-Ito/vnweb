@@ -1,6 +1,6 @@
 import { Metadata } from 'next'
 
-import RecordExportPanel from '@/features/record/components/record-export-panel'
+import { RecordExportPanel } from '@/features/record'
 
 export const metadata: Metadata = {
   title: '导出报告',

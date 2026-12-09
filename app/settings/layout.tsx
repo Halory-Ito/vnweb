@@ -1,4 +1,4 @@
-import SettingsNavigation from '@/features/settings/components/settings-navigation'
+import { SettingsNavigation } from '@/features/settings'
 
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'

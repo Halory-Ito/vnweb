@@ -1,3 +1,5 @@
+'use client'
+
 import { useId } from 'react'
 
 import { useLibraryFolderLogo } from '../hooks/use-library-folder-logo'

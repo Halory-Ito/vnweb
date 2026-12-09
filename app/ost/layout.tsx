@@ -1,4 +1,4 @@
-import { OstLayoutGroup } from '@/features/ost/components/ost-layout-group'
+import { OstLayoutGroup } from '@/features/ost'
 
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'

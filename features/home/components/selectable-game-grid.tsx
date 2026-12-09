@@ -1,5 +1,5 @@
 import GameHomeGrid from './game-home-grid'
-import GameCard from '@/features/game/components/game-card'
+import { GameCard } from '@/features/game'
 
 import type { GameCardsData, SelectableGameProps } from '../views/game-home'
 

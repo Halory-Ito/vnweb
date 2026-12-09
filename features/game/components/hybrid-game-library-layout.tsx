@@ -5,7 +5,7 @@ import {
   useGameLibraryPanelLayout,
 } from '../hooks/use-game-library-panel-layout'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import LibraryCategoryNavigation from '@/features/home/components/library-category-navigation'
+import { LibraryCategoryNavigation } from '@/features/home'
 import { cn } from '@/lib/utils'
 
 import type { ReactNode } from 'react'

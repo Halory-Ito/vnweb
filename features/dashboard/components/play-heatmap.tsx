@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { useChartSettings } from '@/features/appearance/hooks/use-chart-settings'
+import { useChartSettings } from '@/features/appearance'
 
 import type { RecordHeatmapPeriod, RecordPlayHeatmapYear } from '@/types'
 

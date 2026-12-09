@@ -7,9 +7,9 @@ import { useGameOst } from '../../hooks/use-game-ost'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
 import { Skeleton } from '@/components/ui/skeleton'
-import { OstAlbumHero } from '@/features/ost/components/ost-album-hero'
-import { SongLyricDialog } from '@/features/ost/components/song-lyric-dialog'
-import { SongManageContent } from '@/features/ost/components/song-manage-content'
+import { OstAlbumHero } from '@/features/ost'
+import { SongLyricDialog } from '@/features/ost'
+import { SongManageContent } from '@/features/ost'
 
 export default function GameOST({
   gameId,

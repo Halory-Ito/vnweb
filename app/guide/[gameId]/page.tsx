@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation'
 
-import { GuideDetailView } from '@/features/guide/views/guide-detail-view'
+import { GuideDetailView } from '@/features/guide'
 import { useRecordVisit } from '@/features/recent'
 
 export default function GuideDetailPage() {

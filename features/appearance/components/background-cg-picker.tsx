@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { getCgGameTitle } from '@/features/cg/lib/cg-format'
+import { getCgGameTitle } from '@/features/cg'
 
 export function BackgroundCgPicker({
   active,

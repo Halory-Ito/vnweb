@@ -2,7 +2,7 @@ import { CheckIcon, ImageIcon } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { getCgDisplayName } from '@/features/cg/lib/cg-format'
+import { getCgDisplayName } from '@/features/cg'
 import { buildGameImagePreviewUrl } from '@/lib/game-image-preview'
 
 import type { CgRecord } from '@/types/cg'

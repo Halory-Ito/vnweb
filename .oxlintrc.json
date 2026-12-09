@@ -7,6 +7,309 @@
   "rules": {
     "eslint/no-unused-vars": "error"
   },
+  "overrides": [
+    {
+      "files": [
+        "app/**/*.ts",
+        "app/**/*.tsx",
+        "components/**/*.ts",
+        "components/**/*.tsx",
+        "hooks/**/*.ts",
+        "hooks/**/*.tsx"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**"],
+                "message": "请从切片公开出口 '@/features/<slice>' 导入，不要绕过 index 直接引用内部文件。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["app/api/**/*.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": ["features/agent/**/*.ts", "features/agent/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/agent/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/appearance/**/*.ts", "features/appearance/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/appearance/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/backup/**/*.ts", "features/backup/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/backup/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/cg/**/*.ts", "features/cg/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/cg/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/character/**/*.ts", "features/character/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/character/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/command-palette/**/*.ts", "features/command-palette/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/command-palette/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/dashboard/**/*.ts", "features/dashboard/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/dashboard/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/game/**/*.ts", "features/game/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/game/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/guide/**/*.ts", "features/guide/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/guide/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/home/**/*.ts", "features/home/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/home/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/ost/**/*.ts", "features/ost/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/ost/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/pv/**/*.ts", "features/pv/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/pv/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/quote/**/*.ts", "features/quote/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/quote/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/recent/**/*.ts", "features/recent/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/recent/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/record/**/*.ts", "features/record/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/record/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/scan/**/*.ts", "features/scan/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/scan/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["features/settings/**/*.ts", "features/settings/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/**", "!@/features/settings/**"],
+                "message": "禁止跨切片深层导入，请从目标切片公开出口 '@/features/<slice>' 导入。"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
   "settings": {
     "jsx-a11y": {
       "polymorphicPropName": null,

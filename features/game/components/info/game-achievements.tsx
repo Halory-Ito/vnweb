@@ -7,10 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  getGuideProgressColor,
-  GUIDE_PROGRESS_BAR_CLASS,
-} from '@/features/guide/lib/guide-progress'
+import { getGuideProgressColor, GUIDE_PROGRESS_BAR_CLASS } from '@/features/guide'
 import { cn } from '@/lib/utils'
 
 const ACHIEVEMENT_GRID_CLASS =

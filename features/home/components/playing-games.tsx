@@ -1,9 +1,11 @@
+'use client'
+
 import { Gamepad2Icon } from 'lucide-react'
 
 import { GameCardsData, SelectableGameProps } from '../views/game-home'
 import AreaHeader from './area-header'
 import GameHomeGrid from './game-home-grid'
-import GameCard from '@/features/game/components/game-card'
+import { GameCard } from '@/features/game'
 type PlayingGamesProps = SelectableGameProps & {
   items: GameCardsData
 }

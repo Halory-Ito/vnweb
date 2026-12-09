@@ -1,11 +1,11 @@
-import { getGamePlayStatusLabel, normalizeGamePlayStatus } from '@/features/game/lib/game-status'
 import {
   ADDITIONAL_GAME_METADATA_FIELDS,
   BASIC_GAME_METADATA_FIELDS,
 } from '@/lib/game-metadata-fields'
+import { getGamePlayStatusLabel, normalizeGamePlayStatus } from '@/lib/game-status'
 import { resolveLayoutLibraryGroup } from '@/lib/settings/layout-settings'
 
-import type { GameStatusNames } from '@/features/game/lib/game-status'
+import type { GameStatusNames } from '@/lib/game-status'
 import type { LayoutLibraryGroup } from '@/lib/settings/layout-settings'
 import type { GameCardListItem } from '@/types'
 

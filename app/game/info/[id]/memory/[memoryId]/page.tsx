@@ -29,16 +29,16 @@ import { MemoryMetadataIcon } from '@/components/memory-metadata-icon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { GameMemoryFormDialog } from '@/features/game/components/info/game-memory-form-dialog'
-import { GameMemoryOstBar } from '@/features/game/components/info/game-memory-ost-bar'
-import { compressMemoryImageForUpload } from '@/features/game/hooks/use-game-memory'
-import { useMemoryOstAutoPlay } from '@/features/game/hooks/use-memory-ost-autoplay'
+import { GameMemoryFormDialog } from '@/features/game'
+import { GameMemoryOstBar } from '@/features/game'
+import { compressMemoryImageForUpload } from '@/features/game'
+import { useMemoryOstAutoPlay } from '@/features/game'
 import {
   type MemoryFrontmatterEntry,
   parseMemoryFrontmatter,
   parseTagsInput,
   serializeMemoryMarkdown,
-} from '@/features/game/lib/memory-frontmatter'
+} from '@/features/game'
 import { useRecordVisit } from '@/features/recent'
 import { useMemoryMetadataSettings } from '@/hooks/use-memory-metadata-settings'
 import {

@@ -1,6 +1,6 @@
 import { Metadata } from 'next'
 
-import RecordOverview from '@/features/record/views/record-overview'
+import { RecordOverview } from '@/features/record'
 
 export const metadata: Metadata = {
   title: '数据总览',

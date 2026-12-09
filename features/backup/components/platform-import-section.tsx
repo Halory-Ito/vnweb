@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { PlatformImportDialog } from '@/features/game'
-import { PLATFORM_IMPORT_SOURCES } from '@/features/game/data/platform-import-sources'
+import { PLATFORM_IMPORT_SOURCES } from '@/features/game'
 
 export function PlatformImportSection() {
   return (

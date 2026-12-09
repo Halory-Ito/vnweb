@@ -8,7 +8,7 @@ import { GameStatusEntryDialog } from './game-status-entry-dialog'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { useStatusPushColors } from '@/features/appearance/hooks/use-status-push-colors'
+import { useStatusPushColors } from '@/features/appearance'
 import {
   useGameRatingSync,
   useGameRatingSyncAvailability,

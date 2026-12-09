@@ -1,6 +1,6 @@
 import { Metadata } from 'next'
 
-import GameLibraryLayout from '@/features/game/components/game-library-layout'
+import { GameLibraryLayout } from '@/features/game'
 
 export const metadata: Metadata = {
   title: '我的游戏',

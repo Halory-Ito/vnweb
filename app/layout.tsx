@@ -6,7 +6,7 @@ import '@/app/globals.css'
 import Script from 'next/script'
 
 import { GlobalCommandPalette } from '@/features/command-palette'
-import { GlobalSongPlayer } from '@/features/ost/components/global-song-player'
+import { GlobalSongPlayer } from '@/features/ost'
 import 'dayjs/locale/zh-cn' // 导入本地化语言
 
 dayjs.locale('zh-cn') // 使用本地化语言

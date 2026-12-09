@@ -1,3 +1,5 @@
+'use client'
+
 import { FolderIcon } from 'lucide-react'
 import Image from 'next/image'
 import { useState } from 'react'

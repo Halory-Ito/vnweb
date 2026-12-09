@@ -1,5 +1,5 @@
-import { MemoryMetadataSettings } from '@/features/settings/components/memory-metadata-settings'
-import { MemoryPlaybackSettings } from '@/features/settings/components/memory-playback-settings'
+import { MemoryMetadataSettings } from '@/features/settings'
+import { MemoryPlaybackSettings } from '@/features/settings'
 
 import type { Metadata } from 'next'
 

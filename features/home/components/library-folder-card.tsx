@@ -8,7 +8,6 @@ import {
 import Link from 'next/link'
 import { useState } from 'react'
 
-import { useLibraryFolderColor } from '../hooks/use-library-folder-color'
 import LibraryFolderCover from './library-folder-cover'
 import LibraryFolderLogoDialog from './library-folder-logo-dialog'
 import { Button } from '@/components/ui/button'
@@ -27,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import { useLibraryFolderColor } from '@/hooks/use-library-folder-color'
 
 import type { GameCardsData } from '../views/game-home'
 

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { getOstManageList, getOstSongs } from '@/api'
-import { useSongPlayer } from '@/features/ost/hooks/use-song-player'
+import { useSongPlayer } from '@/features/ost'
 
 import type { OstSongItem } from '@/types'
 

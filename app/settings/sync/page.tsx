@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 
-import PlatformSettings from '@/features/settings/components/platform-settings'
+import { PlatformSettings } from '@/features/settings'
 
 import type { Metadata } from 'next'
 

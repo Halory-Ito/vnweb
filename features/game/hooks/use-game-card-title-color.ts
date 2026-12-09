@@ -1,6 +1,6 @@
-import { useGameStatusNames } from './use-game-status-names'
-import { useStatusColors } from '@/features/appearance/hooks/use-status-colors'
-import { normalizeGamePlayStatus } from '@/features/game/lib/game-status'
+import { useStatusColors } from '@/features/appearance'
+import { useGameStatusNames } from '@/hooks/use-game-status-names'
+import { normalizeGamePlayStatus } from '@/lib/game-status'
 import { getStatusColor } from '@/lib/settings/status-settings'
 
 export function useGameCardTitleColor(status?: number | null) {

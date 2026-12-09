@@ -1,8 +1,11 @@
+'use client'
+
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
+import { recordActivityQueryKey } from '@/api/record'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -213,9 +216,11 @@ export const ManualImportDialog = ({
       })
       setGameInfo(nextGameInfo)
       setEditDialogOpen(false)
-      await queryClient.invalidateQueries({ queryKey: ['game'] })
-      await queryClient.invalidateQueries({ queryKey: ['game-cards'] })
-      await queryClient.invalidateQueries({ queryKey: ['game-sidebar'] })
+      await Promise.all(
+        [['game'], ['game-cards'], ['game-sidebar'], recordActivityQueryKey].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      )
       router.refresh()
       toast.success('添加成功')
       console.log('Saved Game ID:', result?.data?.id)

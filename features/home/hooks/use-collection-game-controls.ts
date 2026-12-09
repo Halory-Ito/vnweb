@@ -1,8 +1,10 @@
+'use client'
+
 import { useMemo } from 'react'
 
 import { useLibraryGameFilters } from './use-library-game-filters'
 import { useLibraryGameSort } from './use-library-game-sort'
-import { useGameStatusNames } from '@/features/game/hooks/use-game-status-names'
+import { useGameStatusNames } from '@/hooks/use-game-status-names'
 
 import type { CollectionItem } from '@/types'
 

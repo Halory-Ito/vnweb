@@ -1,3 +1,5 @@
+'use client'
+
 import { ArrowUpRightIcon } from 'lucide-react'
 import Image from 'next/image'
 

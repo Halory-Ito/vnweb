@@ -1,4 +1,5 @@
 export { default as GameAddButton } from './game-add-button'
+export { default as GameAddMenuItems } from './game-add-menu-items'
 export { ManualImportDialog } from './manual-import-dialog'
 export { SteamImportDialog } from './steam-import-dialog'
 export { BangumiImportDialog } from './bangumi-import-dialog'

@@ -1,10 +1,12 @@
+'use client'
+
 import { BookMarkedIcon, CheckIcon, Trash2Icon, XIcon } from 'lucide-react'
 
 import AreaHeader from './area-header'
 import GameHomeGrid from './game-home-grid'
 import { getCollections } from '@/api'
 import { Button } from '@/components/ui/button'
-import GameCard from '@/features/game/components/game-card'
+import { GameCard } from '@/features/game'
 
 type CollectionsData = Awaited<ReturnType<typeof getCollections>>
 type MyCollectionProps = {

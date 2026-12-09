@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation'
 
-import { useGuideGameBackground } from '@/features/guide/hooks/use-guide-game-background'
+import { useGuideGameBackground } from '@/features/guide'
 
 import type { ReactNode } from 'react'
 

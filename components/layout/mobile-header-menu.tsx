@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import GameAddMenuItems from '@/features/game/components/import/game-add-menu-items'
+import { GameAddMenuItems } from '@/features/game'
 import { useMobileHeaderMenu } from '@/hooks/use-mobile-header-menu'
 
 export default function MobileHeaderMenu() {

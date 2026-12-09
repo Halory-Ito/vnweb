@@ -3,8 +3,8 @@ import {
   getLibraryFolderKeys,
   getLibraryFolderTitle,
 } from '../lib/library-grouping'
-import { useGameStatusNames } from '@/features/game/hooks/use-game-status-names'
-import { UNKNOWN_GAME_STATUS, getGamePlayStatusOptions } from '@/features/game/lib/game-status'
+import { useGameStatusNames } from '@/hooks/use-game-status-names'
+import { UNKNOWN_GAME_STATUS, getGamePlayStatusOptions } from '@/lib/game-status'
 
 import type { LibraryGroup } from '../lib/library-grouping'
 import type { GameCardsData } from '../views/game-home'

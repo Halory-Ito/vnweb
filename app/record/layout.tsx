@@ -1,4 +1,4 @@
-import RecordNavigation from '@/features/record/components/record-navigation'
+import { RecordNavigation } from '@/features/record'
 
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 
 export default function RecordLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="max-h-[100cqh] w-full min-w-0 space-y-2 overflow-y-auto p-4">
+    <div className="max-h-[100cqh] w-full min-w-0 space-y-2 overflow-y-auto p-4 has-[>[data-record-timeline]]:flex has-[>[data-record-timeline]]:h-[100cqh] has-[>[data-record-timeline]]:flex-col">
       <RecordNavigation />
       {children}
     </div>

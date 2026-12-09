@@ -1,8 +1,8 @@
 import { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import GameHomeSkeleton from '@/features/home/components/home-skeleton'
-import GameHome from '@/features/home/views/game-home'
+import { GameHomeSkeleton } from '@/features/home'
+import { GameHome } from '@/features/home'
 
 export const metadata: Metadata = {
   title: '游戏库',

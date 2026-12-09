@@ -25,7 +25,7 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useChartSettings } from '@/features/appearance/hooks/use-chart-settings'
+import { useChartSettings } from '@/features/appearance'
 
 type GameRecordProps = {
   gameId: number

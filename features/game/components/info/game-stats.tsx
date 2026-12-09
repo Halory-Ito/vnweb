@@ -4,8 +4,8 @@ import { ClockIcon, Gamepad2Icon, StarIcon, TimerResetIcon } from 'lucide-react'
 import { ReactNode } from 'react'
 
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
-import { useGameStatusNames } from '@/features/game/hooks/use-game-status-names'
-import { getGamePlayStatusLabel } from '@/features/game/lib/game-status'
+import { useGameStatusNames } from '@/hooks/use-game-status-names'
+import { getGamePlayStatusLabel } from '@/lib/game-status'
 
 type GameStatsProps = {
   totalPlayTimeText: string

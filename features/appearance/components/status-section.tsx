@@ -23,10 +23,7 @@ import {
 } from '@/components/ui/input-group'
 import { useStatusNameEditor } from '@/features/appearance/hooks/use-status-name-editor'
 import { useStatusSettings } from '@/features/appearance/hooks/use-status-settings'
-import {
-  GAME_STATUS_NAME_MAX_LENGTH,
-  getGamePlayStatusOptions,
-} from '@/features/game/lib/game-status'
+import { GAME_STATUS_NAME_MAX_LENGTH, getGamePlayStatusOptions } from '@/lib/game-status'
 
 export function StatusSection() {
   const { draft, updateDraft, confirmColor } = useStatusSettings()

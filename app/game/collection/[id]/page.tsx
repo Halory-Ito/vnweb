@@ -62,14 +62,14 @@ import {
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import GameBulkUpdateMetadataDialog from '@/features/game/components/dialog/game-bulk-update-metadata-dialog'
-import GameCard from '@/features/game/components/game-card'
-import { useLibraryScrollRestoration } from '@/features/game/hooks/use-library-scroll-restoration'
-import GameHomeGrid from '@/features/home/components/game-home-grid'
-import LibraryFolderHeader from '@/features/home/components/library-folder-header'
-import LibraryGameFilter from '@/features/home/components/library-game-filter'
-import LibraryGameSort from '@/features/home/components/library-game-sort'
-import { useCollectionGameControls } from '@/features/home/hooks/use-collection-game-controls'
+import { GameBulkUpdateMetadataDialog } from '@/features/game'
+import { GameCard } from '@/features/game'
+import { useLibraryScrollRestoration } from '@/features/game'
+import { GameHomeGrid } from '@/features/home'
+import { LibraryFolderHeader } from '@/features/home'
+import { LibraryGameFilter } from '@/features/home'
+import { LibraryGameSort } from '@/features/home'
+import { useCollectionGameControls } from '@/features/home'
 
 type CollectionEmptyStateProps = {
   icon: typeof AlertCircle

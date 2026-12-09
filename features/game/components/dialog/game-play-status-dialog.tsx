@@ -8,19 +8,19 @@ import { GameStatusPlatformButton } from './game-status-platform-button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { useStatusPushColors } from '@/features/appearance/hooks/use-status-push-colors'
-import { useGameStatusNames } from '@/features/game/hooks/use-game-status-names'
+import { useStatusPushColors } from '@/features/appearance'
 import {
   useGameStatusSync,
   useGameStatusSyncAvailability,
 } from '@/features/game/hooks/use-game-status-sync'
+import { useEnabledPlatforms } from '@/hooks/use-enabled-platforms'
+import { useGameStatusNames } from '@/hooks/use-game-status-names'
 import {
   UNKNOWN_GAME_STATUS,
   getGamePlayStatusLabel,
   getGamePlayStatusOptions,
   normalizeGamePlayStatus,
-} from '@/features/game/lib/game-status'
-import { useEnabledPlatforms } from '@/hooks/use-enabled-platforms'
+} from '@/lib/game-status'
 import { DEFAULT_GAME_STATUS_PUSH_COLORS } from '@/lib/settings/game-status-sync'
 
 import type { GameStatusSyncProvider } from '@/types'

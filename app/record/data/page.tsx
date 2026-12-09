@@ -1,4 +1,4 @@
-import DataSettings from '@/features/settings/components/data-settings'
+import { DataSettings } from '@/features/settings'
 
 import type { Metadata } from 'next'
 

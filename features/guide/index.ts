@@ -20,13 +20,23 @@ import {
   GuideListItem,
   GuideRouteOption,
 } from './guide-api'
-import { EndingDetailView } from '@/features/guide/views/ending-detail-view'
-import GuideCardList from '@/features/guide/views/guide-card-list'
-import { GuideDetailView } from '@/features/guide/views/guide-detail-view'
-import GuideToolArea from '@/features/guide/views/guide-tool-area'
-import { RouteDetailView } from '@/features/guide/views/route-detail-view'
+import { EndingDetailView } from './views/ending-detail-view'
+import GameGuideView from './views/game-guide-view'
+import GuideCardList from './views/guide-card-list'
+import { GuideDetailView } from './views/guide-detail-view'
+import GuideToolArea from './views/guide-tool-area'
+import { RouteDetailView } from './views/route-detail-view'
 
-export { GuideCardList, GuideToolArea, GuideDetailView, RouteDetailView, EndingDetailView }
+export {
+  GuideCardList,
+  GuideToolArea,
+  GuideDetailView,
+  RouteDetailView,
+  EndingDetailView,
+  GameGuideView,
+}
+export { getGuideProgressColor, GUIDE_PROGRESS_BAR_CLASS } from './lib/guide-progress'
+export { useGuideGameBackground } from './hooks/use-guide-game-background'
 export {
   type GuideEndingOption,
   type GuideEndingWithProgress,

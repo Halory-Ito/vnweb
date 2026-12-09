@@ -1,3 +1,5 @@
+'use client'
+
 import { Loader2Icon, PlayIcon } from 'lucide-react'
 import { useState } from 'react'
 

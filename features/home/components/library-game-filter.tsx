@@ -1,8 +1,10 @@
+'use client'
+
 import { FilterIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import GameHeaderSelectFilter from '@/features/game/components/game-header-select-filter'
+import { GameHeaderSelectFilter } from '@/features/game'
 
 import type { useLibraryGameFilters } from '../hooks/use-library-game-filters'
 

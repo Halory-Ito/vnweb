@@ -2,13 +2,14 @@ import { eq, ne, sql } from 'drizzle-orm'
 
 import { readConfig } from './config-rw'
 import { GamePlayTable, GameStatusMappingTable, GameStatusTable } from '@/db/schema'
+import { db } from '@/lib/drizzle'
 import {
   GAME_PLAY_STATUS_OPTIONS,
   UNKNOWN_GAME_STATUS,
   getGamePlayStatusLabel,
   normalizeGameStatusNames,
-} from '@/features/game/lib/game-status'
-import { db } from '@/lib/drizzle'
+} from '@/lib/game-status'
+import { ensureDatabaseMigrated } from '@/lib/server/database-migrate'
 import { DEFAULT_STATUS_COLOR_SETTINGS } from '@/lib/settings/status-settings'
 
 let schemaReady: Promise<void> | undefined
@@ -173,14 +174,15 @@ export async function addGameStatus(name: string) {
 }
 
 export async function deleteGameStatus(id: number) {
+  await ensureDatabaseMigrated()
   await ensureGameStatusSchema()
   return runGameStatusTransaction(async (tx) => {
     await tx.delete(GameStatusMappingTable).where(eq(GameStatusMappingTable.statusId, id))
-    await tx.delete(GameStatusTable).where(eq(GameStatusTable.id, id))
     const updated = await tx
       .update(GamePlayTable)
       .set({ status: UNKNOWN_GAME_STATUS })
       .where(eq(GamePlayTable.status, id))
+    await tx.delete(GameStatusTable).where(eq(GameStatusTable.id, id))
     return updated.rowsAffected
   })
 }

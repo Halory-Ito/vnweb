@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation'
 
-import GameInfoSkeleton from '@/features/game/components/info/game-info-skeleton'
+import { GameInfoSkeleton } from '@/features/game'
 
 export default function Loading() {
   const params = useParams<{ id?: string }>()

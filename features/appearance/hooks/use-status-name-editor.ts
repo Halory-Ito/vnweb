@@ -4,14 +4,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { recordActivityQueryKey } from '@/api/record'
 import { createGameStatus, removeGameStatus, saveGameStatusNames } from '@/api/status-settings'
-import {
-  gameStatusNamesQuery,
-  useGameStatusNames,
-} from '@/features/game/hooks/use-game-status-names'
-import { gamePlayStatusLabelMap } from '@/features/game/lib/game-status'
+import { gameStatusNamesQuery, useGameStatusNames } from '@/hooks/use-game-status-names'
+import { gamePlayStatusLabelMap } from '@/lib/game-status'
 
-import type { GamePlayStatus, GameStatusNames } from '@/features/game/lib/game-status'
+import type { GamePlayStatus, GameStatusNames } from '@/lib/game-status'
 
 export function useStatusNameEditor() {
   const query = useGameStatusNames()
@@ -61,6 +59,7 @@ export function useStatusNameEditor() {
           'overview-stats',
           'record-month-report',
           'record-year-report',
+          ...recordActivityQueryKey,
         ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       )
     },

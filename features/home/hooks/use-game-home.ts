@@ -18,7 +18,7 @@ import {
   getGameCardList,
 } from '@/api'
 import { selectedGameIdsAtom, showNsfwAtom } from '@/atom/global'
-import { useGameStatusNames } from '@/features/game/hooks/use-game-status-names'
+import { useGameStatusNames } from '@/hooks/use-game-status-names'
 
 import type { LibraryGroup } from '../lib/library-grouping'
 

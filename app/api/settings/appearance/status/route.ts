@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { GAME_STATUS_NAME_MAX_LENGTH } from '@/features/game/lib/game-status'
+import { GAME_STATUS_NAME_MAX_LENGTH } from '@/lib/game-status'
 import {
   addGameStatus,
   deleteGameStatus,

@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { getGameFolderTitle } from '@/features/character/lib/character-format'
-import { useLibraryFolderColor } from '@/features/home/hooks/use-library-folder-color'
+import { useLibraryFolderColor } from '@/hooks/use-library-folder-color'
 
 import type { CharacterGameFolder } from '@/types/character'
 

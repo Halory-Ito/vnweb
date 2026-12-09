@@ -33,7 +33,7 @@ import {
   OPEN_AGENT_EVENT,
   SETTINGS_COMMANDS,
 } from '@/features/command-palette/lib/command-palette-config'
-import { useSpoilerProtectionEditor } from '@/features/settings/hooks/use-spoiler-protection-editor'
+import { useSpoilerProtectionEditor } from '@/features/settings'
 
 export type CommandQuickAction = {
   id: string

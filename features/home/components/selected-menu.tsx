@@ -1,3 +1,5 @@
+'use client'
+
 import { CheckIcon, FolderPlusIcon, RefreshCcwIcon, Trash2Icon, XIcon } from 'lucide-react'
 import React from 'react'
 

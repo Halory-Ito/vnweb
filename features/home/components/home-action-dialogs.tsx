@@ -20,8 +20,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import GameBulkUpdateMetadataDialog from '@/features/game/components/dialog/game-bulk-update-metadata-dialog'
-import GameMergeDialog from '@/features/game/components/dialog/game-merge-dialog'
+import { GameBulkUpdateMetadataDialog } from '@/features/game'
+import { GameMergeDialog } from '@/features/game'
 
 import type { GameCardsData } from '../views/game-home'
 

@@ -1,3 +1,5 @@
+'use client'
+
 import { useAtom } from 'jotai'
 import { useCallback, useEffect, useRef, useState } from 'react'
 

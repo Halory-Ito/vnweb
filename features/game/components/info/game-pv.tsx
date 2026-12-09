@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { PvPlayback } from '@/features/pv/components/pv-preview-player'
+import { PvPlayback } from '@/features/pv'
 import { parseExternalSourceIds } from '@/lib/external-source-ids'
 
 import type { GameMediaLinkItem } from '@/types'

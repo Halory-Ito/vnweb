@@ -9,8 +9,8 @@ import { getVndbCharacterById } from '@/api'
 import { SpoilerText } from '@/components/spoiler-blur'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { buildVndbCharacterInfoRows } from '@/features/character/lib/character-format'
-import CharacterQuotes from '@/features/game/components/character-quotes'
+import { buildVndbCharacterInfoRows } from '@/features/character'
+import { CharacterQuotes } from '@/features/game'
 
 function CharacterDetailEmptyState({
   icon: Icon,

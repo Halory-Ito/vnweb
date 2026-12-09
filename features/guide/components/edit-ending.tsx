@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { getCharactersByGameIdApi } from '@/features/character/character-api'
+import { getCharactersByGameIdApi } from '@/features/character'
 import { getEndingApi, updateEndingApi } from '@/features/guide/guide-api'
 import { cn } from '@/lib/utils'
 
