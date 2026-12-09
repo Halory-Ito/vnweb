@@ -29,6 +29,7 @@
     <a href="#cli">CLI</a> ·
     <a href="./ROADMAP.md">Roadmap</a> ·
     <a href="docs/guide/intro/what-is-vnweb.md">Docs</a> ·
+    <a href="#qq-community">QQ Community</a> ·
     <a href="https://github.com/Halory-Ito/vnweb/issues/new">Issues</a>
   </p>
 </div>
@@ -163,6 +164,14 @@ vnweb start               # Quick-launch the most recently played game
 ## Roadmap
 
 The public roadmap includes a CG gallery and patch selection at launch. See the [roadmap](./ROADMAP.md) and follow individual tasks in [Issues](https://github.com/Halory-Ito/vnweb/issues).
+
+## QQ Community
+
+Join the group to talk about vnweb and visual novels. Search for group number **1055570982** in QQ or scan the QR code below. Click the image to open it at full size.
+
+<a href="./images/qq-group.jpg">
+  <img src="./images/qq-group.jpg" alt="QR code for the VNWeb QQ group (1055570982)" width="240" />
+</a>
 
 ## Contributing
 

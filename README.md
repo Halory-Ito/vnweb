@@ -29,6 +29,7 @@
     <a href="#命令行工具">命令行工具</a> ·
     <a href="./ROADMAP.md">路线图</a> ·
     <a href="docs/zh/guide/intro/what-is-vnweb.md">文档</a> ·
+    <a href="#qq-交流群">QQ 交流群</a> ·
     <a href="https://github.com/Halory-Ito/vnweb/issues/new">问题反馈</a>
   </p>
 </div>
@@ -163,6 +164,14 @@ vnweb start               # 快速启动最近一次游玩的游戏
 ## 路线图
 
 公开路线图包含 CG 画廊和支持按次启动选择补丁的补丁管理。详见 [ROADMAP.md（英文）](./ROADMAP.md)，具体任务可在 [Issues](https://github.com/Halory-Ito/vnweb/issues) 中跟踪。
+
+## QQ 交流群
+
+欢迎在群里交流 vnweb 的使用体验和视觉小说。在 QQ 搜索群号 **1055570982**，或扫描下方二维码加入。点击图片可查看原图。
+
+<a href="./images/qq-group.jpg">
+  <img src="./images/qq-group.jpg" alt="VNWeb QQ 交流群入群二维码（1055570982）" width="240" />
+</a>
 
 ## 参与贡献
 
