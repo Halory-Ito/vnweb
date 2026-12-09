@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import { int, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { index, int, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 import type { PvMetadata } from '@/types/pv'
 
@@ -156,7 +156,24 @@ export const GameRecordTable = sqliteTable('game_record', {
   gameId: int().notNull(),
   playTime: int().default(0), // 游戏游玩时间，单位为秒
   playDate: text().default(''), // 游戏游玩日期
+  endedAt: text(), // 已知的实际结束时间，与有效游玩秒数分别记录
 })
+
+export const GameStatusEventTable = sqliteTable(
+  'game_status_event',
+  {
+    id: int().primaryKey({ autoIncrement: true }),
+    gameId: int()
+      .notNull()
+      .references(() => GameInfoTable.id, { onDelete: 'cascade' }),
+    changedAt: text().notNull(),
+    previousStatus: int(),
+    status: int().notNull().default(3),
+    previousName: text(),
+    statusName: text(),
+  },
+  (table) => [index('game_status_event_game_idx').on(table.gameId)],
+)
 
 // 游戏 id 与外部数据源 id 的映射表
 export const GameIdMapTable = sqliteTable(

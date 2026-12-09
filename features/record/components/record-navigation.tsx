@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 
 const links = [
   { segment: 'overview', label: '总览' },
+  { segment: 'timeline', label: '时间线' },
   { segment: 'year', label: '年报' },
   { segment: 'month', label: '月报' },
   { segment: 'export', label: '导出报告' },
@@ -18,7 +19,7 @@ export default function RecordNavigation() {
   const segment = useSelectedLayoutSegment()
 
   return (
-    <nav aria-label="游戏记录" className="max-w-full overflow-x-auto">
+    <nav aria-label="游戏记录" className="max-w-full shrink-0 overflow-x-auto">
       <div className={cn(tabsListVariants(), 'h-9 gap-1 dark:bg-transparent')}>
         {links.map(({ segment: target, label }) => (
           <Link

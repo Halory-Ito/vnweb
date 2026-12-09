@@ -11,6 +11,7 @@ import {
   GameMemoryTable,
   GameOstTable,
   GamePlayTable,
+  GameStatusEventTable,
   GameStatusTable,
   GamePvTable,
   GameRecordTable,
@@ -24,7 +25,12 @@ import {
   normalizeTrackingTargetForMode,
 } from '@/lib/game-tracking'
 import { cleanupUnusedCgImages } from '@/lib/server/cg-storage'
-import { ensureGameCompletionSchema, resolveCompletedAt } from '@/lib/server/game-completion'
+import { ensureDatabaseMigrated } from '@/lib/server/database-migrate'
+import {
+  ensureGameCompletionSchema,
+  isCompletedStatus,
+  resolveCompletedAt,
+} from '@/lib/server/game-completion'
 import { localizeGameImageFieldsInBackground } from '@/lib/server/game-image-storage'
 import { getLatestTimerEndAt } from '@/lib/server/game-last-run'
 import { ensureGameMagpieSchema } from '@/lib/server/game-magpie-schema'
@@ -609,12 +615,15 @@ const updateGame = async (req: NextRequest, context: { params: Promise<{ id: str
       return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
     }
 
+    await ensureDatabaseMigrated()
     await ensureGameCompletionSchema()
     await ensureGameStatusSchema()
+    await ensureGameTrackingSchema()
+    await ensureGameMagpieSchema()
 
     const updated = await runGameStatusTransaction(async (tx) => {
       const [status] = await tx
-        .select({ id: GameStatusTable.id })
+        .select({ id: GameStatusTable.id, name: GameStatusTable.name })
         .from(GameStatusTable)
         .where(eq(GameStatusTable.id, nextStatus))
       if (!status) return false
@@ -623,19 +632,35 @@ const updateGame = async (req: NextRequest, context: { params: Promise<{ id: str
         .select({
           id: GamePlayTable.id,
           completedAt: GamePlayTable.completedAt,
+          status: GamePlayTable.status,
         })
         .from(GamePlayTable)
         .where(eq(GamePlayTable.gameId, gameId))
         .limit(1)
 
+      const newlyCompleted = isCompletedStatus(nextStatus) && !isCompletedStatus(play?.status ?? 0)
       const values = {
         status: nextStatus,
-        completedAt: resolveCompletedAt(nextStatus, play?.completedAt),
+        completedAt: resolveCompletedAt(nextStatus, newlyCompleted ? undefined : play?.completedAt),
       }
       if (play) {
         await tx.update(GamePlayTable).set(values).where(eq(GamePlayTable.id, play.id))
       } else {
         await tx.insert(GamePlayTable).values({ gameId, ...values })
+        if (nextStatus !== 0) {
+          const [previous] = await tx
+            .select({ name: GameStatusTable.name })
+            .from(GameStatusTable)
+            .where(eq(GameStatusTable.id, 0))
+          await tx.insert(GameStatusEventTable).values({
+            gameId,
+            changedAt: values.completedAt || new Date().toISOString(),
+            previousStatus: 0,
+            previousName: previous?.name,
+            status: nextStatus,
+            statusName: status.name,
+          })
+        }
       }
       return true
     })
@@ -684,10 +709,12 @@ const deleteGameById = async (_req: NextRequest, context: { params: Promise<{ id
       .from(CGTable)
       .where(eq(CGTable.gameId, gameId))
 
+    await ensureDatabaseMigrated()
     await db.transaction(async (tx) => {
       await tx.delete(CGTable).where(eq(CGTable.gameId, gameId))
       await tx.delete(GamePlayTable).where(eq(GamePlayTable.gameId, gameId))
       await tx.delete(GameRecordTable).where(eq(GameRecordTable.gameId, gameId))
+      await tx.delete(GameStatusEventTable).where(eq(GameStatusEventTable.gameId, gameId))
       await tx.delete(GamePvTable).where(eq(GamePvTable.gameId, gameId))
       await tx.delete(GameOstTable).where(eq(GameOstTable.gameId, gameId))
       await tx.delete(GameMemoryTable).where(eq(GameMemoryTable.gameId, gameId))

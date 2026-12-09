@@ -3,9 +3,11 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { GameInfoTable, GamePlayTable, GameRecordTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { ensureDatabaseMigrated } from '@/lib/server/database-migrate'
 import { getLatestTimerEndAt } from '@/lib/server/game-last-run'
 
 type RecordPayloadItem = {
+  id?: string
   startAt?: string
   endAt?: string
 }
@@ -99,62 +101,86 @@ const updateRecords = async (req: NextRequest, context: { params: Promise<{ id: 
     }
 
     const nextRecords = Array.isArray(payload.records) ? payload.records : []
+    await ensureDatabaseMigrated()
 
-    const normalized = nextRecords.map((item, index) => {
-      const startDate = new Date(item.startAt || '')
-      const endDate = new Date(item.endAt || '')
+    const { totalPlayTime, latestTimerEndAt } = await db.transaction(async (tx) => {
+      const existing = await tx
+        .select()
+        .from(GameRecordTable)
+        .where(eq(GameRecordTable.gameId, gameId))
+      const recordsById = new Map(existing.map((record) => [record.id, record]))
+      const normalized = nextRecords.map((item, index) => {
+        const startDate = new Date(item.startAt || '')
+        const endDate = new Date(item.endAt || '')
 
-      if (
-        Number.isNaN(startDate.getTime()) ||
-        Number.isNaN(endDate.getTime()) ||
-        endDate.getTime() < startDate.getTime()
-      ) {
-        throw new Error(`Invalid record at index ${index}`)
-      }
+        if (
+          Number.isNaN(startDate.getTime()) ||
+          Number.isNaN(endDate.getTime()) ||
+          endDate.getTime() < startDate.getTime()
+        ) {
+          throw new Error(`Invalid record at index ${index}`)
+        }
 
-      return {
-        playDate: startDate.toISOString(),
-        playTime: Math.floor((endDate.getTime() - startDate.getTime()) / 1000),
-      }
-    })
-
-    const totalPlayTime = normalized.reduce((sum, item) => sum + item.playTime, 0)
-    const latestTimerEndAt = getLatestTimerEndAt(normalized)
-
-    await db.delete(GameRecordTable).where(eq(GameRecordTable.gameId, gameId))
-
-    if (normalized.length > 0) {
-      await db.insert(GameRecordTable).values(
-        normalized.map((item) => ({
-          gameId,
-          playDate: item.playDate,
-          playTime: item.playTime,
-        })),
-      )
-    }
-
-    const playRows = await db
-      .select({ id: GamePlayTable.id, isRunning: GamePlayTable.isRunning })
-      .from(GamePlayTable)
-      .where(eq(GamePlayTable.gameId, gameId))
-      .limit(1)
-
-    const play = playRows[0]
-    if (play) {
-      await db
-        .update(GamePlayTable)
-        .set({
-          totalPlayTime,
-          ...((play.isRunning ?? 0) !== 1 ? { lastLaunchedAt: latestTimerEndAt } : {}),
-        })
-        .where(eq(GamePlayTable.id, play.id))
-    } else {
-      await db.insert(GamePlayTable).values({
-        gameId,
-        totalPlayTime,
-        lastLaunchedAt: latestTimerEndAt,
+        const startAt = startDate.toISOString()
+        const endAt = endDate.toISOString()
+        const previous = recordsById.get(Number(item.id))
+        if (previous) {
+          const view = toRecordView(previous)
+          if (view.startAt === startAt && view.endAt === endAt) {
+            return {
+              playDate: previous.playDate,
+              playTime: previous.playTime,
+              endedAt: previous.endedAt,
+            }
+          }
+        }
+        return {
+          playDate: startAt,
+          playTime: Math.floor((endDate.getTime() - startDate.getTime()) / 1000),
+          endedAt: endAt,
+        }
       })
-    }
+
+      const totalPlayTime = normalized.reduce((sum, item) => sum + (item.playTime ?? 0), 0)
+      const latestTimerEndAt = getLatestTimerEndAt(normalized)
+
+      await tx.delete(GameRecordTable).where(eq(GameRecordTable.gameId, gameId))
+
+      if (normalized.length > 0) {
+        await tx.insert(GameRecordTable).values(
+          normalized.map((item) => ({
+            gameId,
+            playDate: item.playDate,
+            playTime: item.playTime,
+            endedAt: item.endedAt,
+          })),
+        )
+      }
+
+      const playRows = await tx
+        .select({ id: GamePlayTable.id, isRunning: GamePlayTable.isRunning })
+        .from(GamePlayTable)
+        .where(eq(GamePlayTable.gameId, gameId))
+        .limit(1)
+
+      const play = playRows[0]
+      if (play) {
+        await tx
+          .update(GamePlayTable)
+          .set({
+            totalPlayTime,
+            ...((play.isRunning ?? 0) !== 1 ? { lastLaunchedAt: latestTimerEndAt } : {}),
+          })
+          .where(eq(GamePlayTable.id, play.id))
+      } else {
+        await tx.insert(GamePlayTable).values({
+          gameId,
+          totalPlayTime,
+          lastLaunchedAt: latestTimerEndAt,
+        })
+      }
+      return { totalPlayTime, latestTimerEndAt }
+    })
 
     return NextResponse.json({
       data: {

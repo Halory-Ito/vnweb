@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
+import migrationJournal from '@/drizzle/meta/_journal.json'
 import { db } from '@/lib/drizzle'
 import { getDatabaseUrl, getDbPath } from '@/lib/server/database-config.mjs'
 import { getDrizzleMigrationsDir } from '@/lib/server/runtime-paths.mjs'
@@ -21,7 +22,10 @@ type Journal = {
 
 const globalForMigration = globalThis as typeof globalThis & {
   __vnwebDbMigrationPromise?: Promise<void>
+  __vnwebDbMigrationVersion?: number
 }
+
+const migrationVersion = migrationJournal.entries.at(-1)?.when
 
 function ensureLocalDbDirectoryExists() {
   const url = getDatabaseUrl()
@@ -122,11 +126,21 @@ async function runMigrations(): Promise<void> {
 }
 
 export function ensureDatabaseMigrated(): Promise<void> {
-  if (!globalForMigration.__vnwebDbMigrationPromise) {
-    globalForMigration.__vnwebDbMigrationPromise = runMigrations().catch((error) => {
-      globalForMigration.__vnwebDbMigrationPromise = undefined
-      throw error
-    })
+  const previous = globalForMigration.__vnwebDbMigrationPromise
+  if (!previous || globalForMigration.__vnwebDbMigrationVersion !== migrationVersion) {
+    // In development, route modules can reload while the previous startup promise is still cached.
+    const current: Promise<void> = Promise.resolve(previous)
+      .catch(() => {})
+      .then(runMigrations)
+      .catch((error) => {
+        if (globalForMigration.__vnwebDbMigrationPromise === current) {
+          globalForMigration.__vnwebDbMigrationPromise = undefined
+        }
+        throw error
+      })
+    globalForMigration.__vnwebDbMigrationVersion = migrationVersion
+    globalForMigration.__vnwebDbMigrationPromise = current
+    return current
   }
-  return globalForMigration.__vnwebDbMigrationPromise
+  return previous
 }

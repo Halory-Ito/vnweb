@@ -8,6 +8,20 @@
       "when": 1795571535831,
       "tag": "0000_initial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796783686430,
+      "tag": "0001_record_timeline",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796785434808,
+      "tag": "0002_record_activity",
+      "breakpoints": true
     }
   ]
 }

@@ -12,9 +12,11 @@ import {
   GamePvTable,
   GameQuoteTable,
   GameRecordTable,
+  GameStatusEventTable,
   relateWebsiteTable,
 } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { ensureDatabaseMigrated } from '@/lib/server/database-migrate'
 import { getLatestTimerEndAt } from '@/lib/server/game-last-run'
 
 // 合并 CSV 字段（去重）
@@ -82,6 +84,7 @@ export async function POST(req: NextRequest) {
     if (sourceGames.length === 0) {
       return NextResponse.json({ error: '源游戏不存在' }, { status: 404 })
     }
+    await ensureDatabaseMigrated()
 
     // 合并游戏信息
     const target = targetGame[0]
@@ -146,6 +149,11 @@ export async function POST(req: NextRequest) {
         .update(GameRecordTable)
         .set({ gameId: numericTargetId })
         .where(eq(GameRecordTable.gameId, sourceId))
+
+      await db
+        .update(GameStatusEventTable)
+        .set({ gameId: numericTargetId })
+        .where(eq(GameStatusEventTable.gameId, sourceId))
 
       // 迁移游戏回忆
       await db

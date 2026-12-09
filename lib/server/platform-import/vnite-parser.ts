@@ -162,7 +162,11 @@ function mapVniteGameDoc(
     }
     const durationSec = Math.round((endMs - startMs) / 1000)
     if (durationSec > 0) {
-      game.records.push({ playDate: startIso, playTime: durationSec })
+      game.records.push({
+        playDate: startIso,
+        playTime: durationSec,
+        endedAt: new Date(endMs).toISOString(),
+      })
     }
   }
 

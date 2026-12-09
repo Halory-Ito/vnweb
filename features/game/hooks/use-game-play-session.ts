@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } fro
 import { toast } from 'sonner'
 
 import { getGameRuntimeById, launchGameById, stopGameById } from '@/api'
+import { recordActivityQueryKey } from '@/api/record'
 
 import type { GameDetail } from '@/types'
 
@@ -75,6 +76,7 @@ export function useGamePlaySession(game: GameDetail) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] }),
         queryClient.invalidateQueries({ queryKey: ['game-records', game.id] }),
+        queryClient.invalidateQueries({ queryKey: recordActivityQueryKey }),
         queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
         queryClient.invalidateQueries({ queryKey: ['collections'] }),
       ])
@@ -122,6 +124,7 @@ export function useGamePlaySession(game: GameDetail) {
     void Promise.all([
       queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] }),
       queryClient.invalidateQueries({ queryKey: ['game-records', game.id] }),
+      queryClient.invalidateQueries({ queryKey: recordActivityQueryKey }),
       queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
       queryClient.invalidateQueries({ queryKey: ['collections'] }),
     ]).then(() => {

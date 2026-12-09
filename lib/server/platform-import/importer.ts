@@ -22,9 +22,10 @@ import {
   GameStatusTable,
   relateWebsiteTable,
 } from '@/db/schema'
-import { gamePlayStatusLabelMap } from '@/features/game/lib/game-status'
 import { db } from '@/lib/drizzle'
+import { gamePlayStatusLabelMap } from '@/lib/game-status'
 import { localizeCharacterImage } from '@/lib/providers/characters/utils'
+import { ensureDatabaseMigrated } from '@/lib/server/database-migrate'
 import { ensureGameCompletionSchema, resolveCompletedAt } from '@/lib/server/game-completion'
 import { localizeGameImage } from '@/lib/server/game-image-storage'
 import { getLatestTimerEndAt } from '@/lib/server/game-last-run'
@@ -646,6 +647,7 @@ export async function executePlatformImport(
   options: PlatformImportOptions,
   itemStrategies?: Record<string, PlatformImportConflictStrategy>,
 ): Promise<PlatformImportExecuteResult> {
+  await ensureDatabaseMigrated()
   await ensureGameCompletionSchema()
   await ensureGameStatusSchema()
 
@@ -806,6 +808,7 @@ export async function executePlatformImport(
                 gameId,
                 playDate: rec.playDate,
                 playTime: rec.playTime,
+                endedAt: rec.endedAt,
               })),
             )
             recordsImported += game.records.length
@@ -982,6 +985,7 @@ export async function executePlatformImport(
                 gameId,
                 playDate: rec.playDate,
                 playTime: rec.playTime,
+                endedAt: rec.endedAt,
               })),
             )
             recordsImported += toInsert.length
@@ -1185,6 +1189,7 @@ export async function executePlatformImport(
               gameId: createdId,
               playDate: rec.playDate,
               playTime: rec.playTime,
+              endedAt: rec.endedAt,
             })),
           )
           recordsImported += game.records.length

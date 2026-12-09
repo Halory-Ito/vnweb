@@ -12,6 +12,7 @@ export type NormalizedImageSource =
 export type NormalizedImportPlayRecord = {
   playDate: string
   playTime: number
+  endedAt?: string
 }
 
 export type NormalizedImportWebsite = {

@@ -13,6 +13,7 @@ import {
   type PlayTimeRecordFormItem,
 } from '../lib/play-time-format'
 import { getGameTimerRecordsById, updateGameTimerRecordsById } from '@/api'
+import { recordActivityQueryKey } from '@/api/record'
 
 export function useGamePlayTimeDialog({
   gameId,
@@ -177,6 +178,7 @@ export function useGamePlayTimeDialog({
     try {
       await updateGameTimerRecordsById(gameId, {
         records: sortedRecords.map((item) => ({
+          id: item.id,
           startAt: item.startAt,
           endAt: item.endAt,
         })),
@@ -185,6 +187,7 @@ export function useGamePlayTimeDialog({
         queryClient.invalidateQueries({ queryKey: ['game', String(gameId)] }),
         queryClient.invalidateQueries({ queryKey: ['game'] }),
         queryClient.invalidateQueries({ queryKey: ['game-records', gameId] }),
+        queryClient.invalidateQueries({ queryKey: recordActivityQueryKey }),
         queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
         queryClient.invalidateQueries({ queryKey: ['collections'] }),
       ])

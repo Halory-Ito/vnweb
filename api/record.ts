@@ -1,6 +1,7 @@
 import { api } from '@/lib/request-utils'
 
 import type {
+  RecordActivity,
   RecordDayGame,
   RecordHeatmapPeriods,
   RecordOverviewStats,
@@ -8,6 +9,19 @@ import type {
   RecordPlayHeatmapMonth,
   RecordPlayHeatmapYear,
 } from '@/types'
+
+export const recordActivityQueryKey = ['record-activity'] as const
+
+export async function getRecordActivityApi(includeNsfw: boolean, signal?: AbortSignal) {
+  const response = await api.request<{ data: RecordActivity }>({
+    method: 'GET',
+    url: '/record/activity',
+    params: { includeNsfw },
+    signal,
+  })
+
+  return response.data.data
+}
 
 export async function getRecordDayGames(date: string, includeNsfw: boolean) {
   const response = await api.request<{ data: RecordDayGame[] }>({

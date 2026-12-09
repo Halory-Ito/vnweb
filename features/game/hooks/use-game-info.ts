@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 
 import { useGamePlaySession } from './use-game-play-session'
 import { updateGamePlayStatusById, updateGameRatingById } from '@/api'
+import { recordActivityQueryKey } from '@/api/record'
 
 import type { GameDetail } from '@/types'
 
@@ -42,6 +43,7 @@ export function useGameInfo(game: GameDetail) {
       await queryClient.invalidateQueries({ queryKey: ['game-cards'] })
       await queryClient.invalidateQueries({ queryKey: ['game-sidebar'] })
       await queryClient.invalidateQueries({ queryKey: ['collections'] })
+      await queryClient.invalidateQueries({ queryKey: recordActivityQueryKey })
       router.refresh()
       toast.success('游玩状态已更新')
     },

@@ -6,6 +6,34 @@ export type RecordDayGame = {
   recordCount: number
 }
 
+export type RecordActivityGame = {
+  title: string
+  originalTitle: string
+  cover: string
+  status: number | null
+}
+
+export type RecordActivity = {
+  games: Record<number, RecordActivityGame>
+  sessions: Array<{
+    id: number
+    gameId: number
+    playDate: string | null
+    endedAt: string | null
+    durationSeconds: number | null
+  }>
+  statusChanges: Array<{
+    id: number
+    gameId: number
+    changedAt: string
+    previousStatus: number | null
+    status: number
+    previousName: string | null
+    statusName: string | null
+  }>
+  additions: Array<{ gameId: number; addedAt: string }>
+}
+
 export type RecordPlayHeatmapDay = {
   date: string
   seconds: number

@@ -17,6 +17,7 @@ import {
   previewPlatformImportPathApi,
   selectDirectory,
 } from '@/api'
+import { recordActivityQueryKey } from '@/api/record'
 
 import type {
   ExternalImportPlatform,
@@ -169,6 +170,7 @@ export function usePlatformImport({
         queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
         queryClient.invalidateQueries({ queryKey: ['collections'] }),
         queryClient.invalidateQueries({ queryKey: ['collection'] }),
+        queryClient.invalidateQueries({ queryKey: recordActivityQueryKey }),
       ])
       router.refresh()
       toast.success(

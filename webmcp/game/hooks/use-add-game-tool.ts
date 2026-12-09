@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { useWebMCP } from 'usewebmcp'
 
 import { updateGameInfoById } from '@/api'
+import { recordActivityQueryKey } from '@/api/record'
 import {
   createGameInfoApi,
   getGameInfoByIdApi,
@@ -187,6 +188,7 @@ export const useAddGameTool = () => {
       await queryClient.invalidateQueries({ queryKey: ['game'] })
       await queryClient.invalidateQueries({ queryKey: ['game-cards'] })
       await queryClient.invalidateQueries({ queryKey: ['game-sidebar'] })
+      await queryClient.invalidateQueries({ queryKey: recordActivityQueryKey })
       router.refresh()
 
       const name = gameInfo.nameCn || gameInfo.name

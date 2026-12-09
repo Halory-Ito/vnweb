@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 
 import { GameInfoTable, GamePlayTable, GameRecordTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { ensureDatabaseMigrated } from '@/lib/server/database-migrate'
 import { getLatestTimerEndAt } from '@/lib/server/game-last-run'
 import { backupGameSave } from '@/lib/server/game-save-backup'
 import { ensureGameTrackingSchema } from '@/lib/server/game-tracking-schema'
@@ -50,6 +51,7 @@ async function runFinalizeGameSession(
   const trackedSnapshot = getTrackedGameSnapshot(gameId)
   stopTrackingGame(gameId)
 
+  await ensureDatabaseMigrated()
   await ensureGameTrackingSchema()
 
   const result = await db.transaction(async (tx) => {
@@ -97,6 +99,7 @@ async function runFinalizeGameSession(
         gameId,
         playTime: elapsedSeconds,
         playDate: play.lastLaunchedAt || endedAtIso,
+        endedAt: endedAtIso,
       })
 
     const allRecords = await tx
