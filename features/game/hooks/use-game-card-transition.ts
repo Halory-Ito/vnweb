@@ -1,13 +1,11 @@
 'use client'
 
-import { useQueryClient } from '@tanstack/react-query'
 import { useReducedMotion } from 'motion/react'
-import { useRouter } from 'next/navigation'
 import { useCallback, useRef } from 'react'
 
 import { getGameCoverLayoutId, markGameCoverTransition } from '../lib/game-cover-transition'
 import { armLibraryScrollRestore } from '../lib/library-scroll-restoration'
-import { getGameById } from '@/api'
+import { useGameDetailPrefetch } from './use-game-detail-prefetch'
 
 type UseGameCardTransitionParams = {
   id: string
@@ -26,30 +24,23 @@ export function useGameCardTransition({
   borderRadius,
   layoutScope,
 }: UseGameCardTransitionParams) {
-  const router = useRouter()
-  const queryClient = useQueryClient()
   const reduceMotion = useReducedMotion()
   const prefetchedImageRef = useRef<string | null>(null)
   const isDetailLink = gameHref.startsWith('/game/info/')
+  const { prefetchData, prefetchRouteAndData } = useGameDetailPrefetch(id, gameHref, isDetailLink)
   const layoutId = isDetailLink ? getGameCoverLayoutId(id, layoutScope) : undefined
   const sharedLayoutId = reduceMotion ? undefined : layoutId
 
-  const prefetchDetail = useCallback(() => {
+  function prefetchDetail() {
     if (!isDetailLink) return
-    const gameId = String(id)
-    router.prefetch(gameHref)
-    void queryClient.prefetchQuery({
-      queryKey: ['game', gameId],
-      queryFn: () => getGameById(gameId),
-      staleTime: 30_000,
-    })
+    prefetchRouteAndData()
 
     if (cover && typeof window !== 'undefined' && prefetchedImageRef.current !== cover) {
       prefetchedImageRef.current = cover
       const img = new window.Image()
       img.src = cover
     }
-  }, [cover, gameHref, id, isDetailLink, queryClient, router])
+  }
 
   const activateTransition = useCallback(() => {
     if (isDetailLink) {
@@ -69,6 +60,7 @@ export function useGameCardTransition({
     sharedLayoutId,
     isDetailLink,
     prefetchDetail,
+    prefetchDetailData: prefetchData,
     activateTransition,
   }
 }

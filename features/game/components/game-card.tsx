@@ -22,7 +22,7 @@ export default function GameCard(props: GameCardProps) {
   const titleColor = useGameCardTitleColor(props.status)
   const titleHidden = useAtomValue(gameCardTitleHiddenAtom)
   const radius = useAtomValue(gameCardRadiusAtom)
-  const { sharedLayoutId, isDetailLink, prefetchDetail, activateTransition } =
+  const { sharedLayoutId, isDetailLink, prefetchDetail, prefetchDetailData, activateTransition } =
     useGameCardTransition({
       id: props.id,
       gameHref,
@@ -71,12 +71,13 @@ export default function GameCard(props: GameCardProps) {
     <>
       <Link
         href={gameHref}
-        prefetch={isDetailLink ? true : undefined}
+        prefetch={isDetailLink ? false : undefined}
         aria-label={titleHidden ? props.title : undefined}
         className="group relative flex w-full flex-col items-center p-1 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]"
         onMouseEnter={prefetchDetail}
         onFocus={prefetchDetail}
         onClick={handleCardClick}
+        onNavigate={prefetchDetailData}
       >
         {showSelection ? (
           <button

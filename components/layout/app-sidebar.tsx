@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useSelectedLayoutSegment } from 'next/navigation'
+import { memo } from 'react'
 
 import { isActiveSection, primaryNavigation, settingsNavigation } from './app-navigation'
 import {
@@ -21,15 +22,14 @@ import { cn } from '@/lib/utils'
 
 const SIDEBAR_BUTTON_SIZE = 'h-10 w-10'
 
-function SidebarIconButton({
+const SidebarIconButton = memo(function SidebarIconButton({
   item,
-  section,
+  isActive,
 }: {
   item: (typeof primaryNavigation)[number]
-  section: string | null
+  isActive: boolean
 }) {
   const Icon = item.icon
-  const isActive = isActiveSection(section, item.href)
 
   return (
     <SidebarMenuItem>
@@ -61,7 +61,7 @@ function SidebarIconButton({
       </Tooltip>
     </SidebarMenuItem>
   )
-}
+})
 
 export default function AppSideBar() {
   const section = useSelectedLayoutSegment()
@@ -94,14 +94,21 @@ export default function AppSideBar() {
       <SidebarContent className="p-4">
         <SidebarMenu className="flex flex-col items-center justify-center">
           {primaryNavigation.map((item) => (
-            <SidebarIconButton key={item.title} item={item} section={section} />
+            <SidebarIconButton
+              key={item.title}
+              item={item}
+              isActive={isActiveSection(section, item.href)}
+            />
           ))}
         </SidebarMenu>
       </SidebarContent>
 
       <SidebarFooter className="items-center pb-4">
         <SidebarMenu className="gap-4 p-4">
-          <SidebarIconButton item={settingsNavigation} section={section} />
+          <SidebarIconButton
+            item={settingsNavigation}
+            isActive={isActiveSection(section, settingsNavigation.href)}
+          />
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>

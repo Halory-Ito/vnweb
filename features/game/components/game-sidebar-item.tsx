@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation'
 import { memo, useState } from 'react'
 import { toast } from 'sonner'
 
+import { useGameDetailPrefetch } from '../hooks/use-game-detail-prefetch'
 import { clearGameCoverTransition } from '../lib/game-cover-transition'
 import { armLibraryScrollRestore } from '../lib/library-scroll-restoration'
 import GameSettingsPanel from './game-settings-panel'
@@ -17,7 +18,6 @@ import {
   browseLocalFileByGameId,
   createCollection,
   deleteGameById,
-  getCollections,
   launchGameById,
 } from '@/api'
 import { selectedGameIdsAtom } from '@/atom/global'
@@ -52,6 +52,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { gameLibraryCollectionsQuery } from '@/lib/game-library-queries'
 import { cn } from '@/lib/utils'
 import { GameSidebarItemProps } from '@/types/game'
 
@@ -78,11 +79,10 @@ export const GameSidebarItem = memo(function GameSidebarItem({
   const [exePathInput, setExePathInput] = useState('')
   const [collectionDialogOpen, setCollectionDialogOpen] = useState(false)
   const [newCollectionName, setNewCollectionName] = useState('')
-  const { data: collections = [] } = useQuery({
-    queryKey: ['collections'],
-    queryFn: getCollections,
-  })
+  const { data: collections = [] } = useQuery(gameLibraryCollectionsQuery)
   const gameId = Number(id)
+  const gameHref = `/game/info/${id}`
+  const { prefetchData, prefetchRouteAndData } = useGameDetailPrefetch(id, gameHref)
   const isSelected = selectedGameIds.includes(id)
 
   const handleItemClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -101,7 +101,7 @@ export const GameSidebarItem = memo(function GameSidebarItem({
   const navigateToInfoPage = () => {
     clearGameCoverTransition()
     armLibraryScrollRestore()
-    router.push(`/game/info/${id}`)
+    router.push(gameHref)
   }
 
   const handleLaunchGame = async (exePath?: string) => {
@@ -112,11 +112,13 @@ export const GameSidebarItem = memo(function GameSidebarItem({
     setIsLaunching(true)
     try {
       const result = await launchGameById(gameId, exePath)
-      await queryClient.invalidateQueries({
-        queryKey: ['game', String(gameId)],
-      })
+      const refresh = Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['game', String(gameId)] }),
+        queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
+      ])
       navigateToInfoPage()
-      router.refresh()
+      await refresh
       toast.success('游戏已启动')
       if (result.data.magpie?.warning) {
         toast.warning(result.data.magpie.warning)
@@ -167,25 +169,19 @@ export const GameSidebarItem = memo(function GameSidebarItem({
       setSelectedGameIds((prev) => prev.filter((item) => item !== id))
       setDeleteOpen(false)
       queryClient.removeQueries({ queryKey: ['game', String(gameId)] })
-      await queryClient.invalidateQueries({
-        queryKey: ['game'],
-      })
-      await queryClient.invalidateQueries({
-        queryKey: ['game-sidebar'],
-      })
-      await queryClient.invalidateQueries({
-        queryKey: ['game-cards'],
-      })
-      await queryClient.invalidateQueries({
-        queryKey: ['collections'],
-      })
+      const refresh = Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['game'] }),
+        queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+        queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
+      ])
 
       const [, section, subsection, currentGameId] = window.location.pathname.split('/')
       if (section === 'game' && subsection === 'info' && currentGameId === id) {
         router.push('/game/home')
       }
 
-      router.refresh()
+      await refresh
       toast.success('游戏已删除')
     } catch (error) {
       const err = error as {
@@ -231,9 +227,10 @@ export const GameSidebarItem = memo(function GameSidebarItem({
     try {
       const collection = await createCollection(collectionName)
       await addGameToCollection(collection.id, gameId)
-      await queryClient.invalidateQueries({ queryKey: ['collections'] })
-      await queryClient.invalidateQueries({ queryKey: ['game-sidebar'] })
-      router.refresh()
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
+        queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+      ])
       toast.success(`已添加到「${collection.name}」`)
     } catch (error) {
       const err = error as {
@@ -271,8 +268,12 @@ export const GameSidebarItem = memo(function GameSidebarItem({
             isActive &&
               'bg-accent text-accent-foreground dark:bg-accent/70 dark:text-accent-foreground',
           )}
-          href={`/game/info/${id}`}
+          href={gameHref}
+          prefetch={false}
+          onMouseEnter={prefetchRouteAndData}
+          onFocus={prefetchRouteAndData}
           onClick={handleItemClick}
+          onNavigate={prefetchData}
         >
           <Image alt={title} src={icon} width={16} height={16} />
           <div className="min-w-0 flex-1 truncate">{title}</div>
