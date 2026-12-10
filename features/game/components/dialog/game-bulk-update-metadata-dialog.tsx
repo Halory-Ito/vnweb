@@ -181,9 +181,12 @@ export default function GameBulkUpdateMetadataDialog({
         strategy,
       })
 
-      await queryClient.invalidateQueries({ queryKey: ['game'] })
-      await queryClient.invalidateQueries({ queryKey: ['game-cards'] })
-      await queryClient.invalidateQueries({ queryKey: ['collections'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['game'] }),
+        queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
+        queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
+      ])
       router.refresh()
 
       toast.success(

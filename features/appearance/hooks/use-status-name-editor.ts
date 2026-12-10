@@ -20,9 +20,13 @@ export function useStatusNameEditor() {
   const names = query.data ?? gamePlayStatusLabelMap
   const mutation = useMutation({
     mutationFn: saveGameStatusNames,
-    onSuccess(saved) {
+    async onSuccess(saved) {
       queryClient.setQueryData(gameStatusNamesQuery.queryKey, saved)
       setEdits({})
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: gameStatusNamesQuery.queryKey }),
+        queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+      ])
       toast.success('游戏状态名称已保存')
     },
     onError() {
@@ -31,9 +35,13 @@ export function useStatusNameEditor() {
   })
   const add = useMutation({
     mutationFn: createGameStatus,
-    onSuccess(saved) {
+    async onSuccess(saved) {
       queryClient.setQueryData(gameStatusNamesQuery.queryKey, saved.names)
       setNewName('')
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: gameStatusNamesQuery.queryKey }),
+        queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+      ])
       toast.success('已新增游戏状态')
     },
     onError: () => toast.error('新增游戏状态失败，请重试'),
@@ -49,8 +57,9 @@ export function useStatusNameEditor() {
       })
       setPendingDelete(undefined)
       toast.success(`状态已删除，${saved.affectedGames} 个游戏已设为「未知」`)
-      await Promise.all(
-        [
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: gameStatusNamesQuery.queryKey }),
+        ...[
           'game',
           'game-cards',
           'game-sidebar',
@@ -61,7 +70,7 @@ export function useStatusNameEditor() {
           'record-year-report',
           ...recordActivityQueryKey,
         ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
-      )
+      ])
     },
     onError: () => toast.error('删除游戏状态失败，请重试'),
   })

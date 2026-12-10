@@ -15,5 +15,6 @@ export function useGameSidebar() {
   return useQuery({
     queryKey: ['game-sidebar', search, showNsfw, group],
     queryFn: () => getGameSidebarData({ search, includeNsfw: showNsfw, group }),
+    staleTime: Infinity,
   })
 }

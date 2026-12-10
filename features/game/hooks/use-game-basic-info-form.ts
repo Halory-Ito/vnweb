@@ -186,6 +186,7 @@ export function useGameBasicInfoForm(game: GameDetail) {
         queryClient.invalidateQueries({ queryKey: ['game-average-playtime', game.id] }),
         queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
         queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
       ])
       router.refresh()
       toast.success('基本信息已更新')

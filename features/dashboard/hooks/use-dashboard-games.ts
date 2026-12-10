@@ -4,16 +4,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useAtom } from 'jotai'
 import { useMemo } from 'react'
 
-import { getGameCardList } from '@/api'
 import { showNsfwAtom } from '@/atom/global'
+import { gameLibraryCardsQuery } from '@/lib/game-library-queries'
 
 export function useDashboardGames() {
   const [showNsfw] = useAtom(showNsfwAtom)
 
-  const query = useQuery({
-    queryKey: ['game-cards', showNsfw],
-    queryFn: () => getGameCardList({ includeNsfw: showNsfw }),
-  })
+  const query = useQuery(gameLibraryCardsQuery(showNsfw))
 
   const cards = useMemo(() => query.data ?? [], [query.data])
 

@@ -2,7 +2,6 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
-import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -28,7 +27,6 @@ export function useGameInfo(game: GameDetail) {
   const playStatusDialog = useDialogState()
   const session = useGamePlaySession(game)
   const queryClient = useQueryClient()
-  const router = useRouter()
 
   useEffect(() => {
     setPlayStatus(game.playStatus)
@@ -39,12 +37,13 @@ export function useGameInfo(game: GameDetail) {
     mutationFn: (nextStatus: number) => updateGamePlayStatusById(game.id, nextStatus),
     onSuccess: async ({ data: { status } }) => {
       setPlayStatus(status)
-      await queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] })
-      await queryClient.invalidateQueries({ queryKey: ['game-cards'] })
-      await queryClient.invalidateQueries({ queryKey: ['game-sidebar'] })
-      await queryClient.invalidateQueries({ queryKey: ['collections'] })
-      await queryClient.invalidateQueries({ queryKey: recordActivityQueryKey })
-      router.refresh()
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] }),
+        queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
+        queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
+        queryClient.invalidateQueries({ queryKey: recordActivityQueryKey }),
+      ])
       toast.success('游玩状态已更新')
     },
     onError: (error) => {
@@ -61,10 +60,12 @@ export function useGameInfo(game: GameDetail) {
     mutationFn: (nextRating: number) => updateGameRatingById(game.id, nextRating),
     onSuccess: async ({ data: { rating: savedRating } }) => {
       setRating(savedRating)
-      await queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] })
-      await queryClient.invalidateQueries({ queryKey: ['game-cards'] })
-      await queryClient.invalidateQueries({ queryKey: ['game-rating-sync-availability', game.id] })
-      router.refresh()
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] }),
+        queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
+        queryClient.invalidateQueries({ queryKey: ['game-rating-sync-availability', game.id] }),
+      ])
       toast.success('评分已更新')
     },
     onError: (error) => {

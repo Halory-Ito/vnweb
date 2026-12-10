@@ -2,7 +2,6 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAtom } from 'jotai'
-import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -14,11 +13,10 @@ import {
   createCollection,
   deleteCollectionById,
   deleteGameById,
-  getCollections,
-  getGameCardList,
 } from '@/api'
 import { selectedGameIdsAtom, showNsfwAtom } from '@/atom/global'
 import { useGameStatusNames } from '@/hooks/use-game-status-names'
+import { gameLibraryCardsQuery, gameLibraryCollectionsQuery } from '@/lib/game-library-queries'
 
 import type { LibraryGroup } from '../lib/library-grouping'
 
@@ -45,7 +43,6 @@ export function useGameHome({
   listGameIds?: string[]
   keyword: string
 }) {
-  const router = useRouter()
   const queryClient = useQueryClient()
   const [storedSelectedGameIds, setSelectedGameIds] = useAtom(selectedGameIdsAtom)
   const [showNsfw] = useAtom(showNsfwAtom)
@@ -63,15 +60,8 @@ export function useGameHome({
   const [createCollectionOpen, setCreateCollectionOpen] = useState(false)
   const [newCollectionName, setNewCollectionName] = useState('')
 
-  const gameCardsQuery = useQuery({
-    queryKey: ['game-cards', showNsfw],
-    queryFn: () => getGameCardList({ includeNsfw: showNsfw }),
-  })
-
-  const collectionsQuery = useQuery({
-    queryKey: ['collections'],
-    queryFn: getCollections,
-  })
+  const gameCardsQuery = useQuery(gameLibraryCardsQuery(showNsfw))
+  const collectionsQuery = useQuery(gameLibraryCollectionsQuery)
 
   const gameCards = gameCardsQuery.data ?? []
   const collections = collectionsQuery.data ?? []
@@ -141,9 +131,10 @@ export function useGameHome({
       )
       const successCount = results.filter((item) => item.status === 'fulfilled').length
 
-      await queryClient.invalidateQueries({ queryKey: ['collections'] })
-      await queryClient.invalidateQueries({ queryKey: ['game-sidebar'] })
-      router.refresh()
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
+        queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+      ])
       toast.success(`已添加 ${successCount}/${selectedGameIds.length} 项`)
     } catch (error) {
       toast.error(getErrorMessage(error, '添加到收藏夹失败'))
@@ -203,13 +194,14 @@ export function useGameHome({
       )
       const successCount = results.filter((item) => item.status === 'fulfilled').length
 
-      await queryClient.invalidateQueries({ queryKey: ['game-cards'] })
-      await queryClient.invalidateQueries({ queryKey: ['game'] })
-      await queryClient.invalidateQueries({ queryKey: ['game-sidebar'] })
-      await queryClient.invalidateQueries({ queryKey: ['collections'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
+        queryClient.invalidateQueries({ queryKey: ['game'] }),
+        queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
+      ])
       setSelectedGameIds([])
       setDeleteConfirmOpen(false)
-      router.refresh()
       toast.success(`已删除 ${successCount}/${selectedGameIds.length} 项`)
     } catch (error) {
       toast.error(getErrorMessage(error, '删除游戏失败'))
@@ -224,10 +216,12 @@ export function useGameHome({
     setIsMarkingNsfw(true)
     try {
       const result = await batchMarkNsfw(selectedGameIds, isNsfw)
-      await queryClient.invalidateQueries({ queryKey: ['game-cards'] })
-      await queryClient.invalidateQueries({ queryKey: ['game-sidebar'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
+        queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
+      ])
       setSelectedGameIds([])
-      router.refresh()
       toast.success(`已将 ${result.data.updatedCount} 个游戏标记为 ${isNsfw ? 'NSFW' : 'SFW'}`)
     } catch (error) {
       toast.error(getErrorMessage(error, '标记 NSFW 失败'))
@@ -253,11 +247,12 @@ export function useGameHome({
       const results = await Promise.allSettled(collectionIds.map((id) => deleteCollectionById(id)))
       const successCount = results.filter((item) => item.status === 'fulfilled').length
 
-      await queryClient.invalidateQueries({ queryKey: ['collections'] })
-      await queryClient.invalidateQueries({ queryKey: ['game-sidebar'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
+        queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+      ])
       setSelectedCollectionIds([])
       setDeleteCollectionsConfirmOpen(false)
-      router.refresh()
       toast.success(`已删除 ${successCount}/${collectionIds.length} 个收藏夹`)
     } catch (error) {
       toast.error(getErrorMessage(error, '删除收藏夹失败'))

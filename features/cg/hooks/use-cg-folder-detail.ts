@@ -42,6 +42,12 @@ export function useApplyCgToGame(gameId: number) {
           queryClient.invalidateQueries({ queryKey: ['cg-folder', gameId] }),
           queryClient.invalidateQueries({ queryKey: ['cg-folders'] }),
           queryClient.invalidateQueries({ queryKey: ['game-list'] }),
+          ...(field === 'cover'
+            ? [
+                queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
+                queryClient.invalidateQueries({ queryKey: ['collections'] }),
+              ]
+            : []),
         ])
         toast.success(field === 'bg' ? '已设为游戏背景' : '已设为游戏封面')
       } catch (error) {

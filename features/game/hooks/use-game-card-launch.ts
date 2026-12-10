@@ -18,13 +18,14 @@ export function useGameCardLaunch(id: string, href?: string) {
   const launchMutation = useMutation({
     mutationFn: (path?: string) => launchGameById(Number(id), path),
     onSuccess: async (result) => {
-      await Promise.all([
+      const refresh = Promise.all([
         queryClient.invalidateQueries({ queryKey: ['game', String(Number(id))] }),
         queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
         queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
       ])
       router.push(gameHref)
-      router.refresh()
+      await refresh
       toast.success('游戏已启动')
       if (result.data.magpie?.warning) {
         toast.warning(result.data.magpie.warning)

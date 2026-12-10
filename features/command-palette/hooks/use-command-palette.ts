@@ -1,6 +1,6 @@
 'use client'
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAtom } from 'jotai'
 import {
   Dice5Icon,
@@ -48,6 +48,7 @@ const SEARCH_DEBOUNCE_MS = 300
 
 export function useCommandPalette() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const [open, setOpen] = useAtom(commandPaletteOpenAtom)
   const [showNsfw, setShowNsfw] = useAtom(showNsfwAtom)
   const { resolvedTheme, setTheme } = useTheme()
@@ -125,6 +126,11 @@ export function useCommandPalette() {
       handleOpenChange(false)
       try {
         await launchGameById(game.id)
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] }),
+          queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+          queryClient.invalidateQueries({ queryKey: ['collections'] }),
+        ])
         toast.success(`正在启动「${game.title}」`)
       } catch (error) {
         const message =
@@ -135,7 +141,7 @@ export function useCommandPalette() {
         setIsBusyAction(false)
       }
     },
-    [handleOpenChange, isBusyAction],
+    [handleOpenChange, isBusyAction, queryClient],
   )
 
   const pickRandomGame = useCallback(async () => {

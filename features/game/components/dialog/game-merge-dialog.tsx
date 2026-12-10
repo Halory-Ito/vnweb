@@ -1,5 +1,6 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -37,6 +38,7 @@ export default function GameMergeDialog({
   gameNames,
   onMergeComplete,
 }: GameMergeDialogProps) {
+  const queryClient = useQueryClient()
   const [targetId, setTargetId] = useState<string>('')
   const [isMerging, setIsMerging] = useState(false)
 
@@ -58,6 +60,12 @@ export default function GameMergeDialog({
         sourceIds,
         targetId,
       })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['game'] }),
+        queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
+        queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
+      ])
       toast.success(`已成功合并 ${sourceIds.length} 个游戏`)
       onMergeComplete()
       onOpenChange(false)

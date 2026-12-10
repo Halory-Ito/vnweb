@@ -12,7 +12,7 @@ import {
   XIcon,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -20,7 +20,6 @@ import {
   addGameToCollection,
   createCollection,
   deleteGameById,
-  getCollections,
   moveGameToCollection,
   removeGameFromCollection,
 } from '@/api'
@@ -70,6 +69,7 @@ import { LibraryFolderHeader } from '@/features/home'
 import { LibraryGameFilter } from '@/features/home'
 import { LibraryGameSort } from '@/features/home'
 import { useCollectionGameControls } from '@/features/home'
+import { gameLibraryCollectionsQuery } from '@/lib/game-library-queries'
 
 type CollectionEmptyStateProps = {
   icon: typeof AlertCircle
@@ -130,7 +130,6 @@ function CollectionDetailSkeleton() {
 
 export default function CollectionDetailPage() {
   const params = useParams<{ id: string }>()
-  const router = useRouter()
   const queryClient = useQueryClient()
   const [selectedGameIds, setSelectedGameIds] = useAtom(selectedGameIdsAtom)
   const showNsfw = useAtomValue(showNsfwAtom)
@@ -154,10 +153,7 @@ export default function CollectionDetailPage() {
     isError,
     refetch,
     isRefetching,
-  } = useQuery({
-    queryKey: ['collections'],
-    queryFn: getCollections,
-  })
+  } = useQuery(gameLibraryCollectionsQuery)
 
   const collection = collections.find((item) => item.id === collectionId)
   const scrollContainerRef = useLibraryScrollRestoration({
@@ -182,11 +178,12 @@ export default function CollectionDetailPage() {
   const selectionMode = selectedInCollection.length > 0
 
   const refreshAll = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['collections'] })
-    await queryClient.invalidateQueries({ queryKey: ['game-sidebar'] })
-    await queryClient.invalidateQueries({ queryKey: ['game'] })
-    await queryClient.invalidateQueries({ queryKey: ['game-cards'] })
-    router.refresh()
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['collections'] }),
+      queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+      queryClient.invalidateQueries({ queryKey: ['game'] }),
+      queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
+    ])
   }
 
   const toggleSelect = (gameId: string) => {

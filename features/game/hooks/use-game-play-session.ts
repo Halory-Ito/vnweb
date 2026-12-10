@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
-import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { toast } from 'sonner'
 
@@ -19,7 +18,6 @@ export function useGamePlaySession(game: GameDetail) {
   const [exePathInput, setExePathInput] = useState('')
   const autoStopLockRef = useRef(false)
   const queryClient = useQueryClient()
-  const router = useRouter()
 
   useEffect(() => {
     setIsRunning(game.isRunning)
@@ -45,8 +43,11 @@ export function useGamePlaySession(game: GameDetail) {
       })
       setIsRunning(true)
       setSessionSeconds(0)
-      await queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] })
-      router.refresh()
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] }),
+        queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
+      ])
       toast.success('游戏已启动')
       if (result.data.magpie?.warning) {
         toast.warning(result.data.magpie.warning)
@@ -80,7 +81,6 @@ export function useGamePlaySession(game: GameDetail) {
         queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
         queryClient.invalidateQueries({ queryKey: ['collections'] }),
       ])
-      router.refresh()
       toast.success('游戏已结束')
     },
     onError: (error) => {
@@ -127,11 +127,9 @@ export function useGamePlaySession(game: GameDetail) {
       queryClient.invalidateQueries({ queryKey: recordActivityQueryKey }),
       queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
       queryClient.invalidateQueries({ queryKey: ['collections'] }),
-    ]).then(() => {
-      router.refresh()
-    })
+    ])
     toast.success('检测到游戏已关闭，已自动保存本次游玩记录')
-  }, [game.id, isRunning, queryClient, router, runtimeQuery.data, stopMutation.isPending])
+  }, [game.id, isRunning, queryClient, runtimeQuery.data, stopMutation.isPending])
 
   const confirmExePath = () => {
     const nextExePath = exePathInput.trim()

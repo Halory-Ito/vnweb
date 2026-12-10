@@ -188,6 +188,10 @@ export function usePlatformAccounts() {
     try {
       const result = await syncSteamPlaytime()
       if (result.success) {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
+          queryClient.invalidateQueries({ queryKey: ['collections'] }),
+        ])
         toast.success(result.message || '游戏时长同步成功')
       } else {
         toast.error(result.message || '游戏时长同步失败')

@@ -213,6 +213,7 @@ export function useGameMediaSettings(game: GameDetail, gameTitle: string) {
         queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] }),
         queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
         queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
+        queryClient.invalidateQueries({ queryKey: ['collections'] }),
       ])
       router.refresh()
       toast.success('媒体已保存')
