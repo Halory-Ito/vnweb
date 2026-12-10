@@ -3,19 +3,33 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   Columns3Icon,
+  ImageIcon,
 } from 'lucide-react'
 import { useId } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import {
+  TIMELINE_BACKGROUND_MODE_OPTIONS,
+  type TimelineBackgroundMode,
+} from '@/lib/settings/background-settings'
 
 type RecordTimelineControlsProps = {
   orientation: 'vertical' | 'horizontal'
   onOrientationChange: (value: string) => void
   showCovers: boolean
   onShowCoversChange: (show: boolean) => void
+  backgroundMode: TimelineBackgroundMode
+  onBackgroundModeChange: (mode: TimelineBackgroundMode) => void
   scrollEdges: { before: boolean; after: boolean }
   onScrollByDay: (direction: 'left' | 'right') => void
 }
@@ -25,6 +39,8 @@ export function RecordTimelineControls({
   onOrientationChange,
   showCovers,
   onShowCoversChange,
+  backgroundMode,
+  onBackgroundModeChange,
   scrollEdges,
   onScrollByDay,
 }: RecordTimelineControlsProps) {
@@ -38,6 +54,22 @@ export function RecordTimelineControls({
           显示封面
         </Label>
       </div>
+      <Select
+        value={backgroundMode}
+        onValueChange={(value) => onBackgroundModeChange(value as TimelineBackgroundMode)}
+      >
+        <SelectTrigger size="sm" aria-label="时间线背景模式">
+          <ImageIcon aria-hidden="true" className="size-3.5" />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="end">
+          {TIMELINE_BACKGROUND_MODE_OPTIONS.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <ToggleGroup
         type="single"
         value={orientation}

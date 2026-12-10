@@ -8,6 +8,7 @@ import { RecordTimelineControls } from '../components/record-timeline-controls'
 import { RecordTimelineDay } from '../components/record-timeline-day'
 import { RecordTimelineFilters } from '../components/record-timeline-filters'
 import { useRecordActivity } from '../hooks/use-record-activity'
+import { useTimelineBackground } from '../hooks/use-timeline-background'
 import { useTimelineOrientation } from '../hooks/use-timeline-orientation'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
@@ -42,6 +43,13 @@ export default function RecordTimeline() {
     scrollEdges,
   } = useTimelineOrientation(days.length > 0, filterKey)
   const horizontal = orientation === 'horizontal'
+  const { backgroundMode, changeBackgroundMode } = useTimelineBackground({
+    viewportRef,
+    horizontal,
+    days,
+    games: data?.games,
+    filterKey,
+  })
 
   return (
     <section
@@ -68,6 +76,8 @@ export default function RecordTimeline() {
           onOrientationChange={changeOrientation}
           showCovers={showCovers}
           onShowCoversChange={setShowCovers}
+          backgroundMode={backgroundMode}
+          onBackgroundModeChange={changeBackgroundMode}
           scrollEdges={scrollEdges}
           onScrollByDay={scrollByDay}
         />

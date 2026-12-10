@@ -1,27 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server'
+import fs from 'node:fs/promises'
+import path from 'node:path'
 
 import { readConfig, updateConfigSection } from '@/lib/server/config-rw'
+import { getAssetsDir } from '@/lib/server/runtime-paths.mjs'
 
-type BackgroundTransitionStyle = 'none' | 'center-fade' | 'cross-fade' | 'slide-up' | 'zoom-fade'
+import type {
+  BackgroundConfigApiData,
+  BackgroundConfigPatch,
+  BackgroundTransitionStyle,
+  TimelineBackgroundMode,
+  TimelineSeason,
+} from '@/lib/settings/background-settings'
 
-type BackgroundSettings = {
-  custom: {
-    active: boolean
-    path: {
-      pc: string
-      mobile: string
-    }
-  }
-  transitionStyle: BackgroundTransitionStyle
-  transitionDurationMs: number
-}
-
-const DEFAULT_BACKGROUND_SETTINGS: BackgroundSettings = {
+const DEFAULT_BACKGROUND_SETTINGS: BackgroundConfigApiData = {
   custom: {
     active: true,
     path: {
       pc: '',
       mobile: '',
+    },
+  },
+  timeline: {
+    mode: 'season',
+    seasons: {
+      spring: '',
+      summer: '',
+      autumn: '',
+      winter: '',
     },
   },
   transitionStyle: 'center-fade',
@@ -36,17 +42,41 @@ const VALID_TRANSITION_STYLES: BackgroundTransitionStyle[] = [
   'zoom-fade',
 ]
 
+const VALID_TIMELINE_MODES: TimelineBackgroundMode[] = ['season', 'game', 'default']
+const TIMELINE_SEASONS: TimelineSeason[] = ['spring', 'summer', 'autumn', 'winter']
+
+async function removeCustomSeasonFiles(season: TimelineSeason) {
+  try {
+    const customBgDir = path.join(getAssetsDir(), 'bg', 'custom')
+    const entries = await fs.readdir(customBgDir)
+    const prefix = `season-${season}-`
+    for (const entry of entries) {
+      if (!entry.startsWith(prefix)) continue
+      const filePath = path.join(customBgDir, entry)
+      const stat = await fs.stat(filePath)
+      if (stat.isFile()) {
+        await fs.unlink(filePath)
+      }
+    }
+  } catch {
+    // Directory or file may not exist yet.
+  }
+}
+
 // 读取背景设置
-async function readBackgroundSettings(): Promise<BackgroundSettings> {
+async function readBackgroundSettings(): Promise<BackgroundConfigApiData> {
   const fullConfig = await readConfig()
   const settings = (fullConfig['settings'] || {}) as Record<string, unknown>
   const appearance = (settings['appearance'] || {}) as Record<string, unknown>
   const background = (appearance['background'] || {}) as Record<string, unknown>
   const custom = (background['custom'] || {}) as Record<string, unknown>
   const p = (custom['path'] || {}) as Record<string, unknown>
+  const timeline = (background['timeline'] || {}) as Record<string, unknown>
+  const seasons = (timeline['seasons'] || {}) as Record<string, unknown>
 
   const transitionStyle = background['transitionStyle'] as string
   const transitionDurationMs = Number(background['transitionDurationMs'])
+  const timelineMode = timeline['mode'] as string
 
   return {
     custom: {
@@ -60,6 +90,17 @@ async function readBackgroundSettings(): Promise<BackgroundSettings> {
           typeof p['mobile'] === 'string'
             ? p['mobile']
             : DEFAULT_BACKGROUND_SETTINGS.custom.path.mobile,
+      },
+    },
+    timeline: {
+      mode: VALID_TIMELINE_MODES.includes(timelineMode as TimelineBackgroundMode)
+        ? (timelineMode as TimelineBackgroundMode)
+        : DEFAULT_BACKGROUND_SETTINGS.timeline.mode,
+      seasons: {
+        spring: typeof seasons['spring'] === 'string' ? seasons['spring'].trim() : '',
+        summer: typeof seasons['summer'] === 'string' ? seasons['summer'].trim() : '',
+        autumn: typeof seasons['autumn'] === 'string' ? seasons['autumn'].trim() : '',
+        winter: typeof seasons['winter'] === 'string' ? seasons['winter'].trim() : '',
       },
     },
     transitionStyle: VALID_TRANSITION_STYLES.includes(transitionStyle as BackgroundTransitionStyle)
@@ -90,9 +131,11 @@ export async function GET(_req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
-    const { custom, transitionStyle, transitionDurationMs } = body as Partial<BackgroundSettings>
+    const { custom, timeline, transitionStyle, transitionDurationMs } =
+      body as BackgroundConfigPatch
 
     const current = await readBackgroundSettings()
+    const clearedSeasons: TimelineSeason[] = []
 
     if (custom && typeof custom === 'object') {
       if (typeof custom.active === 'boolean') {
@@ -104,6 +147,27 @@ export async function POST(req: NextRequest) {
         }
         if (typeof custom.path.mobile === 'string') {
           current.custom.path.mobile = custom.path.mobile
+        }
+      }
+    }
+
+    if (timeline && typeof timeline === 'object') {
+      if (
+        typeof timeline.mode === 'string' &&
+        VALID_TIMELINE_MODES.includes(timeline.mode as TimelineBackgroundMode)
+      ) {
+        current.timeline.mode = timeline.mode as TimelineBackgroundMode
+      }
+      if (timeline.seasons && typeof timeline.seasons === 'object') {
+        for (const season of TIMELINE_SEASONS) {
+          const nextValue = timeline.seasons[season]
+          if (typeof nextValue === 'string') {
+            const trimmed = nextValue.trim()
+            if (!trimmed && current.timeline.seasons[season]) {
+              clearedSeasons.push(season)
+            }
+            current.timeline.seasons[season] = trimmed
+          }
         }
       }
     }
@@ -122,9 +186,14 @@ export async function POST(req: NextRequest) {
     // 只更新 settings.appearance.background，不影响其他属性
     await updateConfigSection(['settings', 'appearance', 'background'], {
       custom: current.custom,
+      timeline: current.timeline,
       transitionStyle: current.transitionStyle,
       transitionDurationMs: current.transitionDurationMs,
     })
+
+    for (const season of clearedSeasons) {
+      await removeCustomSeasonFiles(season)
+    }
 
     return NextResponse.json({ data: current })
   } catch (error) {

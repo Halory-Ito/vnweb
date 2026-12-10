@@ -1,11 +1,16 @@
 import { api } from '@/lib/request-utils'
 
-import type { DeviceType } from '@/lib/settings/background-settings'
+import type { BackgroundUploadTarget } from '@/lib/settings/background-settings'
 
-export async function uploadBackgroundImageApi(device: DeviceType, file: File, name: string) {
+export async function uploadBackgroundImageApi(
+  target: BackgroundUploadTarget,
+  file: File,
+  name: string,
+) {
   const data = new FormData()
   data.append('file', file)
-  data.append('device', device)
+  data.append('target', target)
+  data.append('device', target)
   data.append('name', name)
 
   const response = await api.request<{ data: { path: string } }>({

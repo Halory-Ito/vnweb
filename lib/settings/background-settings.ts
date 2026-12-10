@@ -9,11 +9,21 @@ export type BackgroundTransitionStyle =
 
 export type DeviceType = 'pc' | 'mobile'
 
+export type TimelineBackgroundMode = 'season' | 'game' | 'default'
+
+export type TimelineSeason = 'spring' | 'summer' | 'autumn' | 'winter'
+
+export type TimelineSeasonBackgrounds = Record<TimelineSeason, string>
+
+export type BackgroundUploadTarget = DeviceType | `season-${TimelineSeason}`
+
 export type BackgroundSettings = {
   customBackgroundEnabled: boolean
   customBackgroundImage: string
   customBackgroundImagePc: string
   customBackgroundImageMobile: string
+  timelineBackgroundMode: TimelineBackgroundMode
+  timelineSeasonBackgrounds: TimelineSeasonBackgrounds
   lastGameBackgroundImage: string
   transitionStyle: BackgroundTransitionStyle
   transitionDurationMs: number
@@ -25,6 +35,37 @@ export const BACKGROUND_SETTINGS_EVENT = 'vnweb:background-settings-changed'
 export const DEFAULT_LAST_GAME_BACKGROUND_IMAGE = '/bg.png'
 export const DEFAULT_BACKGROUND_TRANSITION_STYLE: BackgroundTransitionStyle = 'center-fade'
 export const DEFAULT_BACKGROUND_TRANSITION_DURATION_MS = 420
+export const DEFAULT_TIMELINE_BACKGROUND_MODE: TimelineBackgroundMode = 'season'
+
+export const DEFAULT_TIMELINE_SEASON_BACKGROUNDS: TimelineSeasonBackgrounds = {
+  spring: '',
+  summer: '',
+  autumn: '',
+  winter: '',
+}
+
+export const TIMELINE_BACKGROUND_MODE_OPTIONS: Array<{
+  value: TimelineBackgroundMode
+  label: string
+}> = [
+  { value: 'season', label: '四季背景' },
+  { value: 'game', label: '游戏背景' },
+  { value: 'default', label: '默认背景' },
+]
+
+export const TIMELINE_SEASON_OPTIONS: Array<{
+  value: TimelineSeason
+  label: string
+}> = [
+  { value: 'spring', label: '春季' },
+  { value: 'summer', label: '夏季' },
+  { value: 'autumn', label: '秋季' },
+  { value: 'winter', label: '冬季' },
+]
+
+const TIMELINE_BACKGROUND_MODE_SET = new Set<TimelineBackgroundMode>(
+  TIMELINE_BACKGROUND_MODE_OPTIONS.map((item) => item.value),
+)
 
 export const BACKGROUND_TRANSITION_STYLE_OPTIONS: Array<{
   value: BackgroundTransitionStyle
@@ -46,6 +87,8 @@ export const DEFAULT_BACKGROUND_SETTINGS: BackgroundSettings = {
   customBackgroundImage: '',
   customBackgroundImagePc: '',
   customBackgroundImageMobile: '',
+  timelineBackgroundMode: DEFAULT_TIMELINE_BACKGROUND_MODE,
+  timelineSeasonBackgrounds: { ...DEFAULT_TIMELINE_SEASON_BACKGROUNDS },
   lastGameBackgroundImage: DEFAULT_LAST_GAME_BACKGROUND_IMAGE,
   transitionStyle: DEFAULT_BACKGROUND_TRANSITION_STYLE,
   transitionDurationMs: DEFAULT_BACKGROUND_TRANSITION_DURATION_MS,
@@ -59,6 +102,10 @@ export type BackgroundConfigApiData = {
       mobile: string
     }
   }
+  timeline: {
+    mode: TimelineBackgroundMode
+    seasons: TimelineSeasonBackgrounds
+  }
   transitionStyle: BackgroundTransitionStyle
   transitionDurationMs: number
 }
@@ -70,6 +117,10 @@ export type BackgroundConfigPatch = {
       pc?: string
       mobile?: string
     }
+  }
+  timeline?: {
+    mode?: TimelineBackgroundMode
+    seasons?: Partial<TimelineSeasonBackgrounds>
   }
   transitionStyle?: BackgroundTransitionStyle
   transitionDurationMs?: number
@@ -100,6 +151,17 @@ export function getDeviceType(): DeviceType {
   return window.innerWidth < 768 ? 'mobile' : 'pc'
 }
 
+export function normalizeTimelineSeasonBackgrounds(
+  input?: Partial<TimelineSeasonBackgrounds> | null,
+): TimelineSeasonBackgrounds {
+  return {
+    spring: typeof input?.spring === 'string' ? input.spring.trim() : '',
+    summer: typeof input?.summer === 'string' ? input.summer.trim() : '',
+    autumn: typeof input?.autumn === 'string' ? input.autumn.trim() : '',
+    winter: typeof input?.winter === 'string' ? input.winter.trim() : '',
+  }
+}
+
 export function normalizeBackgroundSettings(
   input: Partial<BackgroundSettings> | BackgroundSettings,
 ): BackgroundSettings {
@@ -118,6 +180,12 @@ export function normalizeBackgroundSettings(
       typeof input.customBackgroundImageMobile === 'string'
         ? input.customBackgroundImageMobile.trim()
         : '',
+    timelineBackgroundMode:
+      typeof input.timelineBackgroundMode === 'string' &&
+      TIMELINE_BACKGROUND_MODE_SET.has(input.timelineBackgroundMode as TimelineBackgroundMode)
+        ? (input.timelineBackgroundMode as TimelineBackgroundMode)
+        : DEFAULT_TIMELINE_BACKGROUND_MODE,
+    timelineSeasonBackgrounds: normalizeTimelineSeasonBackgrounds(input.timelineSeasonBackgrounds),
     lastGameBackgroundImage:
       typeof input.lastGameBackgroundImage === 'string' &&
       input.lastGameBackgroundImage.trim().length > 0
@@ -141,6 +209,30 @@ export function getCurrentDeviceBackgroundImage(settings: BackgroundSettings): s
   return device === 'mobile'
     ? settings.customBackgroundImageMobile
     : settings.customBackgroundImagePc
+}
+
+export function getDefaultBackgroundImage(settings: BackgroundSettings): string {
+  const deviceCustom = getCurrentDeviceBackgroundImage(settings)
+  if (settings.customBackgroundEnabled && deviceCustom) {
+    return deviceCustom
+  }
+  return settings.lastGameBackgroundImage
+}
+
+export function mergeBackgroundConfigData(
+  local: BackgroundSettings,
+  remote: BackgroundConfigApiData,
+): BackgroundSettings {
+  return normalizeBackgroundSettings({
+    ...local,
+    customBackgroundEnabled: remote.custom.active,
+    customBackgroundImagePc: remote.custom.path.pc,
+    customBackgroundImageMobile: remote.custom.path.mobile,
+    timelineBackgroundMode: remote.timeline?.mode ?? local.timelineBackgroundMode,
+    timelineSeasonBackgrounds: remote.timeline?.seasons ?? local.timelineSeasonBackgrounds,
+    transitionStyle: remote.transitionStyle,
+    transitionDurationMs: remote.transitionDurationMs,
+  })
 }
 
 export function readBackgroundSettings(): BackgroundSettings {

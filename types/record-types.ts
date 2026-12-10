@@ -10,6 +10,7 @@ export type RecordActivityGame = {
   title: string
   originalTitle: string
   cover: string
+  bg: string
   status: number | null
 }
 

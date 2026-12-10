@@ -22,7 +22,7 @@ import {
 } from '@/lib/settings/app-settings'
 import {
   getBackgroundConfigApi,
-  normalizeBackgroundSettings,
+  mergeBackgroundConfigData,
   notifyBackgroundSettingsChanged,
   readBackgroundSettings,
   writeBackgroundSettings,
@@ -339,14 +339,7 @@ export function useAppAppearance() {
       .then((res) => {
         if (!res?.data) return
         const localSettings = readBackgroundSettings()
-        const merged = normalizeBackgroundSettings({
-          ...localSettings,
-          customBackgroundEnabled: res.data.custom.active,
-          customBackgroundImagePc: res.data.custom.path.pc,
-          customBackgroundImageMobile: res.data.custom.path.mobile,
-          transitionStyle: res.data.transitionStyle,
-          transitionDurationMs: res.data.transitionDurationMs,
-        })
+        const merged = mergeBackgroundConfigData(localSettings, res.data)
         writeBackgroundSettings(merged)
         notifyBackgroundSettingsChanged()
       })

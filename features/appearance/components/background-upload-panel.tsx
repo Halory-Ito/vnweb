@@ -16,15 +16,15 @@ import {
   isValidBackgroundName,
 } from '@/lib/settings/background-upload-name'
 
-import type { DeviceType } from '@/lib/settings/background-settings'
+import type { BackgroundUploadTarget } from '@/lib/settings/background-settings'
 
 export function BackgroundUploadPanel({
-  device,
+  target,
   isSaving,
   onCancel,
   onUpload,
 }: {
-  device: DeviceType
+  target: BackgroundUploadTarget
   isSaving: boolean
   onCancel: () => void
   onUpload: (file: File, name: string) => void
@@ -64,7 +64,7 @@ export function BackgroundUploadPanel({
             <FieldLabel htmlFor={`${id}-name`}>文件名</FieldLabel>
             <InputGroup>
               <InputGroupAddon>
-                <InputGroupText>{device}-</InputGroupText>
+                <InputGroupText>{target}-</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
                 id={`${id}-name`}

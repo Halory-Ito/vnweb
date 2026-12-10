@@ -19,6 +19,15 @@
         "mobile": ""
       }
     },
+    "timeline": {
+      "mode": "season",
+      "seasons": {
+        "spring": "",
+        "summer": "",
+        "autumn": "",
+        "winter": ""
+      }
+    },
     "transitionStyle": "center-fade",
     "transitionDurationMs": 420
   },

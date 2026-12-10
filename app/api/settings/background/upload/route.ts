@@ -9,17 +9,28 @@ import {
   isValidBackgroundName,
 } from '@/lib/settings/background-upload-name'
 
+import type { BackgroundUploadTarget } from '@/lib/settings/background-settings'
+
 const MAX_UPLOAD_SIZE = 20 * 1024 * 1024
+
+const VALID_UPLOAD_TARGETS = new Set<BackgroundUploadTarget>([
+  'pc',
+  'mobile',
+  'season-spring',
+  'season-summer',
+  'season-autumn',
+  'season-winter',
+])
 
 const getCustomBgDir = () => path.join(getAssetsDir(), 'bg', 'custom')
 
-const removeOldCustomBackgrounds = async (device: 'pc' | 'mobile', filename: string) => {
+const removeOldCustomBackgrounds = async (target: BackgroundUploadTarget, filename: string) => {
   try {
     const customBgDir = getCustomBgDir()
     const entries = await fs.readdir(customBgDir)
     for (const entry of entries) {
-      // 只删除对应设备的旧背景（以设备类型开头的文件）
-      if (entry.startsWith(`${device}-`) && entry.toLowerCase() !== filename.toLowerCase()) {
+      // 只删除对应目标槽位的旧背景（以槽位前缀开头的文件）
+      if (entry.startsWith(`${target}-`) && entry.toLowerCase() !== filename.toLowerCase()) {
         const filePath = path.join(customBgDir, entry)
         const stat = await fs.stat(filePath)
         if (stat.isFile()) {
@@ -38,7 +49,7 @@ const uploadBackgroundImage = async (req: NextRequest) => {
   try {
     const formData = await req.formData()
     const file = formData.get('file')
-    const device = formData.get('device') as string
+    const rawTarget = formData.get('target') ?? formData.get('device')
     const requestedName = formData.get('name')
 
     if (!(file instanceof File)) {
@@ -53,8 +64,10 @@ const uploadBackgroundImage = async (req: NextRequest) => {
       return NextResponse.json({ error: '图片大小需在 1B 到 20MB 之间' }, { status: 400 })
     }
 
-    // 验证设备类型
-    const deviceType = device === 'mobile' ? 'mobile' : 'pc'
+    const uploadTarget: BackgroundUploadTarget =
+      typeof rawTarget === 'string' && VALID_UPLOAD_TARGETS.has(rawTarget as BackgroundUploadTarget)
+        ? (rawTarget as BackgroundUploadTarget)
+        : 'pc'
 
     const name = typeof requestedName === 'string' ? requestedName.trim() : ''
     if (
@@ -68,7 +81,7 @@ const uploadBackgroundImage = async (req: NextRequest) => {
     }
     const customBgDir = getCustomBgDir()
     const ext = getBackgroundImageExtension(file.name, file.type)
-    const fileName = `${deviceType}-${name || Date.now()}${ext}`
+    const fileName = `${uploadTarget}-${name || Date.now()}${ext}`
     const targetPath = path.join(customBgDir, fileName)
 
     const version = randomUUID()
@@ -82,7 +95,7 @@ const uploadBackgroundImage = async (req: NextRequest) => {
       } finally {
         await fs.rm(temporaryPath, { force: true }).catch(() => {})
       }
-      await removeOldCustomBackgrounds(deviceType, fileName)
+      await removeOldCustomBackgrounds(uploadTarget, fileName)
     })
     uploadQueue = save.catch(() => {})
     await save
@@ -90,7 +103,8 @@ const uploadBackgroundImage = async (req: NextRequest) => {
     return NextResponse.json({
       data: {
         path: `/assets/bg/custom/${fileName}?v=${version}`,
-        device: deviceType,
+        device: uploadTarget,
+        target: uploadTarget,
       },
     })
   } catch (error) {

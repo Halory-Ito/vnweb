@@ -34,11 +34,21 @@ export default function AppBackground() {
   const { transitionStyle, transitionDurationMs } = backgroundSettings
   const transitionTimerRef = useRef<number | null>(null)
 
+  const isDynamicBgPage =
+    pathname.startsWith('/game/info/') ||
+    pathname.startsWith('/ost') ||
+    pathname.startsWith('/guide/') ||
+    pathname.startsWith('/record/timeline')
+  const isDynamicBgPageRef = useRef(isDynamicBgPage)
+  isDynamicBgPageRef.current = isDynamicBgPage
+
   useEffect(() => {
     const syncBackgroundSettings = () => {
       const nextSettings = readBackgroundSettings()
       setBackgroundSettings(nextSettings)
-      setBg(nextSettings.lastGameBackgroundImage)
+      if (!isDynamicBgPageRef.current) {
+        setBg(nextSettings.lastGameBackgroundImage)
+      }
     }
 
     const handleStorage = (event: StorageEvent) => {
@@ -57,11 +67,6 @@ export default function AppBackground() {
       window.removeEventListener('storage', handleStorage)
     }
   }, [setBg])
-
-  const isDynamicBgPage =
-    pathname.startsWith('/game/info/') ||
-    pathname.startsWith('/ost') ||
-    pathname.startsWith('/guide/')
 
   // 获取当前设备对应的自定义背景
   const currentDeviceCustomBackground = getCurrentDeviceBackgroundImage(backgroundSettings)
@@ -85,10 +90,16 @@ export default function AppBackground() {
     setBg,
   ])
 
+  const defaultBackground = backgroundSettings.customBackgroundEnabled
+    ? buildGameImagePreviewUrl(currentDeviceCustomBackground) ||
+      buildGameImagePreviewUrl(backgroundSettings.lastGameBackgroundImage)
+    : buildGameImagePreviewUrl(backgroundSettings.lastGameBackgroundImage)
   const nonGameInfoBackground = backgroundSettings.customBackgroundEnabled
-    ? buildGameImagePreviewUrl(currentDeviceCustomBackground) || bg
-    : bg
-  const activeBackground = isDynamicBgPage ? bg : nonGameInfoBackground
+    ? buildGameImagePreviewUrl(currentDeviceCustomBackground) || buildGameImagePreviewUrl(bg)
+    : buildGameImagePreviewUrl(bg)
+  const activeBackground = isDynamicBgPage
+    ? buildGameImagePreviewUrl(bg) || defaultBackground
+    : nonGameInfoBackground
 
   const enterClassByStyle: Record<BackgroundTransitionStyle, string> = {
     none: '',

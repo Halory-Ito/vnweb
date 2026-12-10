@@ -19,6 +19,7 @@ export async function GET(request: NextRequest) {
           name: GameInfoTable.name,
           nameCn: GameInfoTable.nameCn,
           cover: GameInfoTable.cover,
+          bg: GameInfoTable.bg,
           addedAt: GameInfoTable.createdAt,
         })
         .from(GameInfoTable)
@@ -59,11 +60,12 @@ export async function GET(request: NextRequest) {
     }
     const games: RecordActivity['games'] = {}
     const additions: RecordActivity['additions'] = []
-    for (const { gameId, name, nameCn, cover, addedAt } of gameRows) {
+    for (const { gameId, name, nameCn, cover, bg, addedAt } of gameRows) {
       games[gameId] = {
         title: nameCn || name || `游戏 ${gameId}`,
         originalTitle: name,
         cover: cover ?? '',
+        bg: bg ?? '',
         status: statusByGame.get(gameId) ?? null,
       }
       if (addedAt) additions.push({ gameId, addedAt })

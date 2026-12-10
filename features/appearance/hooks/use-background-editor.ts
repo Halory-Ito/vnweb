@@ -1,11 +1,14 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 
 import {
   DEFAULT_BACKGROUND_SETTINGS,
   getBackgroundConfigApi,
+  mergeBackgroundConfigData,
   normalizeBackgroundSettings,
   notifyBackgroundSettingsChanged,
   readBackgroundSettings,
@@ -14,6 +17,7 @@ import {
   type BackgroundConfigApiData,
   type BackgroundSettings,
   type DeviceType,
+  type TimelineSeason,
 } from '@/lib/settings/background-settings'
 
 function toBackgroundConfigPayload(settings: BackgroundSettings): BackgroundConfigApiData {
@@ -25,6 +29,10 @@ function toBackgroundConfigPayload(settings: BackgroundSettings): BackgroundConf
         mobile: settings.customBackgroundImageMobile,
       },
     },
+    timeline: {
+      mode: settings.timelineBackgroundMode,
+      seasons: { ...settings.timelineSeasonBackgrounds },
+    },
     transitionStyle: settings.transitionStyle,
     transitionDurationMs: settings.transitionDurationMs,
   }
@@ -33,6 +41,7 @@ function toBackgroundConfigPayload(settings: BackgroundSettings): BackgroundConf
 export function useBackgroundEditor() {
   const queryClient = useQueryClient()
   const [settings, setSettings] = useState(DEFAULT_BACKGROUND_SETTINGS)
+  const [clearingSeason, setClearingSeason] = useState<TimelineSeason | null>(null)
   const settingsRef = useRef<BackgroundSettings>(DEFAULT_BACKGROUND_SETTINGS)
   const pendingPayloadRef = useRef<BackgroundConfigApiData | null>(null)
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -72,18 +81,16 @@ export function useBackgroundEditor() {
       config.custom.active !== current.customBackgroundEnabled ||
       config.custom.path.pc !== current.customBackgroundImagePc ||
       config.custom.path.mobile !== current.customBackgroundImageMobile ||
+      config.timeline.mode !== current.timelineBackgroundMode ||
+      config.timeline.seasons.spring !== current.timelineSeasonBackgrounds.spring ||
+      config.timeline.seasons.summer !== current.timelineSeasonBackgrounds.summer ||
+      config.timeline.seasons.autumn !== current.timelineSeasonBackgrounds.autumn ||
+      config.timeline.seasons.winter !== current.timelineSeasonBackgrounds.winter ||
       config.transitionStyle !== current.transitionStyle ||
       config.transitionDurationMs !== current.transitionDurationMs
 
     if (needsSync) {
-      const updatedSettings = normalizeBackgroundSettings({
-        ...readBackgroundSettings(),
-        customBackgroundEnabled: config.custom.active,
-        customBackgroundImagePc: config.custom.path.pc,
-        customBackgroundImageMobile: config.custom.path.mobile,
-        transitionStyle: config.transitionStyle,
-        transitionDurationMs: config.transitionDurationMs,
-      })
+      const updatedSettings = mergeBackgroundConfigData(readBackgroundSettings(), config)
       settingsRef.current = updatedSettings
       setSettings(updatedSettings)
       writeBackgroundSettings(updatedSettings)
@@ -144,9 +151,35 @@ export function useBackgroundEditor() {
     await updateConfigMutation.mutateAsync({ custom: { path: { [device]: url } } })
   }
 
+  const saveTimelineSeasonImage = async (season: TimelineSeason, url: string) => {
+    flushPendingUpdate()
+    await updateConfigMutation.mutateAsync({ timeline: { seasons: { [season]: url } } })
+  }
+
+  const clearTimelineSeasonImage = async (season: TimelineSeason) => {
+    flushPendingUpdate()
+    setClearingSeason(season)
+    try {
+      await updateConfigMutation.mutateAsync({ timeline: { seasons: { [season]: '' } } })
+      toast.success('背景图片已清除')
+    } catch (error) {
+      const message = isAxiosError<{ error?: string }>(error)
+        ? error.response?.data?.error
+        : error instanceof Error
+          ? error.message
+          : undefined
+      toast.error(message || '清除背景图片失败')
+    } finally {
+      setClearingSeason(null)
+    }
+  }
+
   return {
     settings,
+    clearingSeason,
     saveBackgroundImage,
+    saveTimelineSeasonImage,
+    clearTimelineSeasonImage,
     update,
     updateWithDebounce,
   }

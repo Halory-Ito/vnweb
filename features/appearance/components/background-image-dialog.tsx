@@ -11,25 +11,29 @@ import {
 } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
-import type { DeviceType } from '@/lib/settings/background-settings'
+import type { BackgroundUploadTarget } from '@/lib/settings/background-settings'
 
 export function BackgroundImageDialog({
-  device,
-  deviceLabel,
+  target,
+  targetLabel,
+  triggerLabel = '重新选择',
+  triggerSize = 'default',
   onSave,
 }: {
-  device: DeviceType
-  deviceLabel: string
+  target: BackgroundUploadTarget
+  targetLabel: string
+  triggerLabel?: string
+  triggerSize?: 'default' | 'sm'
   onSave: (url: string) => Promise<void>
 }) {
-  const dialog = useBackgroundImageDialog(device, onSave)
+  const dialog = useBackgroundImageDialog(target, onSave)
   const close = () => dialog.changeOpen(false)
 
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.changeOpen}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline">
-          重新选择
+        <Button type="button" variant="outline" size={triggerSize}>
+          {triggerLabel}
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -38,7 +42,7 @@ export function BackgroundImageDialog({
         showCloseButton={!dialog.isSaving}
       >
         <DialogHeader className="shrink-0 pr-8">
-          <DialogTitle>为{deviceLabel}选择背景图片</DialogTitle>
+          <DialogTitle>为{targetLabel}选择背景图片</DialogTitle>
         </DialogHeader>
         <Tabs
           value={dialog.source}
@@ -59,7 +63,7 @@ export function BackgroundImageDialog({
             className="flex min-h-0 flex-col data-[state=inactive]:hidden"
           >
             <BackgroundUploadPanel
-              device={device}
+              target={target}
               isSaving={dialog.isSaving}
               onCancel={close}
               onUpload={(file, name) => dialog.save({ file, name })}

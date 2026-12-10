@@ -5,12 +5,12 @@ import { toast } from 'sonner'
 
 import { uploadBackgroundImageApi } from '../background-api'
 
-import type { DeviceType } from '@/lib/settings/background-settings'
+import type { BackgroundUploadTarget } from '@/lib/settings/background-settings'
 
 type BackgroundImageSelection = { file: File; name: string } | { url: string }
 
 export function useBackgroundImageDialog(
-  device: DeviceType,
+  target: BackgroundUploadTarget,
   onSave: (url: string) => Promise<void>,
 ) {
   const [open, setOpen] = useState(false)
@@ -20,7 +20,7 @@ export function useBackgroundImageDialog(
       const url =
         'url' in selection
           ? selection.url
-          : await uploadBackgroundImageApi(device, selection.file, selection.name)
+          : await uploadBackgroundImageApi(target, selection.file, selection.name)
       if (!url) throw new Error('未获取到背景图片路径')
       await onSave(url)
     },

@@ -102,6 +102,7 @@ export function RecordActivityEvent({
 
   return (
     <li
+      data-activity-game-id={event.gameId}
       className={cn(
         'bg-card/75 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-1 rounded-md border p-2.5 text-sm sm:p-3',
         sideRow &&

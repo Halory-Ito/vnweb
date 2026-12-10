@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { useBackgroundEditor } from '../hooks/use-background-editor'
 import { BackgroundImageDialog } from './background-image-dialog'
+import { TimelineBackgroundSettings } from './timeline-background-settings'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -73,13 +74,22 @@ export function BackgroundSection() {
             ) : null}
             <BackgroundImageDialog
               key={device}
-              device={device}
-              deviceLabel={deviceLabel}
+              target={device}
+              targetLabel={deviceLabel}
               onSave={(url) => editor.saveBackgroundImage(device, url)}
             />
           </div>
         </div>
       </div>
+
+      <TimelineBackgroundSettings
+        mode={settings.timelineBackgroundMode}
+        seasons={settings.timelineSeasonBackgrounds}
+        clearingSeason={editor.clearingSeason}
+        onModeChange={(mode) => editor.update({ timelineBackgroundMode: mode })}
+        onSaveSeasonImage={editor.saveTimelineSeasonImage}
+        onClearSeasonImage={editor.clearTimelineSeasonImage}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Label htmlFor="background-transition-style">切换动画样式</Label>
