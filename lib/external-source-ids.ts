@@ -3,6 +3,21 @@ export type ExternalSourceIdEntry = {
   externalId: string
 }
 
+export function getBangumiSubjectIds(
+  entries: readonly { provider: string | null; externalId: string | null }[],
+) {
+  const ids = new Set<number>()
+  for (const entry of entries) {
+    const provider = entry.provider?.trim().toLowerCase()
+    const externalId = entry.externalId?.trim() ?? ''
+    if ((provider !== 'bangumi' && provider !== 'bgm') || !/^\d+$/.test(externalId)) continue
+
+    const id = Number(externalId)
+    if (id > 0 && Number.isSafeInteger(id)) ids.add(id)
+  }
+  return [...ids]
+}
+
 const EXTERNAL_SOURCE_SEGMENT_SPLIT = /[;；,，、]+/
 const EXTERNAL_SOURCE_KV_SPLIT = /[:：]/
 

@@ -178,3 +178,21 @@ export type GameAveragePlaytimeItem = {
 export type GameAveragePlaytimeResult = {
   items: GameAveragePlaytimeItem[]
 }
+
+export type GamePilgrimagePoint = {
+  id: string
+  name: string
+  originalName?: string
+  translatedName?: string
+  image?: string
+  coordinates?: [latitude: number, longitude: number]
+  episode?: number
+  timestampSeconds?: number
+  origin?: string
+  originUrl?: string
+}
+
+export type GamePilgrimageResult = {
+  bangumiId: number | null
+  points: GamePilgrimagePoint[]
+}

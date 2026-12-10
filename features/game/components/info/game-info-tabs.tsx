@@ -1,20 +1,31 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+
 import { useGameInfoTabs } from '../../hooks/use-game-info-tabs'
-import GameAchievements from './game-achievements'
-import GameCg from './game-cg'
-import GameCharacters from './game-characters'
-import GameMemory from './game-memory'
-import GameOST from './game-ost'
 import GameOverview from './game-overview'
-import GamePV from './game-pv'
-import GameQuote from './game-quote'
-import GameRecord from './game-record'
-import GameScreenshots from './game-screenshots'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { GameGuideView } from '@/features/guide'
 
 import type { GameDetail } from '@/types'
+
+function TabLoading() {
+  return <Skeleton className="h-32 w-full rounded-lg" aria-busy="true" />
+}
+
+const GameAchievements = dynamic(() => import('./game-achievements'), { loading: TabLoading })
+const GameCg = dynamic(() => import('./game-cg'), { loading: TabLoading })
+const GameCharacters = dynamic(() => import('./game-characters'), { loading: TabLoading })
+const GameMemory = dynamic(() => import('./game-memory'), { loading: TabLoading })
+const GameOST = dynamic(() => import('./game-ost'), { loading: TabLoading })
+const GamePilgrimage = dynamic(() => import('./game-pilgrimage'), { loading: TabLoading })
+const GamePV = dynamic(() => import('./game-pv'), { loading: TabLoading })
+const GameQuote = dynamic(() => import('./game-quote'), { loading: TabLoading })
+const GameRecord = dynamic(() => import('./game-record'), { loading: TabLoading })
+const GameScreenshots = dynamic(() => import('./game-screenshots'), { loading: TabLoading })
+const GameGuideView = dynamic(() => import('@/features/guide').then((mod) => mod.GameGuideView), {
+  loading: TabLoading,
+})
 
 export default function GameInfoTabs({ game }: { game: GameDetail }) {
   const { currentTab, handleTabChange, searchGame } = useGameInfoTabs(game.id)
@@ -34,6 +45,7 @@ export default function GameInfoTabs({ game }: { game: GameDetail }) {
           <TabsTrigger value="memory">回忆</TabsTrigger>
           <TabsTrigger value="quote">摘录</TabsTrigger>
           <TabsTrigger value="guide">攻略</TabsTrigger>
+          <TabsTrigger value="pilgrimage">圣地巡礼</TabsTrigger>
         </TabsList>
       </div>
       <TabsContent value="overview" className="game-info-tab-panel">
@@ -68,6 +80,9 @@ export default function GameInfoTabs({ game }: { game: GameDetail }) {
       </TabsContent>
       <TabsContent value="guide" className="game-info-tab-panel">
         <GameGuideView gameId={game.id} />
+      </TabsContent>
+      <TabsContent value="pilgrimage" className="game-info-tab-panel">
+        <GamePilgrimage key={game.id} gameId={game.id} externalSourceIds={game.externalSourceIds} />
       </TabsContent>
     </Tabs>
   )

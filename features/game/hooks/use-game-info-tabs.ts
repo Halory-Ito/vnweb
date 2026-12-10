@@ -1,5 +1,5 @@
 import { useSetAtom } from 'jotai'
-import { useRouter, useSelectedLayoutSegment } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 
 import { gameSearchAtom } from '@/atom/global'
 
@@ -15,17 +15,20 @@ const GAME_INFO_TABS = [
   'memory',
   'quote',
   'guide',
+  'pilgrimage',
 ]
 
 export function useGameInfoTabs(gameId: number) {
-  const segment = useSelectedLayoutSegment()
+  const pathname = usePathname()
+  const segment = pathname.split('/')[4]
   const router = useRouter()
   const setGameSearch = useSetAtom(gameSearchAtom)
   const currentTab = segment && GAME_INFO_TABS.includes(segment) ? segment : 'overview'
 
   const handleTabChange = (value: string) => {
     if (!GAME_INFO_TABS.includes(value) || value === currentTab) return
-    router.push(`/game/info/${gameId}/${value}`)
+    // Tab URLs share the same server layout and have no server-rendered page content.
+    window.history.pushState(null, '', `/game/info/${gameId}/${value}`)
   }
 
   const searchGame = (value: string) => {
