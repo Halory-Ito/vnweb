@@ -79,3 +79,6 @@ errors.md
 /target
 /crates/vnweb-desktop/resources
 /crates/vnweb-desktop/gen
+
+# remotion video
+/video

@@ -351,6 +351,7 @@
     "**/oxlint-report.*",
     "**/target/**",
     "**/crates/vnweb-desktop/resources/**",
-    "**/crates/vnweb-desktop/gen/**"
+    "**/crates/vnweb-desktop/gen/**",
+    "**/video/**"
   ]
 }
