@@ -7,6 +7,7 @@ import { CharacterFolderCard } from './character-folder-card'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
 import { Skeleton } from '@/components/ui/skeleton'
+import { enterCards } from '@/lib/content-entrance'
 import {
   folderPaletteAtom,
   folderPaletteModeAtom,
@@ -99,11 +100,11 @@ export function CharacterFoldersGrid({
       {isRefetching ? (
         <div className="bg-background/85 fixed right-5 bottom-5 z-20 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs shadow-xs backdrop-blur-xs">
           <Loader2Icon className="size-3 animate-spin" />
-          更新中
+          <span className="sr-only">更新中</span>
         </div>
       ) : null}
 
-      <div className={GRID_CLASS}>
+      <div ref={enterCards} className={GRID_CLASS}>
         {items.map((folder, index) => (
           <CharacterFolderCard
             key={folder.gameId}

@@ -1,42 +1,19 @@
 'use client'
 
-import { motion } from 'motion/react'
-
 import { QuoteDeleteDialog } from '../components/quote-delete-dialog'
 import { QuoteExportDialog } from '../components/quote-export-dialog'
 import { QuoteFormDialog } from '../components/quote-form-dialog'
 import { QuoteManageContent } from '../components/quote-manage-content'
 import { QuoteToolArea } from '../components/quote-tool-area'
 import { useQuoteManage } from '../hooks/use-quote-manage'
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.08 },
-  },
-} as const
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] as const },
-  },
-} as const
+import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 
 export function QuoteManageView() {
   const manage = useQuoteManage()
 
   return (
-    <motion.div
-      className="h-full w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 sm:p-5"
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-    >
-      <motion.div variants={itemVariants}>
+    <div className="h-full w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 sm:p-5">
+      <div className="enter-page">
         <QuoteToolArea
           keywordInput={manage.keywordInput}
           isEditMode={manage.isEditMode}
@@ -47,25 +24,27 @@ export function QuoteManageView() {
           onCreate={manage.openCreateDialog}
           onExport={manage.exportDialog.openDialog}
         />
-      </motion.div>
+      </div>
 
-      <motion.div variants={itemVariants}>
-        <QuoteManageContent
-          key={manage.searchKeyword}
-          items={manage.items}
-          isEditMode={manage.isEditMode}
-          isLoading={manage.isLoading}
-          isRefetching={manage.isRefetching}
-          isError={manage.isError}
-          onRetry={manage.refetch}
-          hasNextPage={manage.hasNextPage}
-          onLoadMore={manage.fetchNextPage}
-          isLoadingMore={manage.isFetchingNextPage}
-          hasLoadMoreError={manage.isFetchNextPageError}
-          onEdit={manage.openEditDialog}
-          onDelete={manage.setPendingDelete}
-        />
-      </motion.div>
+      <div>
+        <SkeletonTransition loading={manage.isLoading} hasEntrance>
+          <QuoteManageContent
+            key={manage.searchKeyword}
+            items={manage.items}
+            isEditMode={manage.isEditMode}
+            isLoading={manage.isLoading}
+            isRefetching={manage.isRefetching}
+            isError={manage.isError}
+            onRetry={manage.refetch}
+            hasNextPage={manage.hasNextPage}
+            onLoadMore={manage.fetchNextPage}
+            isLoadingMore={manage.isFetchingNextPage}
+            hasLoadMoreError={manage.isFetchNextPageError}
+            onEdit={manage.openEditDialog}
+            onDelete={manage.setPendingDelete}
+          />
+        </SkeletonTransition>
+      </div>
 
       <QuoteFormDialog
         open={manage.dialogOpen}
@@ -103,6 +82,6 @@ export function QuoteManageView() {
         onMethodChange={manage.exportDialog.setMethod}
         onSubmit={() => void manage.exportDialog.submit()}
       />
-    </motion.div>
+    </div>
   )
 }

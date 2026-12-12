@@ -2,6 +2,7 @@ import { api } from '@/lib/request-utils'
 
 import type {
   ScanErrorItem,
+  ScanImportResult,
   ScanGlobalSettings,
   ScannerFormValues,
   ScannerItem,
@@ -121,4 +122,17 @@ export async function updateScanSettingsApi(
     data: payload,
   })
   return response.data.data
+}
+
+export async function importScanApi(ids: string[]) {
+  const response = await api.request<{ data: ScanImportResult }>({
+    method: 'POST',
+    url: '/scan/import',
+    data: { action: 'confirm', ids },
+  })
+  return response.data.data
+}
+export async function discardScanApi(ids: string[]) {
+  if (!ids.length) return
+  await api.request({ method: 'POST', url: '/scan/import', data: { action: 'discard', ids } })
 }

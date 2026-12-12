@@ -1,6 +1,6 @@
 'use client'
 
-import { DownloadIcon, Loader2Icon } from 'lucide-react'
+import { DownloadIcon } from 'lucide-react'
 
 import { CharacterBatchImportList } from './character-batch-import-list'
 import { CharacterBatchImportProgress } from './character-batch-import-progress'
@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -148,14 +149,7 @@ function CharacterBatchImportDialogBody({
               disabled={ctrl.isStopping}
               onClick={ctrl.stopImport}
             >
-              {ctrl.isStopping ? (
-                <>
-                  <Loader2Icon className="animate-spin" />
-                  正在停止...
-                </>
-              ) : (
-                '停止导入'
-              )}
+              <BusyLabel busy={ctrl.isStopping}>停止导入</BusyLabel>
             </Button>
           ) : (
             <>

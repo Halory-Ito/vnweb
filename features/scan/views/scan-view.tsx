@@ -4,6 +4,7 @@ import { DeleteScannerDialog } from '../components/delete-scanner-dialog'
 import { ScanDirectoryList } from '../components/scan-directory-list'
 import { ScanErrorsDialog } from '../components/scan-errors-dialog'
 import { ScanGlobalSettingsDialog } from '../components/scan-global-settings-dialog'
+import { ScanPreviewDialog } from '../components/scan-preview-dialog'
 import { ScanSummaryBar } from '../components/scan-summary-bar'
 import { ScannerFormDialog } from '../components/scanner-form-dialog'
 import SubdirSelectDialog from '../components/subdir-select-dialog'
@@ -13,16 +14,25 @@ export function ScanView() {
   const manage = useScanManage()
 
   return (
-    <div className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 max-h-[100cqh] w-full space-y-4 overflow-x-hidden overflow-y-auto p-4 motion-safe:duration-200 motion-safe:ease-out sm:p-5">
+    <div className="max-h-[100cqh] w-full space-y-4 overflow-x-hidden overflow-y-auto p-4 sm:p-5">
       <ScanSummaryBar
-        summary={manage.summary}
+        summary={
+          manage.isLoadingScanners ? undefined : manage.isScannersError ? null : manage.summary
+        }
         scannerCount={manage.scanners.length}
+        canScanAll={manage.readyIds.size > 0}
         totalGameCount={manage.totalGameCount}
-        failedCount={manage.failedItems.length}
+        failedCount={
+          manage.isLoadingErrors
+            ? undefined
+            : manage.isErrorsError
+              ? null
+              : manage.failedItems.length
+        }
         isAnyScanning={manage.activeScanningIds.size > 0}
         isScanningAll={manage.isScanningAll}
         onOpenFailed={() => {
-          manage.setFailedDialogOpen(true)
+          if (!manage.isErrorsError) manage.setFailedDialogOpen(true)
           manage.refetchErrors()
         }}
         onScanAll={() => void manage.handleScanAll()}
@@ -31,6 +41,7 @@ export function ScanView() {
 
       <ScanDirectoryList
         scanners={manage.scanners}
+        readyIds={manage.readyIds}
         activeScanningIds={manage.activeScanningIds}
         isLoading={manage.isLoadingScanners}
         isError={manage.isScannersError}
@@ -44,6 +55,14 @@ export function ScanView() {
         onDelete={manage.openDeleteDialog}
       />
 
+      {manage.preview.length > 0 && (
+        <ScanPreviewDialog
+          items={manage.preview}
+          onCancel={manage.cancelPreview}
+          onConfirm={manage.confirmPreview}
+          pending={manage.isImporting}
+        />
+      )}
       <ScannerFormDialog
         open={manage.formDialog.open}
         mode={manage.formDialog.mode}
@@ -84,6 +103,9 @@ export function ScanView() {
       />
 
       <ScanGlobalSettingsDialog
+        loading={manage.isLoadingSettings}
+        failed={manage.isSettingsError}
+        onRetry={manage.refetchSettings}
         open={manage.globalSettingOpen}
         excludePaths={manage.excludePaths}
         isSaving={manage.isSavingSettings}

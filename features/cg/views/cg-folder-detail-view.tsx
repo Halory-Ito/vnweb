@@ -4,6 +4,7 @@ import { AlertCircleIcon, ArrowLeftIcon } from 'lucide-react'
 import Link from 'next/link'
 
 import { Button } from '@/components/ui/button'
+import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 import { CgDeleteDialog } from '@/features/cg/components/cg-delete-dialog'
 import { CgEditDialog } from '@/features/cg/components/cg-edit-dialog'
 import { CgFolderHeader } from '@/features/cg/components/cg-folder-header'
@@ -86,7 +87,7 @@ export function CgFolderDetailView({ gameId }: { gameId: number }) {
   return (
     <div
       className={cn(
-        'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 motion-safe:duration-200 motion-safe:ease-out sm:p-5',
+        'max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 sm:p-5',
         batch.selectedCount > 0 && 'pb-20',
       )}
     >
@@ -111,23 +112,25 @@ export function CgFolderDetailView({ gameId }: { gameId: number }) {
         onClearAll={() => detail.setClearDialogOpen(true)}
       />
 
-      <CgManageGrid
-        cgs={detail.filteredCgs}
-        isEditMode={detail.isEditMode}
-        isLoading={detail.isLoading}
-        isRefetching={detail.isRefetching}
-        isError={detail.isError}
-        errorMessage={detail.errorMessage}
-        hasActiveFilter={detail.hasActiveFilter}
-        selectionMode={batch.selectionMode}
-        selectedIds={batch.selectedIds}
-        onRetry={detail.refetch}
-        onImport={() => detail.setImportDialogOpen(true)}
-        onView={(cg) => detail.setViewingCgId(cg.id)}
-        onEdit={(cg) => detail.setEditingCg(cg)}
-        onDelete={(cg) => detail.setDeleteTarget(cg)}
-        onToggleSelect={batch.toggleSelect}
-      />
+      <SkeletonTransition loading={detail.isLoading} hasEntrance>
+        <CgManageGrid
+          cgs={detail.filteredCgs}
+          isEditMode={detail.isEditMode}
+          isLoading={detail.isLoading}
+          isRefetching={detail.isRefetching}
+          isError={detail.isError}
+          errorMessage={detail.errorMessage}
+          hasActiveFilter={detail.hasActiveFilter}
+          selectionMode={batch.selectionMode}
+          selectedIds={batch.selectedIds}
+          onRetry={detail.refetch}
+          onImport={() => detail.setImportDialogOpen(true)}
+          onView={(cg) => detail.setViewingCgId(cg.id)}
+          onEdit={(cg) => detail.setEditingCg(cg)}
+          onDelete={(cg) => detail.setDeleteTarget(cg)}
+          onToggleSelect={batch.toggleSelect}
+        />
+      </SkeletonTransition>
 
       <CgSelectionToolbar
         selectedCount={batch.selectedCount}

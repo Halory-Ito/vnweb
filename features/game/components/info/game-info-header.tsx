@@ -2,6 +2,7 @@ import { Play, Settings, Square } from 'lucide-react'
 
 import GameCover from './game-cover'
 import { Button } from '@/components/ui/button'
+import { BusyLabel } from '@/components/ui/loading'
 
 import type { GameDetail } from '@/types'
 
@@ -42,12 +43,12 @@ export default function GameInfoHeader({
           {isRunning ? (
             <Button variant="destructive" disabled={isStopping} onClick={onStop}>
               <Square className="size-4" />
-              {isStopping ? '结束中...' : '结束游戏'}
+              <BusyLabel busy={isStopping}>结束游戏</BusyLabel>
             </Button>
           ) : (
             <Button variant="outline" disabled={isLaunching} onClick={onLaunch}>
               <Play className="size-4" />
-              {isLaunching ? '启动中...' : '开始游戏'}
+              <BusyLabel busy={isLaunching}>开始游戏</BusyLabel>
             </Button>
           )}
           <Button variant="outline" onClick={onOpenSettings}>

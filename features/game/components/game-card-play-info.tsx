@@ -15,20 +15,20 @@ function formatLastRunDate(value: string) {
 export default function GameCardPlayInfo({
   playTime,
   lastRunAt,
-  mobile,
+  selectionMode,
 }: {
   playTime: number
   lastRunAt: string
-  mobile?: boolean
+  selectionMode: boolean
 }) {
   const hours = Math.max(0, Number(playTime) || 0) / 3600
-  const rowClass = cn('flex items-center gap-1.5 rounded-md px-2 py-1', mobile && 'bg-black/60')
+  const rowClass = 'flex items-center gap-1.5 rounded-md px-2 py-1 max-md:bg-black/60'
 
   return (
     <div
       className={cn(
-        'absolute',
-        mobile ? 'inset-x-2 bottom-2 space-y-1 md:hidden' : 'inset-x-3 bottom-3 space-y-1.5',
+        'pointer-events-none absolute inset-x-2 bottom-2 space-y-1 md:inset-x-3 md:bottom-3 md:space-y-1.5 md:opacity-0 motion-safe:transition-opacity motion-safe:duration-300',
+        selectionMode ? 'md:hidden' : 'md:group-hover:opacity-100',
       )}
     >
       <div className={rowClass}>
@@ -36,8 +36,8 @@ export default function GameCardPlayInfo({
         <span className="text-xs font-medium text-white">{hours.toFixed(1)}h</span>
       </div>
       <div className={rowClass}>
-        <CalendarDaysIcon className={cn('size-3 text-white/80', mobile && 'shrink-0')} />
-        <span className={cn('text-xs text-white/90', mobile && 'break-all')}>
+        <CalendarDaysIcon className="size-3 text-white/80 max-md:shrink-0" />
+        <span className="text-xs text-white/90 max-md:break-all">
           {formatLastRunDate(lastRunAt)}
         </span>
       </div>

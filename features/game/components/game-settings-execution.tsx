@@ -4,6 +4,7 @@ import { useId } from 'react'
 import { useGameExecutionSettings } from '../hooks/use-game-execution-settings'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -122,7 +123,7 @@ export function GameSettingsExecution({ game }: { game: GameDetail }) {
       </div>
 
       <Button className="self-start" type="submit" disabled={disabled}>
-        {save.isPending ? '保存中...' : '保存'}
+        <BusyLabel busy={save.isPending}>保存</BusyLabel>
       </Button>
     </form>
   )

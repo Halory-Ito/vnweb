@@ -1,11 +1,10 @@
 'use client'
 
-import { Loader2Icon } from 'lucide-react'
-
 import { CgImportSearchGrid } from './cg-import-search-grid'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -71,7 +70,7 @@ export function CgImportSearchTab({ imp }: { imp: CgImportController }) {
           disabled={imageSearch.isSearching || isBusy || !hasSources}
           onClick={() => void imp.handleSearchExecute()}
         >
-          {imageSearch.isSearching ? '搜索中...' : '搜索'}
+          <BusyLabel busy={imageSearch.isSearching}>搜索</BusyLabel>
         </Button>
       </div>
 
@@ -129,14 +128,9 @@ export function CgImportSearchTab({ imp }: { imp: CgImportController }) {
             disabled={isBusy || !hasGame || selectedUrls.length === 0}
             onClick={() => void imp.submitSearch()}
           >
-            {imp.isImportingSearch ? (
-              <>
-                <Loader2Icon className="animate-spin" />
-                导入中...
-              </>
-            ) : (
-              `导入选中 (${selectedUrls.length})`
-            )}
+            <BusyLabel
+              busy={imp.isImportingSearch}
+            >{`导入选中 (${selectedUrls.length})`}</BusyLabel>
           </Button>
         </div>
       </div>

@@ -11,6 +11,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from '@/components/ui/input-group'
+import { LoadingRows } from '@/components/ui/loading'
 
 export default function CompanyLogoSearch({
   title,
@@ -57,9 +58,7 @@ export default function CompanyLogoSearch({
         </Field>
       </form>
       {result.isFetching ? (
-        <p role="status" className="text-muted-foreground text-xs">
-          正在搜索…
-        </p>
+        <LoadingRows count={2} rowClassName="h-7" />
       ) : result.isError ? (
         <p role="status" className="text-muted-foreground text-xs">
           搜索失败，请重试或手动填写图片链接。

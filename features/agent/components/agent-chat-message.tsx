@@ -65,7 +65,7 @@ export function AgentChatMessage({
       {waiting ? (
         <div className="text-muted-foreground flex items-center gap-2 text-sm">
           <Spinner />
-          思考中…
+          <span className="sr-only">思考中…</span>
         </div>
       ) : null}
 

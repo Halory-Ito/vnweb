@@ -1,10 +1,10 @@
 'use client'
-
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { getOstManageList, getOstSongs } from '@/api'
+import { getOstManageList } from '@/api'
 import { useSongPlayer } from '@/features/ost'
+import { ostSongsQuery } from '@/lib/ost-queries'
 
 import type { OstSongItem } from '@/types'
 
@@ -26,8 +26,7 @@ export function useGameOst(gameId: number, cover: string, bg?: string) {
   const canGoBack = albumItems.length > 1
 
   const tracks = useQuery({
-    queryKey: ['ost-songs', activeAlbum?.id ?? null],
-    queryFn: () => getOstSongs(activeAlbum!.id),
+    ...ostSongsQuery(activeAlbum?.id ?? null),
     enabled: Boolean(activeAlbum),
   })
 

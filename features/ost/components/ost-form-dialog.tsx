@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { BusyLabel } from '@/components/ui/loading'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 export function OstFormDialog(props: OstFormDialogProps) {
@@ -64,7 +65,7 @@ export function OstFormDialog(props: OstFormDialogProps) {
                 {state.isBusy && !customTracks.isUploadingAudio && (
                   <p className="text-muted-foreground flex items-center gap-2 text-sm">
                     <Loader2Icon className="size-4 animate-spin" />
-                    正在读取专辑...
+                    <span className="sr-only">正在读取专辑...</span>
                   </p>
                 )}
                 {albums.length > 0 && (
@@ -126,16 +127,11 @@ export function OstFormDialog(props: OstFormDialogProps) {
             取消
           </Button>
           <Button onClick={() => void state.submit()} disabled={!state.isValid || isLocked}>
-            {isLocked ? (
-              <>
-                <Loader2Icon className="size-4 animate-spin" />
-                {customTracks.isUploadingAudio ? '上传音频中...' : '保存中...'}
-              </>
-            ) : state.createTab === 'online' && albums.length > 1 ? (
-              `保存 ${albums.length} 张专辑`
-            ) : (
-              '保存'
-            )}
+            <BusyLabel busy={isLocked}>
+              {state.createTab === 'online' && albums.length > 1
+                ? `保存 ${albums.length} 张专辑`
+                : '保存'}
+            </BusyLabel>
           </Button>
         </DialogFooter>
 

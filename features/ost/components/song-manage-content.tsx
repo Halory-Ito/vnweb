@@ -64,11 +64,11 @@ export function SongManageContent({
       {isRefetching ? (
         <div className="bg-background/85 absolute top-3 right-3 z-10 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs shadow-xs backdrop-blur-xs">
           <Loader2Icon className="size-3 animate-spin" />
-          更新中
+          <span className="sr-only">更新中</span>
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-2 @xl:grid-cols-2 @5xl:grid-cols-3">
+      <div className="enter-list grid grid-cols-1 gap-2 @xl:grid-cols-2 @5xl:grid-cols-3">
         {items.map((item, index) => (
           <SongTrackRow
             key={item.id}

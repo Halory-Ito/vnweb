@@ -22,6 +22,13 @@
       "when": 1796785434808,
       "tag": "0002_record_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797040659852,
+      "tag": "0003_page_performance",
+      "breakpoints": true
     }
   ]
 }

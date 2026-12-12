@@ -44,7 +44,7 @@ export function OstManageContent({
     return (
       <div className="space-y-5">
         <Skeleton className="h-52 w-full rounded-2xl" />
-        <div className="overflow-x-clip rounded-2xl border-2 p-2 sm:p-5">
+        <div className="enter-list overflow-x-clip rounded-2xl border-2 p-2 sm:p-5">
           <OstShelfTierSkeleton count={recordsPerTier} />
         </div>
       </div>
@@ -66,7 +66,7 @@ export function OstManageContent({
       {isRefetching ? (
         <div className="bg-background/85 absolute top-3 right-3 z-20 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs shadow-xs backdrop-blur-xs">
           <Loader2Icon className="size-3 animate-spin" />
-          更新中
+          <span className="sr-only">更新中</span>
         </div>
       ) : null}
 

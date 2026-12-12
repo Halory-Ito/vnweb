@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import { TextQuoteIcon } from 'lucide-react'
 
 import { getQuotesByCharacterId } from '@/api'
+import { LoadingRows } from '@/components/ui/loading'
 
 import type { QuoteManageItem } from '@/types'
 
@@ -24,7 +25,7 @@ export default function CharacterQuotes({ characterId }: CharacterQuotesProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <div className="text-muted-foreground text-sm">加载台词中...</div>
+        <LoadingRows />
       </div>
     )
   }
@@ -39,7 +40,7 @@ export default function CharacterQuotes({ characterId }: CharacterQuotesProps) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="enter-list space-y-3">
       {items.map((item) => (
         <QuoteItem key={item.id} item={item} />
       ))}

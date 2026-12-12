@@ -9,6 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { BusyLabel } from '@/components/ui/loading'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export function GameSaveHistoryDialog({ gameId }: { gameId: number }) {
@@ -47,7 +48,7 @@ export function GameSaveHistoryDialog({ gameId }: { gameId: number }) {
                 disabled={restore.isPending}
                 onClick={() => restore.mutate(selected.id)}
               >
-                {restore.isPending ? '恢复中…' : '确认恢复'}
+                <BusyLabel busy={restore.isPending}>确认恢复</BusyLabel>
               </Button>
             </DialogFooter>
           </>

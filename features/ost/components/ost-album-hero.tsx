@@ -7,11 +7,14 @@ import { type ReactNode, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 import { cn } from '@/lib/utils'
 
 import type { OstManageItem } from '@/types'
 
 type OstAlbumHeroProps = {
+  isLoading?: boolean
   ostId: number
   ostItem: OstManageItem | null
   songCount: number
@@ -26,6 +29,7 @@ type OstAlbumHeroProps = {
 }
 
 export function OstAlbumHero({
+  isLoading = false,
   ostId,
   ostItem,
   songCount,
@@ -83,18 +87,29 @@ export function OstAlbumHero({
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
             className="bg-background relative z-1 size-28 overflow-hidden rounded-xl border-2 shadow-md sm:size-32"
           >
-            {ostItem?.cover && !imgError ? (
-              <img
-                src={ostItem.cover}
-                alt={ostItem.name}
-                onError={() => setFailedCover(ostItem.cover)}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="bg-muted/50 flex h-full w-full items-center justify-center">
-                <Disc3Icon className="text-muted-foreground/40 size-10" />
-              </div>
-            )}
+            <SkeletonTransition
+              loading={isLoading}
+              className="size-full [&>div]:size-full"
+              hasEntrance={!enableSharedLayout}
+            >
+              {isLoading ? (
+                <Skeleton className="size-full" />
+              ) : ostItem?.cover && !imgError ? (
+                <img
+                  src={ostItem.cover}
+                  alt={ostItem.name}
+                  onError={() => setFailedCover(ostItem.cover)}
+                  className={cn(
+                    'h-full w-full object-cover',
+                    !enableSharedLayout && 'game-info-enter-cover',
+                  )}
+                />
+              ) : (
+                <div className="bg-muted/50 flex h-full w-full items-center justify-center">
+                  <Disc3Icon className="text-muted-foreground/40 size-10" />
+                </div>
+              )}
+            </SkeletonTransition>
           </motion.div>
         </div>
       </div>
@@ -126,7 +141,15 @@ export function OstAlbumHero({
           transition={{ type: 'spring', stiffness: 320, damping: 30 }}
           className="line-clamp-2 text-lg font-semibold tracking-tight sm:text-xl"
         >
-          {ostItem?.name || '正在打开专辑...'}
+          {isLoading ? (
+            <span
+              role="status"
+              aria-label="加载专辑中"
+              className="bg-muted block h-7 w-48 max-w-full rounded-md motion-safe:animate-pulse"
+            />
+          ) : (
+            ostItem?.name || '无法读取专辑'
+          )}
         </motion.h1>
 
         {songCount > 0 || actions ? (

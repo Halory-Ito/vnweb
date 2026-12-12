@@ -2,6 +2,7 @@ type GameCardProps = {
   id: string
   title: string
   cover: string
+  coverPriority?: 'high' | 'eager'
   href?: string
   publishAt: string
   lastRunAt: string

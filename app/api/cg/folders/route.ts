@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { CGTable, GameInfoTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
 import { getCgCategoryLabelServer } from '@/lib/server/cg-storage'
+import { folderPage, pageSlice } from '@/lib/server/folder-page'
 
 import type { CgFoldersSort, CgGameFolder, CgPreviewItem } from '@/types/cg'
 
@@ -56,6 +57,10 @@ export async function GET(req: NextRequest) {
       .from(GameInfoTable)
 
     const games = includeNsfw ? await gameQuery : await gameQuery.where(eq(GameInfoTable.nsfw, 0))
+    if (!keyword && req.nextUrl.searchParams.has('pageSize'))
+      return NextResponse.json({
+        data: await folderPage('cg', games, sort, req.nextUrl.searchParams),
+      })
 
     const cgRows = await db
       .select({
@@ -181,7 +186,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       data: {
-        items,
+        total: items.length,
+        items: pageSlice(items, req.nextUrl.searchParams),
         summary: {
           totalGames: games.length,
           gamesWithCgs,

@@ -26,7 +26,7 @@ export function CharacterBatchImportProgress({
     <div className="bg-muted/30 space-y-3 rounded-xl p-3">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="min-w-0 flex-1 truncate font-medium">
-          {isImporting ? `正在导入：${progress.currentGameTitle}` : '导入统计'}
+          {isImporting ? `${progress.currentGameTitle}` : '导入统计'}
         </span>
         <span className="text-muted-foreground shrink-0 tabular-nums">
           {progress.current} / {progress.total}

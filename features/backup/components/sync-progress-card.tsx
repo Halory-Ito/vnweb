@@ -2,6 +2,7 @@
 
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
+import { Spinner } from '@/components/ui/spinner'
 import { formatBackupSize } from '@/features/backup/lib/format-backup-size'
 
 import type { SyncTaskProgress } from '@/features/backup/sync-server-api'
@@ -29,7 +30,9 @@ export function SyncProgressCard({ progress, fallbackLabel }: Props) {
   return (
     <div className="border-border/70 space-y-2.5 rounded-lg border p-3">
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="truncate font-medium">{progress?.message || fallbackLabel}</span>
+        <span className="truncate font-medium">
+          {progress?.message || <Spinner aria-label={fallbackLabel} />}
+        </span>
         <span className="text-muted-foreground shrink-0 tabular-nums">{percent}%</span>
       </div>
       <Progress value={percent} />

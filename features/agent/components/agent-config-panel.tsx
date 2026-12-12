@@ -65,7 +65,7 @@ export function AgentConfigPanel({ config, isLoading, isSaving, save }: AgentCon
         {isLoading ? (
           <div className="text-muted-foreground flex items-center gap-2 text-sm">
             <Spinner />
-            加载中…
+            <span className="sr-only">加载中…</span>
           </div>
         ) : config.configs.length === 0 ? (
           <Empty className="h-full border-0">

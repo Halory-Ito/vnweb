@@ -12,7 +12,9 @@ export const importOstToolInputSchema = {
     },
     source: {
       type: 'string',
-      description: '音源：meting-api；应与 search_game_ost 返回的专辑 source 一致',
+      enum: ['meting-api', 'netease'],
+      description:
+        '选择已启用的 meting-api（Meting SDK）或 netease（Enhanced API），省略时自动选择。导入时沿用搜索返回的 source。',
     },
     albumId: {
       type: 'string',

@@ -1,7 +1,5 @@
 'use client'
 
-import { Loader2Icon } from 'lucide-react'
-
 import { CharacterFormFields } from './character-form-fields'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -109,14 +108,7 @@ function CharacterFormDialogBody({
               取消
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <Loader2Icon className="animate-spin" />
-                  保存中...
-                </>
-              ) : (
-                '保存'
-              )}
+              <BusyLabel busy={isSubmitting}>保存</BusyLabel>
             </Button>
           </DialogFooter>
         </form>

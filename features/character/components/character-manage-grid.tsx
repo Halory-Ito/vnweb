@@ -1,11 +1,13 @@
 'use client'
 
 import { AlertCircleIcon, DownloadIcon, Loader2Icon, PlusIcon } from 'lucide-react'
+import { useMemo } from 'react'
 
 import { CharacterManageCard } from './character-manage-card'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
 import { Skeleton } from '@/components/ui/skeleton'
+import { WindowedGrid } from '@/components/windowed-grid'
 
 import type { CharacterRecord } from '@/types/character'
 
@@ -49,6 +51,7 @@ export function CharacterManageGrid({
   onDelete,
   onToggleSelect,
 }: CharacterManageGridProps) {
+  const selected = useMemo(() => new Set(selectedIds), [selectedIds])
   if (isLoading) {
     return (
       <div className={GRID_CLASS} aria-label="正在加载角色列表">
@@ -101,25 +104,25 @@ export function CharacterManageGrid({
       {isRefetching ? (
         <div className="bg-background/85 fixed right-5 bottom-5 z-20 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs shadow-xs backdrop-blur-xs">
           <Loader2Icon className="size-3 animate-spin" />
-          更新中
+          <span className="sr-only">更新中</span>
         </div>
       ) : null}
 
-      <div className={GRID_CLASS}>
-        {characters.map((character) => (
+      <WindowedGrid className={GRID_CLASS} items={characters}>
+        {(character) => (
           <CharacterManageCard
             key={character.id}
             character={character}
             isEditMode={isEditMode}
             selectionMode={selectionMode}
-            isSelected={selectedIds.includes(character.id)}
+            isSelected={selected.has(character.id)}
             onView={onView}
             onEdit={onEdit}
             onDelete={onDelete}
             onToggleSelect={onToggleSelect}
           />
-        ))}
-      </div>
+        )}
+      </WindowedGrid>
     </div>
   )
 }

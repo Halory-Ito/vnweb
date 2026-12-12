@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -19,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
 
 import type { GameImagePagination } from '@/hooks/use-game-image-pagination'
 import type {
@@ -78,13 +80,15 @@ export function GameImageSearchDialog({
 }: GameImageSearchDialogProps) {
   const sourceOption = sources.find((option) => option.id === source)
   const hasSources = sources.length > 0
-  const sourcePlaceholder = isLoadingSources
-    ? '正在读取数据源'
-    : hasSourceSettingsError
-      ? '读取平台设置失败'
-      : hasSources
-        ? '选择数据源'
-        : `未开启${targetLabel}数据源`
+  const sourcePlaceholder = isLoadingSources ? (
+    <Spinner aria-label="读取数据源中" />
+  ) : hasSourceSettingsError ? (
+    '读取平台设置失败'
+  ) : hasSources ? (
+    '选择数据源'
+  ) : (
+    `未开启${targetLabel}数据源`
+  )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -150,7 +154,7 @@ export function GameImageSearchDialog({
               onClick={() => onSearch(imageType)}
               disabled={isSearching || !hasSources}
             >
-              {isSearching ? '搜索中...' : '搜索'}
+              <BusyLabel busy={isSearching}>搜索</BusyLabel>
             </Button>
           </div>
 

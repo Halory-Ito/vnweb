@@ -62,14 +62,16 @@ export function GameImageSearchGrid({
             {isSearching ? (
               <>
                 <Loader2Icon className="size-4 animate-spin" />
-                <span>搜索中...</span>
+                <span className="sr-only">搜索中</span>
               </>
             ) : (
               <span>暂无图片，请先执行搜索</span>
             )}
           </div>
         ) : (
-          <div className={cn('grid gap-2.5 sm:gap-3', GRID_COLUMNS_BY_TYPE[imageType])}>
+          <div
+            className={cn('enter-dialog grid gap-2.5 sm:gap-3', GRID_COLUMNS_BY_TYPE[imageType])}
+          >
             {images.map((item) => {
               const isSelected = selectedUrl === item.url
               const sizeText =

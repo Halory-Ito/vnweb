@@ -48,7 +48,7 @@ export default function GameLibraryLayout({ children }: { children: React.ReactN
                 className="h-full min-w-0 overflow-x-hidden"
                 defaultSize="16%"
               >
-                <div className="game-info-enter-sidebar h-full min-w-0">
+                <div className="h-full min-w-0">
                   <GameSidebar />
                 </div>
               </ResizablePanel>

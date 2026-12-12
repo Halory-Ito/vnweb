@@ -1,11 +1,10 @@
 'use client'
 
-import { Loader2Icon } from 'lucide-react'
-
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import { Textarea } from '@/components/ui/textarea'
 
 import type { CgImportController } from '@/features/cg/hooks/use-cg-import'
@@ -66,14 +65,7 @@ export function CgImportUrlTab({ imp }: { imp: CgImportController }) {
             disabled={imp.isBusy || !imp.hasGame || imp.parsedUrlCount === 0}
             onClick={() => void imp.submitUrls()}
           >
-            {imp.isImportingUrls ? (
-              <>
-                <Loader2Icon className="animate-spin" />
-                添加中...
-              </>
-            ) : (
-              `添加 CG (${imp.parsedUrlCount})`
-            )}
+            <BusyLabel busy={imp.isImportingUrls}>{`添加 CG (${imp.parsedUrlCount})`}</BusyLabel>
           </Button>
         </div>
       </div>

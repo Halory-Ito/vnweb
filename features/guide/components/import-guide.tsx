@@ -1,6 +1,6 @@
 'use client'
 
-import { ImportIcon, Loader2 } from 'lucide-react'
+import { ImportIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -99,14 +100,7 @@ export default function ImportGuide() {
               disabled={!canImport || isImporting}
               className="w-full sm:w-auto"
             >
-              {isImporting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  导入中...
-                </>
-              ) : (
-                '导入攻略'
-              )}
+              <BusyLabel busy={isImporting}>导入攻略</BusyLabel>
             </Button>
           </DialogFooter>
         </DialogContent>

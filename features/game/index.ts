@@ -40,3 +40,5 @@ export { getGameAveragePlaytime } from './game-average-playtime-api'
 export { getGamePilgrimage } from './game-pilgrimage-api'
 export { getGameSteamAchievements } from './game-achievements-api'
 export { getGameScreenshots, updateGameScreenshotSettings } from './game-screenshots-api'
+
+export { useMemoryMdx } from './hooks/use-memory-mdx'

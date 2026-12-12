@@ -9,6 +9,7 @@ import { OstCustomTrackRow } from './ost-custom-track-row'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
+import { Spinner } from '@/components/ui/spinner'
 
 import type { CustomOstTrackDraft } from '../hooks/use-ost-custom-tracks'
 
@@ -133,7 +134,7 @@ export function OstCustomForm({
         {uploadProgress ? (
           <div className="space-y-1.5">
             <div className="text-muted-foreground flex justify-between text-xs tabular-nums">
-              <span>正在上传本地歌曲...</span>
+              <Spinner aria-label="上传中" />
               <span>
                 {uploadProgress.done}/{uploadProgress.total} ({progressPercent}%)
               </span>

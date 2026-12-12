@@ -88,7 +88,7 @@ export async function importGameLibraryItem(
     return result.data
   }
 
-  const gameInfo = await getGameInfoByIdApi(item.id, provider)
+  const gameInfo = await getGameInfoByIdApi(item.id, provider, 'library-import')
   if (!gameInfo) throw new Error('未获取到游戏详情')
   await createGameInfoApi(gameInfo, { provider, externalId: item.id })
   return { status: 'imported' }

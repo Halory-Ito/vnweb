@@ -6,6 +6,7 @@ import GameUpdateDataDialog from './dialog/game-update-data-dialog'
 import { GameExternalSourceIdsEditor } from './game-external-source-ids-editor'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 
@@ -150,7 +151,7 @@ export function GameBasicInfoForm({ game }: { game: GameDetail }) {
         </fieldset>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" disabled={isSaving}>
-            {isSaving ? '保存中...' : '保存'}
+            <BusyLabel busy={isSaving}>保存</BusyLabel>
           </Button>
           <GameUpdateDataDialog
             gameId={game.id}

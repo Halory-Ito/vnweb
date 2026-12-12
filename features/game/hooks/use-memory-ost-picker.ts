@@ -1,9 +1,9 @@
 'use client'
-
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 
-import { getOstManageList, getOstSongs, getOstSongsByIdsApi } from '@/api'
+import { getOstManageList, getOstSongsByIdsApi } from '@/api'
+import { ostSongsQuery } from '@/lib/ost-queries'
 
 import type { OstSongItem } from '@/types'
 
@@ -40,8 +40,7 @@ export function useMemoryOstPicker(
   }, [albums, selectedAlbumId])
 
   const albumSongsQuery = useQuery({
-    queryKey: ['ost-songs', activeAlbumId],
-    queryFn: () => getOstSongs(activeAlbumId!),
+    ...ostSongsQuery(activeAlbumId),
     enabled: pickerOpen && activeAlbumId !== null,
   })
 

@@ -27,7 +27,8 @@ export function useGameCardTransition({
   const reduceMotion = useReducedMotion()
   const prefetchedImageRef = useRef<string | null>(null)
   const isDetailLink = gameHref.startsWith('/game/info/')
-  const { prefetchData, prefetchRouteAndData } = useGameDetailPrefetch(id, gameHref, isDetailLink)
+  const { prefetchData, prefetchRouteAndData, schedulePrefetch, cancelPrefetch } =
+    useGameDetailPrefetch(id, gameHref, isDetailLink)
   const layoutId = isDetailLink ? getGameCoverLayoutId(id, layoutScope) : undefined
   const sharedLayoutId = reduceMotion ? undefined : layoutId
 
@@ -60,6 +61,8 @@ export function useGameCardTransition({
     sharedLayoutId,
     isDetailLink,
     prefetchDetail,
+    scheduleDetail: () => schedulePrefetch(prefetchDetail),
+    cancelPrefetch,
     prefetchDetailData: prefetchData,
     activateTransition,
   }

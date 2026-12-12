@@ -29,6 +29,8 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
+import { LoadingRows } from '@/components/ui/loading'
 
 import type { GameMediaLinkItem } from '@/types'
 
@@ -408,14 +410,14 @@ export default function GameMediaManager({ gameId, mediaType }: GameMediaManager
 
       <div className="space-y-2 rounded-md border p-3">
         {isLoading ? (
-          <div className="text-muted-foreground text-sm">加载中...</div>
+          <LoadingRows count={4} rowClassName="h-20" />
         ) : filteredItems.length === 0 ? (
           <div className="text-muted-foreground text-sm">暂无{typeText}</div>
         ) : (
           currentItems.map((item) => (
             <div
               key={item.id}
-              className="flex items-start justify-between gap-3 rounded-md border p-3"
+              className="enter-dialog flex items-start justify-between gap-3 rounded-md border p-3"
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="font-medium">{item.name}</div>
@@ -509,7 +511,7 @@ export default function GameMediaManager({ gameId, mediaType }: GameMediaManager
                 void handleDelete(pendingDeleteItem)
               }}
             >
-              {isSubmitting ? '删除中...' : '确认删除'}
+              <BusyLabel busy={isSubmitting}>确认删除</BusyLabel>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

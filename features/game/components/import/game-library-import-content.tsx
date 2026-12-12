@@ -3,6 +3,7 @@ import { GameLibraryImportAccount } from './game-library-import-account'
 import { GameLibraryImportResults } from './game-library-import-results'
 import { Button } from '@/components/ui/button'
 import { DialogClose, DialogFooter } from '@/components/ui/dialog'
+import { BusyLabel } from '@/components/ui/loading'
 
 import type { GameLibraryImportProvider } from '../../data/game-library-import-providers'
 
@@ -34,7 +35,7 @@ export function GameLibraryImportContent({
           disabled={state.isSearching || state.isImporting || state.selectedCount === 0}
           onClick={state.handleImport}
         >
-          {state.isImporting ? '导入中...' : '导入已勾选游戏'}
+          <BusyLabel busy={state.isImporting}>导入已勾选游戏</BusyLabel>
         </Button>
       </DialogFooter>
     </div>

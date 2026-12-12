@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
 import { checkVndbTokenPermissions } from '@/lib/platform-account-utils'
 
 const messages = {
@@ -37,11 +38,13 @@ export function VndbPermissionsButton() {
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={label} className="max-w-[calc(100vw-2rem)] text-sm">
         <p role="status">
-          {check.isPending
-            ? '正在检查…'
-            : check.isError
-              ? '无法查询 VNDB 权限，请稍后重试。'
-              : check.data && messages[check.data]}
+          {check.isPending ? (
+            <Spinner aria-label="检查权限中" />
+          ) : check.isError ? (
+            '无法查询 VNDB 权限，请稍后重试。'
+          ) : (
+            check.data && messages[check.data]
+          )}
         </p>
       </PopoverContent>
     </Popover>

@@ -7,6 +7,7 @@ import { GameRatingPlatformButton } from './game-rating-platform-button'
 import { GameStatusEntryDialog } from './game-status-entry-dialog'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { LoadingRows } from '@/components/ui/loading'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useStatusPushColors } from '@/features/appearance'
 import {
@@ -131,10 +132,10 @@ export default function GameRatingDialog({
           </div>
 
           <div className="text-muted-foreground grid gap-2 text-sm" aria-live="polite">
-            {availability.isPending && <p>正在读取平台同步配置…</p>}
+            {availability.isPending && <LoadingRows count={2} rowClassName="h-7" />}
             {availability.isError && <p>无法读取平台同步配置</p>}
             {visiblePlatforms.length > 0 && (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="enter-dialog grid grid-cols-2 gap-2">
                 {visiblePlatforms.map((platform) => (
                   <GameRatingPlatformButton
                     key={platform.provider}

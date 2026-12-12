@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function BackupPage() {
   return (
     <BackupSettingsProvider>
-      <div className="space-y-6">
+      <div className="enter-panels space-y-6">
         <SyncServerPanel />
         <BackupContentSection />
         <GameSaveSection />

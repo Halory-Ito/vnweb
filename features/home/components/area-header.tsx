@@ -1,11 +1,13 @@
 import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
+import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 
 import type { LucideIcon } from 'lucide-react'
 
 type AreaHeader = {
   icon: LucideIcon
   title: string
-  count: number
+  count: number | undefined
 }
 
 export default function AreaHeader({ icon: Icon, title, count }: AreaHeader) {
@@ -15,9 +17,15 @@ export default function AreaHeader({ icon: Icon, title, count }: AreaHeader) {
       <div className="flex items-center gap-2">
         <div className="text-lg font-bold">{title}</div>
         <div>
-          <Badge variant="outline" className="m-0">
-            共 {count} 项
-          </Badge>
+          <SkeletonTransition loading={count === undefined}>
+            {count === undefined ? (
+              <Skeleton className="h-5 w-14" />
+            ) : (
+              <Badge variant="outline" className="m-0">
+                共 {count} 项
+              </Badge>
+            )}
+          </SkeletonTransition>
         </div>
       </div>
     </div>

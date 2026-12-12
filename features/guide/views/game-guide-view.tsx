@@ -7,6 +7,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
+import { DetailSkeleton } from '@/components/ui/loading'
 import { getGuideApi } from '@/features/guide'
 import { CompleteAllButton } from '@/features/guide/components/complete-all-botton'
 import { GameGuideCharacterPanel } from '@/features/guide/components/game-guide-character-panel'
@@ -37,11 +38,7 @@ export default function GameGuideView({ gameId }: { gameId: number }) {
   } = useGuide(guide ?? null, gameId)
 
   if (isLoading) {
-    return (
-      <div className="flex h-48 items-center justify-center">
-        <div className="text-muted-foreground text-sm">加载中...</div>
-      </div>
-    )
+    return <DetailSkeleton />
   }
 
   if (!guide) {
@@ -66,7 +63,7 @@ export default function GameGuideView({ gameId }: { gameId: number }) {
     : null
 
   return (
-    <div className="w-full space-y-4 pt-2">
+    <div className="enter-page w-full space-y-4 pt-2">
       <GuideDetailHeader
         title="攻略进度"
         description={`${totalProgress.completed}/${totalProgress.total} 步骤完成`}

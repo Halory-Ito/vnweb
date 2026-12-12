@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 
+import { LoadingRows } from '@/components/ui/loading'
 import { PlatformSettings } from '@/features/settings'
 
 import type { Metadata } from 'next'
@@ -14,7 +15,7 @@ function SyncPageContent() {
 
 export default function SyncPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LoadingRows count={6} className="py-4" rowClassName="h-14" />}>
       <SyncPageContent />
     </Suspense>
   )

@@ -1,5 +1,4 @@
 'use client'
-
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -9,8 +8,8 @@ import { METING_ID_PATTERN } from '../meting-types'
 import { searchOstAlbumsPage } from '../ost-api'
 import { useOstCustomTracks } from './use-ost-custom-tracks'
 import { DEFAULT_OST_SEARCH_PAGE_SIZE, type OstSearchSession } from './use-ost-search-results'
-import { getGameCardList } from '@/api'
 import { useEnabledPlatforms } from '@/hooks/use-enabled-platforms'
+import { gameOptionsQuery } from '@/lib/game-library-queries'
 
 import type { MetingServer } from '../meting-types'
 import type { UnifiedAlbumDetails, UnifiedSearchResult } from '../types'
@@ -80,8 +79,7 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
   const version = useRef(0)
   const searchSessionId = useRef(0)
   const { data: gameCards = [] } = useQuery({
-    queryKey: ['game-cards'],
-    queryFn: () => getGameCardList(),
+    ...gameOptionsQuery,
     enabled: open,
   })
 
@@ -92,6 +90,13 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
     setShowResults(false)
   }
 
+  useEffect(() => {
+    version.current++
+    setAlbums([])
+    setSearchSession(null)
+    setShowResults(false)
+    setTrackPickerOpen(false)
+  }, [activeService])
   const hasAvailableOnlineService = availableServices.length > 0
   const resetCustomTracks = customTracks.resetTracks
 
@@ -163,17 +168,21 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
   const search = useMutation({
     mutationFn: async () => {
       const current = ++version.current
+      if (!activeService) return
+      const platform = activeService === 'enhanced-api' ? 'enhanced' : 'meting'
       const targetKeyword = keyword
       setAlbums([])
       setSearchSession(null)
       try {
         const result = await searchOstAlbumsPage(targetKeyword, {
+          service: platform,
           page: 1,
           pageSize: DEFAULT_OST_SEARCH_PAGE_SIZE,
         })
         if (current !== version.current) return
         if (result.items.length > 0) {
           setSearchSession({
+            service: platform,
             id: ++searchSessionId.current,
             keyword: targetKeyword,
             initialPage: result,

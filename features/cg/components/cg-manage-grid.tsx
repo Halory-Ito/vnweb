@@ -1,11 +1,13 @@
 'use client'
 
 import { AlertCircleIcon, DownloadIcon, Loader2Icon } from 'lucide-react'
+import { useMemo } from 'react'
 
 import { CgManageCard } from './cg-manage-card'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
 import { Skeleton } from '@/components/ui/skeleton'
+import { WindowedGrid } from '@/components/windowed-grid'
 
 import type { CgRecord } from '@/types/cg'
 
@@ -47,6 +49,7 @@ export function CgManageGrid({
   onDelete,
   onToggleSelect,
 }: CgManageGridProps) {
+  const selected = useMemo(() => new Set(selectedIds), [selectedIds])
   if (isLoading) {
     return (
       <div className={GRID_CLASS} aria-label="正在加载 CG 列表">
@@ -93,25 +96,25 @@ export function CgManageGrid({
       {isRefetching ? (
         <div className="bg-background/85 fixed right-5 bottom-5 z-20 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs shadow-xs backdrop-blur-xs">
           <Loader2Icon className="size-3 animate-spin" />
-          更新中
+          <span className="sr-only">更新中</span>
         </div>
       ) : null}
 
-      <div className={GRID_CLASS}>
-        {cgs.map((cg) => (
+      <WindowedGrid className={GRID_CLASS} items={cgs}>
+        {(cg) => (
           <CgManageCard
             key={cg.id}
             cg={cg}
             isEditMode={isEditMode}
             selectionMode={selectionMode}
-            isSelected={selectedIds.includes(cg.id)}
+            isSelected={selected.has(cg.id)}
             onView={onView}
             onEdit={onEdit}
             onDelete={onDelete}
             onToggleSelect={onToggleSelect}
           />
-        ))}
-      </div>
+        )}
+      </WindowedGrid>
     </div>
   )
 }

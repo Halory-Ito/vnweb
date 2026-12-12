@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PvPlayback } from '@/features/pv'
 import { parseExternalSourceIds } from '@/lib/external-source-ids'
@@ -173,7 +174,7 @@ export default function GamePV({ gameId }: GamePVProps) {
                 key={item.id}
                 type="button"
                 onClick={() => setSelectedId(item.id)}
-                className={`w-full rounded-md border px-3 py-2 text-left text-sm transition-colors ${
+                className={`enter-list w-full rounded-md border px-3 py-2 text-left text-sm transition-colors ${
                   selectedId === item.id ? 'bg-muted border-primary' : 'hover:bg-muted/50'
                 }`}
               >
@@ -186,7 +187,7 @@ export default function GamePV({ gameId }: GamePVProps) {
 
       <div className="space-y-3 rounded-md border p-3">
         {selectedItem ? (
-          <div className="grid aspect-video overflow-hidden rounded-md border">
+          <div className="enter-page grid aspect-video overflow-hidden rounded-md border">
             <PvPlayback key={selectedItem.id} item={selectedItem} />
           </div>
         ) : (
@@ -233,7 +234,7 @@ export default function GamePV({ gameId }: GamePVProps) {
               disabled={isBinding}
               onClick={() => void handleConfirmBindSteamId()}
             >
-              {isBinding ? '同步中...' : '确定'}
+              <BusyLabel busy={isBinding}>确定</BusyLabel>
             </Button>
           </DialogFooter>
         </DialogContent>

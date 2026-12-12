@@ -12,6 +12,7 @@ import { useGameMediaSettings } from '../hooks/use-game-media-settings'
 import { imageFieldLabelMap, imageFieldList, type ImageField } from '../lib/game-settings-media'
 import { GameSettingsMediaDialogs } from './game-settings-media-dialogs'
 import { Button } from '@/components/ui/button'
+import { BusyLabel } from '@/components/ui/loading'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { buildGameImagePreviewUrl } from '@/lib/game-image-preview'
 
@@ -146,7 +147,7 @@ export function GameSettingsMedia({ game, gameTitle }: { game: GameDetail; gameT
         disabled={save.isPending || hasPendingLocalization || !hasChanges}
         onClick={() => save.mutate()}
       >
-        {save.isPending ? '保存中...' : '保存'}
+        <BusyLabel busy={save.isPending}>保存</BusyLabel>
       </Button>
       <GameSettingsMediaDialogs settings={settings} />
     </div>

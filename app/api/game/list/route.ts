@@ -1,15 +1,35 @@
 import { desc, eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 
-import { GameInfoTable, GamePlayTable, GameRecordTable } from '@/db/schema'
+import { GameInfoTable, GamePlayTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
-import { buildLatestTimerEndAtMap } from '@/lib/server/game-last-run'
 import { gameMetadataSearchColumns, getGameSearchMetadata } from '@/lib/server/game-metadata-search'
+import { latestGameRuns } from '@/lib/server/latest-game-runs'
 
 const getGameCardList = async (req: NextRequest) => {
   try {
     const includeNsfw =
       (req.nextUrl.searchParams.get('includeNsfw') || 'true').trim().toLowerCase() !== 'false'
+
+    if (req.nextUrl.searchParams.get('view') === 'options') {
+      const options = await db
+        .select({
+          id: GameInfoTable.id,
+          name: GameInfoTable.name,
+          nameCn: GameInfoTable.nameCn,
+          cover: GameInfoTable.cover,
+        })
+        .from(GameInfoTable)
+        .where(includeNsfw ? undefined : eq(GameInfoTable.nsfw, 0))
+        .orderBy(desc(GameInfoTable.id))
+      return NextResponse.json({
+        data: options.map((row) => ({
+          id: String(row.id),
+          title: row.nameCn || row.name,
+          cover: row.cover || '/cover/wa2.jpg',
+        })),
+      })
+    }
 
     const gameListQuery = db
       .select({
@@ -37,15 +57,7 @@ const getGameCardList = async (req: NextRequest) => {
       })
       .from(GamePlayTable)
 
-    const recordRows = await db
-      .select({
-        gameId: GameRecordTable.gameId,
-        playDate: GameRecordTable.playDate,
-        playTime: GameRecordTable.playTime,
-      })
-      .from(GameRecordTable)
-
-    const latestTimerEndAtMap = buildLatestTimerEndAtMap(recordRows)
+    const latestTimerEndAtMap = await latestGameRuns()
 
     const playMap = new Map(
       plays.map((play) => [

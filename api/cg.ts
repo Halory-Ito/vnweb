@@ -3,6 +3,9 @@ import { api } from '@/lib/request-utils'
 import type { CgFoldersResponse, CgFoldersSort, CgLocalizeResult, CgRecord } from '@/types/cg'
 
 export async function getCgFoldersApi(params: {
+  page?: number
+  pageSize?: number
+  signal?: AbortSignal
   includeNsfw: boolean
   keyword?: string
   sort?: CgFoldersSort
@@ -10,7 +13,8 @@ export async function getCgFoldersApi(params: {
   const res = await api.request<{ data: CgFoldersResponse }>({
     method: 'GET',
     url: '/cg/folders',
-    params,
+    signal: params.signal,
+    params: { ...params, signal: undefined },
   })
   return res.data.data
 }

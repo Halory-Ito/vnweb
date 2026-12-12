@@ -1,5 +1,4 @@
 'use client'
-
 import {
   DatabaseIcon,
   FileCode2Icon,
@@ -19,7 +18,6 @@ import {
   getProviderDisplayName,
   getScannerStatus,
   SCAN_PROGRESS_INDICATOR_CLASS,
-  supportsCharacterDownload,
 } from '../lib/scan-helpers'
 import { ScanStatusBadge } from './scan-status-badge'
 import { Button } from '@/components/ui/button'
@@ -30,7 +28,10 @@ import { cn } from '@/lib/utils'
 import type { ScannerItem } from '../types'
 
 type ScanDirectoryRowProps = {
+  canDownloadCharacters: boolean
+  ready: boolean
   item: ScannerItem
+  busy: boolean
   isScanning: boolean
   onStart: (id: number) => void
   onStop: (id: number) => void
@@ -41,6 +42,9 @@ type ScanDirectoryRowProps = {
 
 function ScanDirectoryRowComponent({
   item,
+  ready,
+  canDownloadCharacters,
+  busy,
   isScanning,
   onStart,
   onStop,
@@ -69,15 +73,13 @@ function ScanDirectoryRowComponent({
             </span>
             <span className="bg-muted/50 dark:bg-muted/35 text-muted-foreground inline-flex items-center gap-1 rounded-md px-2 py-0.5">
               <ModeIcon className="size-3 shrink-0" />
-              <span>
-                {item.scanMode === 0 ? `层级扫描 · L${item.scanLevel}` : '可执行文件扫描'}
-              </span>
+              <span>{item.scanMode === 0 ? '层级扫描' : '可执行文件扫描'}</span>
             </span>
             <span className="bg-muted/50 dark:bg-muted/35 text-muted-foreground inline-flex items-center gap-1 rounded-md px-2 py-0.5">
               <Gamepad2Icon className="size-3 shrink-0" />
               <span>{item.gameCount ?? 0} 款游戏</span>
             </span>
-            {item.downloadCharacters && supportsCharacterDownload(item.provider) ? (
+            {item.downloadCharacters && canDownloadCharacters ? (
               <span className="bg-muted/50 dark:bg-muted/35 text-muted-foreground inline-flex items-center gap-1 rounded-md px-2 py-0.5">
                 <UsersIcon className="size-3 shrink-0" />
                 <span>含角色</span>
@@ -104,6 +106,7 @@ function ScanDirectoryRowComponent({
                 type="button"
                 variant="outline"
                 size="icon-sm"
+                disabled={(busy || !ready) && !isScanning}
                 onClick={() => (isScanning ? onStop(item.id) : onStart(item.id))}
                 aria-label={isScanning ? '停止扫描' : '开始扫描'}
               >
@@ -123,7 +126,7 @@ function ScanDirectoryRowComponent({
                 type="button"
                 variant="outline"
                 size="icon-sm"
-                disabled={isScanning}
+                disabled={busy || !ready}
                 onClick={() => onSubdirs(item.id)}
                 aria-label="选择子目录"
               >
@@ -139,7 +142,7 @@ function ScanDirectoryRowComponent({
                 type="button"
                 variant="outline"
                 size="icon-sm"
-                disabled={isScanning}
+                disabled={busy}
                 onClick={() => onEdit(item.id)}
                 aria-label="修改目录"
               >
@@ -155,7 +158,7 @@ function ScanDirectoryRowComponent({
                 type="button"
                 variant="outline"
                 size="icon-sm"
-                disabled={isScanning}
+                disabled={busy}
                 onClick={() => onDelete(item.id)}
                 aria-label="删除目录"
                 className="text-muted-foreground hover:text-destructive hover:border-destructive/40"

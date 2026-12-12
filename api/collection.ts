@@ -12,6 +12,15 @@ export const createCollection = async (name: string) => {
   return (response.data as { data: { id: number; name: string } }).data
 }
 
+export async function addGamesToCollection(collectionId: number, gameIds: string[]) {
+  const res = await api.request<{ data: { successCount: number } }>({
+    method: 'POST',
+    url: '/collection/' + collectionId + '/game',
+    data: { gameIds: gameIds.map(Number) },
+  })
+  return res.data.data.successCount
+}
+
 export const addGameToCollection = async (collectionId: number, gameId: number) => {
   const response = await api.post(`/collection/${collectionId}/game`, {
     gameId,

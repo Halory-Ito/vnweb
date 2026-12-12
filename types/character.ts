@@ -112,6 +112,7 @@ export type CharacterImportResult = {
 }
 
 export type CharacterFoldersResponse = {
+  total?: number
   items: CharacterGameFolder[]
   summary: {
     totalGames: number

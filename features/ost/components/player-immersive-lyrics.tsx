@@ -20,6 +20,7 @@ import { LumiereStage } from './visualizer/lumiere-stage'
 import { MonetStage } from './visualizer/monet-stage'
 import { PartitaStage } from './visualizer/partita-stage'
 import { VisualizerCanvas } from './visualizer/visualizer-canvas'
+import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 
 import type { PlayerAlbum, useGlobalSongPlayer } from '../hooks/use-song-player'
@@ -164,7 +165,11 @@ export function PlayerImmersiveLyrics({
             <div className="space-y-1.5">
               <h2 className="text-2xl font-bold tracking-tight sm:text-4xl">{song.name}</h2>
               <p className="text-muted-foreground text-sm sm:text-base">
-                {lyrics.loading ? '正在加载歌词…' : lyrics.text || '纯音乐，请欣赏'}
+                {lyrics.loading ? (
+                  <Spinner className="mx-auto" aria-label="加载歌词中" />
+                ) : (
+                  lyrics.text || '纯音乐，请欣赏'
+                )}
               </p>
             </div>
           </div>

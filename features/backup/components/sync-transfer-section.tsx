@@ -5,6 +5,7 @@ import { FolderDownIcon, FolderUpIcon, Loader2Icon, RefreshCwIcon } from 'lucide
 import { SyncProgressCard } from './sync-progress-card'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { Spinner } from '@/components/ui/spinner'
 import { useSyncServer } from '@/features/backup/hooks/use-sync-server'
 import { cn } from '@/lib/utils'
 
@@ -40,13 +41,15 @@ export function SyncTransferSection({
   isDownloading,
   downloadProgress,
 }: TransferState) {
-  const remoteDateText = !activeConfig
-    ? '未启用服务器'
-    : isCheckingRemote
-      ? '检测中...'
-      : remoteStatus?.exists
-        ? formatRemoteDate(remoteStatus.backupDate)
-        : '暂无远端备份'
+  const remoteDateText = !activeConfig ? (
+    '未启用服务器'
+  ) : isCheckingRemote ? (
+    <Spinner aria-label="检测中" />
+  ) : remoteStatus?.exists ? (
+    formatRemoteDate(remoteStatus.backupDate)
+  ) : (
+    '暂无远端备份'
+  )
 
   return (
     <div className="border-border/60 space-y-4 border-t pt-4">
@@ -63,12 +66,12 @@ export function SyncTransferSection({
           ) : (
             <FolderUpIcon className="size-4" />
           )}
-          {isUploading ? '上传中...' : '立即上传'}
+          {'立即上传'}
         </Button>
       </div>
 
       {isUploading ? (
-        <SyncProgressCard progress={uploadProgress} fallbackLabel="正在打包压缩..." />
+        <SyncProgressCard progress={uploadProgress} fallbackLabel="打包压缩中" />
       ) : null}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -104,13 +107,13 @@ export function SyncTransferSection({
             ) : (
               <FolderDownIcon className="size-4" />
             )}
-            {isDownloading ? '拉取中...' : '下载'}
+            {'下载'}
           </Button>
         </div>
       </div>
 
       {isDownloading ? (
-        <SyncProgressCard progress={downloadProgress} fallbackLabel="准备拉取远端备份..." />
+        <SyncProgressCard progress={downloadProgress} fallbackLabel="准备下载备份" />
       ) : null}
     </div>
   )

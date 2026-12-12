@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { GamePlayTable, GameRecordTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
 import { ensureGameCompletionSchema, isCompletedStatus } from '@/lib/server/game-completion'
+import { recordRange } from '@/lib/server/record-range'
 
 // 目标进度：今日游玩时长 + 今年完成游戏数
 async function getGoalProgress() {
@@ -20,6 +21,7 @@ async function getGoalProgress() {
         playTime: GameRecordTable.playTime,
       })
       .from(GameRecordTable)
+      .where(recordRange(today, today))
 
     let todaySeconds = 0
     for (const record of records) {

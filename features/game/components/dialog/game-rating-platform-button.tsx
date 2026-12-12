@@ -1,8 +1,8 @@
-import { LoaderCircle } from 'lucide-react'
 import Link from 'next/link'
 import { Popover as PopoverPrimitive } from 'radix-ui'
 
 import { Button } from '@/components/ui/button'
+import { BusyLabel } from '@/components/ui/loading'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { GAME_STATUS_PUSH_LABELS, GAME_STATUS_SYNC_LABELS } from '@/lib/settings/game-status-sync'
 
@@ -66,14 +66,7 @@ export function GameRatingPlatformButton({
         disabled={disabled || !ready}
         onClick={onSync}
       >
-        {syncing ? (
-          <>
-            <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" />
-            同步中…
-          </>
-        ) : (
-          content
-        )}
+        <BusyLabel busy={syncing}>{content}</BusyLabel>
       </Button>
     )
   }

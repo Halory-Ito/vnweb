@@ -3,16 +3,11 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
+import { lookupErrorMessage } from './use-manual-import'
 import { updateGameInfoById } from '@/api'
 import { getGameInfoByIdApi, searchGameByNameApi } from '@/features/game/import-api'
-import { useEnabledPlatforms } from '@/hooks/use-enabled-platforms'
 
 import type { GameInfo } from '@/types/game'
-
-const UPDATE_DATA_PROVIDERS = [
-  { value: 'bangumi', label: 'Bangumi' },
-  { value: 'steamgriddb', label: 'SteamGrid DB' },
-] as const
 
 type GameSearchItem = {
   id: string
@@ -44,11 +39,13 @@ export const fieldConfigs = [
 type GameInfoFieldKey = (typeof fieldConfigs)[number]['key']
 
 export function useGameUpdateData({
+  activeProvider,
   gameId,
   initialKeyword,
   open,
   onOpenChange,
 }: {
+  activeProvider: string
   gameId: number
   initialKeyword?: string
   open: boolean
@@ -57,15 +54,6 @@ export function useGameUpdateData({
   const pageSize = 5
   const router = useRouter()
   const queryClient = useQueryClient()
-  const { isPlatformEnabled } = useEnabledPlatforms()
-  const enabledProviders = useMemo(
-    () => UPDATE_DATA_PROVIDERS.filter((item) => isPlatformEnabled(item.value, 'game-metadata')),
-    [isPlatformEnabled],
-  )
-  const [provider, setProvider] = useState('bangumi')
-  const activeProvider = enabledProviders.some((item) => item.value === provider)
-    ? provider
-    : (enabledProviders[0]?.value ?? '')
   const [keyword, setKeyword] = useState('')
   const [results, setResults] = useState<GameSearchItem[]>([])
   const [searchPage, setSearchPage] = useState(1)
@@ -116,6 +104,8 @@ export function useGameUpdateData({
       if (response.items.length === 0) {
         toast.error('未搜索到结果')
       }
+    } catch (error) {
+      toast.error(lookupErrorMessage(error, '搜索失败，请稍后重试'))
     } finally {
       setIsSearching(false)
     }
@@ -146,6 +136,8 @@ export function useGameUpdateData({
       setSelectedId(id)
       setFetchedInfo(info)
       selectAllFields()
+    } catch (error) {
+      toast.error(lookupErrorMessage(error, '获取资料失败，请稍后重试'))
     } finally {
       setIsFetchingInfo(false)
     }
@@ -179,11 +171,18 @@ export function useGameUpdateData({
       if (!selectedFields[field.key]) {
         continue
       }
-      payload[field.key] = fetchedInfo[field.key]
+      const value = fetchedInfo[field.key]
+      if (
+        value == null ||
+        (Array.isArray(value) && !value.length) ||
+        (typeof value === 'string' && !value.trim())
+      )
+        continue
+      payload[field.key] = value
     }
 
     if (Object.keys(payload).length === 0) {
-      toast.error('请至少选择一个属性')
+      toast.error('请选择有数据的属性')
       return
     }
 
@@ -213,9 +212,6 @@ export function useGameUpdateData({
   const totalPages = Math.max(1, Math.ceil(searchTotal / pageSize))
 
   return {
-    enabledProviders,
-    activeProvider,
-    setProvider,
     keyword,
     setKeyword,
     results,

@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { BusyLabel } from '@/components/ui/loading'
 import { getCharacterDisplayName } from '@/features/character/lib/character-format'
 
 import type { CharacterRecord } from '@/types/character'
@@ -36,13 +37,11 @@ export function CharacterDeleteDialog({
   let title = '确认删除角色'
   let description = '此操作不可恢复。'
   let actionLabel = '确认删除'
-  let loadingLabel = '删除中...'
 
   if (clearFolderTitle) {
     title = '确认清空角色信息'
     description = `将删除「${clearFolderTitle}」的全部角色数据及本地角色图片，此操作不可恢复。`
     actionLabel = '确认清空'
-    loadingLabel = '清空中...'
   } else if (batchCount > 0) {
     title = '确认批量删除角色'
     description = `将删除选中的 ${batchCount} 名角色及其未被引用的本地图片，此操作不可恢复。`
@@ -68,7 +67,7 @@ export function CharacterDeleteDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isSubmitting}>取消</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={isSubmitting} onClick={onConfirm}>
-            {isSubmitting ? loadingLabel : actionLabel}
+            <BusyLabel busy={isSubmitting}>{actionLabel}</BusyLabel>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

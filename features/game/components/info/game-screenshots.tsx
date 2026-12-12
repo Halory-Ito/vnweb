@@ -8,6 +8,7 @@ import { GameScreenshotsToolbar } from './game-screenshots-toolbar'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
 import { Skeleton } from '@/components/ui/skeleton'
+import { enterCards } from '@/lib/content-entrance'
 
 const SCREENSHOT_GRID_CLASS = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
 
@@ -111,7 +112,7 @@ export default function GameScreenshots({ gameId }: { gameId: number }) {
         </div>
       ) : (
         <>
-          <div className={SCREENSHOT_GRID_CLASS}>
+          <div ref={enterCards} className={SCREENSHOT_GRID_CLASS}>
             {screenshots.visibleItems.map((item) => {
               const hasImage = Boolean(item.url) && !screenshots.failedIds.includes(item.id)
               return (

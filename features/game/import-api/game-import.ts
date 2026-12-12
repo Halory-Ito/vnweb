@@ -9,11 +9,15 @@ import { api } from '@/lib/request-utils'
 import type { GameSearchResult } from './types'
 import type { GameInfo } from '@/types/game'
 
-export const getGameInfoByIdApi = async (id: string, provider: string) => {
+export const getGameInfoByIdApi = async (
+  id: string,
+  provider: string,
+  purpose?: 'library-import',
+) => {
   // 优先通过插件注册中心分发
   const plugin = getProviderById(provider)
   if (plugin?.type === 'provider' && plugin.getById) {
-    return plugin.getById(id)
+    return plugin.getById(id, purpose)
   }
 
   // 兼容旧逻辑
@@ -37,11 +41,12 @@ export const searchGameByNameApi = async (
   provider: string,
   offset: number = 0,
   limit: number = 10,
+  purpose?: 'sync-entry',
 ) => {
   // 优先通过插件注册中心分发
   const plugin = getProviderById(provider)
   if (plugin?.type === 'provider' && plugin.searchByName) {
-    return plugin.searchByName(keyword, offset, limit)
+    return plugin.searchByName(keyword, offset, limit, purpose)
   }
 
   // 兼容旧逻辑

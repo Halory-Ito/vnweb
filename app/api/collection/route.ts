@@ -2,15 +2,9 @@ import dayjs from 'dayjs'
 import { desc, eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 
-import {
-  CollectionGameTable,
-  CollectionTable,
-  GameInfoTable,
-  GamePlayTable,
-  GameRecordTable,
-} from '@/db/schema'
+import { CollectionGameTable, CollectionTable, GameInfoTable, GamePlayTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
-import { buildLatestTimerEndAtMap } from '@/lib/server/game-last-run'
+import { latestGameRuns } from '@/lib/server/latest-game-runs'
 
 import type { CollectionGameItem } from '@/types'
 
@@ -58,18 +52,7 @@ const getCollections = async () => {
       .leftJoin(GamePlayTable, eq(CollectionGameTable.gameId, GamePlayTable.gameId))
       .orderBy(desc(CollectionGameTable.id))
 
-    const latestTimerEndAtMap =
-      links.length > 0
-        ? buildLatestTimerEndAtMap(
-            await db
-              .select({
-                gameId: GameRecordTable.gameId,
-                playDate: GameRecordTable.playDate,
-                playTime: GameRecordTable.playTime,
-              })
-              .from(GameRecordTable),
-          )
-        : new Map<number, string>()
+    const latestTimerEndAtMap = links.length ? await latestGameRuns() : new Map<number, string>()
 
     const grouped = new Map<number, CollectionGameItem[]>()
 

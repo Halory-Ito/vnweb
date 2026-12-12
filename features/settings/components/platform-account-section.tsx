@@ -1,6 +1,6 @@
 'use client'
 
-import { ExternalLink, Loader2, RefreshCw, Unlink } from 'lucide-react'
+import { ExternalLink, RefreshCw, Unlink } from 'lucide-react'
 
 import { AccountBindForm } from './platform-account-bind-form'
 import { AccountCardSkeleton, AccountInfo } from './platform-account-info'
@@ -9,6 +9,7 @@ import {
   type PlatformCredentialLinkProps,
 } from './platform-credential-link'
 import { Button } from '@/components/ui/button'
+import { BusyLabel } from '@/components/ui/loading'
 import { type ThirdPartyAccountItem } from '@/lib/platform-account-utils'
 
 export type PlatformProvider = 'steam' | 'bangumi' | 'vndb' | 'ymgal'
@@ -94,17 +95,12 @@ export function PlatformAccountSection({
                 disabled={isProcessing}
                 onClick={onSyncPlaytime}
               >
-                {isProcessing ? (
-                  <>
-                    <Loader2 className="animate-spin" />
-                    同步中...
-                  </>
-                ) : (
+                <BusyLabel busy={isProcessing}>
                   <>
                     <RefreshCw />
                     同步游戏时长
                   </>
-                )}
+                </BusyLabel>
               </Button>
             )}
             <Button

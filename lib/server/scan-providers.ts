@@ -1,5 +1,6 @@
 import axios from 'axios'
 
+import { isPlatformEnabledOnServer } from './platform-visibility'
 import { fetchSteamAppDetails, toSteamStoreUrl } from '@/app/api/game/steam-import/_shared'
 import { mapBGMSubjectToGameInfo } from '@/features/game/import-api'
 import { readPlatformSettings } from '@/lib/server/platform-settings'
@@ -8,14 +9,7 @@ import { BGMClient, SGDBClient, VNDBClient } from '@/lib/vndb-client'
 
 import type { GameInfo } from '@/types/game'
 
-export const SCAN_PROVIDER_IDS = [
-  'bangumi',
-  'vndb',
-  'ymgal',
-  'steam',
-  'steamgriddb',
-  'local',
-] as const
+export const SCAN_PROVIDER_IDS = ['bangumi', 'vndb', 'ymgal', 'steam', 'steamgriddb'] as const
 export type ScanProviderId = (typeof SCAN_PROVIDER_IDS)[number]
 
 export const SCAN_PROVIDER_LABELS: Record<ScanProviderId, string> = {
@@ -24,7 +18,6 @@ export const SCAN_PROVIDER_LABELS: Record<ScanProviderId, string> = {
   ymgal: 'YMGal',
   steam: 'Steam',
   steamgriddb: 'SteamGrid DB',
-  local: '仅扫描本地文件',
 }
 
 const SCAN_PROVIDER_SET = new Set<string>(SCAN_PROVIDER_IDS)
@@ -260,8 +253,6 @@ export async function searchGameIdByProvider(
   throwIfAborted(signal)
 
   switch (provider) {
-    case 'local':
-      return null
     case 'bangumi': {
       const response = await BGMClient.request<BGMSearchResponse>({
         method: 'POST',
@@ -330,8 +321,6 @@ export async function fetchGameInfoByProvider(
   throwIfAborted(signal)
 
   switch (provider) {
-    case 'local':
-      return null
     case 'bangumi': {
       const response = await BGMClient.request({
         method: 'GET',
@@ -345,7 +334,9 @@ export async function fetchGameInfoByProvider(
       const gameId = Number(id)
       const game = (await SGDBClient.getGameById(gameId)) as SGDBGame
       throwIfAborted(signal)
-      const grids = (await SGDBClient.getGridsById(gameId)) as unknown as SGDBImage[]
+      const grids = (await isPlatformEnabledOnServer('steamgriddb', 'game-cover'))
+        ? ((await SGDBClient.getGridsById(gameId)) as unknown as SGDBImage[])
+        : []
       throwIfAborted(signal)
       return toSGDBGameInfo(game, grids)
     }

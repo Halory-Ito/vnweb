@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { BusyLabel } from '@/components/ui/loading'
 
 import type { OstSongItem } from '@/types'
 
@@ -60,17 +61,12 @@ export function SongDeleteDialog({
             disabled={isSubmitting}
             className="shadow-destructive/20 w-full shadow-sm hover:shadow-md sm:w-auto"
           >
-            {isSubmitting ? (
-              <>
-                <div className="mr-2 size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                删除中...
-              </>
-            ) : (
+            <BusyLabel busy={isSubmitting}>
               <>
                 <Trash2Icon className="mr-2 size-4" />
                 确认删除
               </>
-            )}
+            </BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

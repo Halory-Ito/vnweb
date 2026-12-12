@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { BusyLabel } from '@/components/ui/loading'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/request-utils'
 
@@ -67,18 +69,22 @@ export default function ThemeContent() {
         <h3 className="text-base font-semibold">自定义主题</h3>
       </div>
 
-      <Textarea
-        value={content}
-        onChange={(event) => setContent(event.target.value)}
-        className="min-h-105 text-xs leading-5"
-        spellCheck={false}
-        disabled={isLoading || isSaving}
-        placeholder={isLoading ? '正在读取主题文件...' : '请输入 CSS 内容'}
-      />
+      {isLoading ? (
+        <Skeleton role="status" aria-label="读取主题中" className="min-h-105 w-full" />
+      ) : (
+        <Textarea
+          value={content}
+          onChange={(event) => setContent(event.target.value)}
+          className="enter-page min-h-105 text-xs leading-5"
+          spellCheck={false}
+          disabled={isLoading || isSaving}
+          placeholder="请输入 CSS 内容"
+        />
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={() => void handleSave()} disabled={isLoading || isSaving || !hasChanges}>
-          {isSaving ? '保存中...' : '保存'}
+          <BusyLabel busy={isSaving}>保存</BusyLabel>
         </Button>
         <Button
           variant="outline"

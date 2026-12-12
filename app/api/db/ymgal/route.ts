@@ -2,6 +2,7 @@ import axios from 'axios'
 import { NextRequest, NextResponse } from 'next/server'
 
 import { readPlatformSettings } from '@/lib/server/platform-settings'
+import { checkGameLookup } from '@/lib/server/platform-visibility'
 import { getYmgalClientToken } from '@/lib/server/ymgal-auth'
 
 const ymgalRequest = async (path: string, params: Record<string, string | number>) => {
@@ -20,6 +21,9 @@ const ymgalRequest = async (path: string, params: Record<string, string | number
 
 // ── 搜索游戏列表 ──────────────────────────────────────────
 const searchGameList = async (req: NextRequest) => {
+  const denied = await checkGameLookup(req, 'ymgal')
+  if (denied) return denied
+
   const params = req.nextUrl.searchParams
   const keyword = params.get('keyword') ?? ''
   const pageNum = Number(params.get('pageNum') ?? '1')
@@ -51,6 +55,9 @@ const searchGameList = async (req: NextRequest) => {
 
 // ── 精确搜索 / 查询游戏详情 ───────────────────────────────
 const getGameDetail = async (req: NextRequest) => {
+  const denied = await checkGameLookup(req, 'ymgal')
+  if (denied) return denied
+
   const params = req.nextUrl.searchParams
   const rawGid = params.get('gid')
   const keyword = params.get('keyword')

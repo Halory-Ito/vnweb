@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { BusyLabel } from '@/components/ui/loading'
 
 import type { useGameMemoryBatchDelete } from '../../hooks/use-game-memory-batch-delete'
 
@@ -77,7 +78,7 @@ export function GameMemoryBatchControls({ batch, hasItems }: GameMemoryBatchCont
                 batch.confirmDelete()
               }}
             >
-              {batch.isDeleting ? '删除中...' : '确认删除'}
+              <BusyLabel busy={batch.isDeleting}>确认删除</BusyLabel>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

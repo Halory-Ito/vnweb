@@ -37,7 +37,7 @@ export function GeneralSettings() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="enter-panels space-y-6">
       <AppBrandingSection
         nameInput={editor.nameInput}
         savedName={savedSettings.name}

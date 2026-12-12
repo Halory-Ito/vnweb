@@ -49,8 +49,13 @@ export interface GameProvider {
   capabilities: ProviderCapability[]
   accountProviderId?: string
 
-  searchByName?(keyword: string, offset: number, limit: number): Promise<GameSearchResult>
-  getById?(id: string): Promise<GameInfo | null>
+  searchByName?(
+    keyword: string,
+    offset: number,
+    limit: number,
+    purpose?: 'sync-entry',
+  ): Promise<GameSearchResult>
+  getById?(id: string, purpose?: 'library-import'): Promise<GameInfo | null>
   searchCollection?(): Promise<BulkImportResult>
   searchByUid?(uid: string): Promise<{ total: number; items: SteamOwnedGameItem[] }>
   importOneByUid?(payload: {

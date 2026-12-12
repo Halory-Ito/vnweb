@@ -9,6 +9,7 @@ import { RecordTimelineDay } from '../components/record-timeline-day'
 import { RecordTimelineFilters } from '../components/record-timeline-filters'
 import { useRecordActivity } from '../hooks/use-record-activity'
 import { useTimelineBackground } from '../hooks/use-timeline-background'
+import { useTimelineDays } from '../hooks/use-timeline-days'
 import { useTimelineOrientation } from '../hooks/use-timeline-orientation'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
@@ -19,7 +20,7 @@ const showCoversAtom = atomWithStorage('vnweb.record.timeline.show-covers', fals
 
 export default function RecordTimeline() {
   const {
-    days,
+    days: allDays,
     data,
     isPending,
     isError,
@@ -41,8 +42,9 @@ export default function RecordTimeline() {
     handleViewportKeyDown,
     scrollByDay,
     scrollEdges,
-  } = useTimelineOrientation(days.length > 0, filterKey)
+  } = useTimelineOrientation(allDays.length > 0, filterKey)
   const horizontal = orientation === 'horizontal'
+  const days = useTimelineDays(allDays, filterKey, horizontal, viewportRef)
   const { backgroundMode, changeBackgroundMode } = useTimelineBackground({
     viewportRef,
     horizontal,
@@ -97,7 +99,7 @@ export default function RecordTimeline() {
               {isPending ? (
                 <>
                   <Loader2Icon className="size-4 motion-safe:animate-spin" />
-                  正在加载时间线
+                  <span className="sr-only">正在加载时间线</span>
                 </>
               ) : isError ? (
                 '时间线加载失败'
@@ -124,7 +126,7 @@ export default function RecordTimeline() {
           aria-label={horizontal ? '水平游玩时间线' : '垂直游玩时间线'}
           onKeyDown={handleViewportKeyDown}
           className={cn(
-            'focus-visible:ring-ring min-h-0 min-w-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-inset',
+            'enter-list focus-visible:ring-ring min-h-0 min-w-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-inset',
             horizontal
               ? 'flex flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain'
               : 'overflow-x-hidden overflow-y-auto',

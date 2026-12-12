@@ -12,6 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { BusyLabel } from '@/components/ui/loading'
+import { LoadingRows } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -143,7 +145,7 @@ export function QuoteFormDialog({
             {!form.gameId ? (
               <div className="text-muted-foreground text-sm">请先选择游戏</div>
             ) : isLoadingCharacters ? (
-              <div className="text-muted-foreground text-sm">加载角色中...</div>
+              <LoadingRows />
             ) : noCharactersWarning ? (
               <div className="text-destructive text-sm">{noCharactersWarning}</div>
             ) : (
@@ -194,7 +196,7 @@ export function QuoteFormDialog({
             取消
           </Button>
           <Button type="button" onClick={onSubmit} disabled={isSubmitting}>
-            {isSubmitting ? '提交中...' : editingId ? '保存修改' : '创建'}
+            <BusyLabel busy={isSubmitting}>{editingId ? '保存修改' : '创建'}</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

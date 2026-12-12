@@ -6,6 +6,7 @@ import {
   getImportedExternalIdSet,
 } from '../../third-party-import/_shared'
 import { readPlatformSettings } from '@/lib/server/platform-settings'
+import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
 
 const YMGAL_MEDIA_BASE = 'https://store.ymgal.games/'
 
@@ -81,6 +82,9 @@ const fetchYmgalUserVotes = async (userId: string, voteType: number): Promise<YM
 }
 
 const searchYmgalUserGames = async () => {
+  if (!(await isPlatformEnabledOnServer('ymgal', 'library-import')))
+    return Response.json({ error: '该平台的游戏库导入未启用' }, { status: 403 })
+
   try {
     const account = await getBoundThirdPartyAccount('ymgal')
     if (!account?.accountId) {

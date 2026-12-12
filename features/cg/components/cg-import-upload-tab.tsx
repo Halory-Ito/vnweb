@@ -1,12 +1,14 @@
 'use client'
 
-import { Loader2Icon, Trash2Icon, UploadIcon, XIcon } from 'lucide-react'
+import { Trash2Icon, UploadIcon, XIcon } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import { Progress } from '@/components/ui/progress'
+import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 
 import type { CgImportController } from '@/features/cg/hooks/use-cg-import'
@@ -128,7 +130,7 @@ export function CgImportUploadTab({ imp }: { imp: CgImportController }) {
       {imp.uploadProgress ? (
         <div className="space-y-1.5">
           <div className="text-muted-foreground flex justify-between text-xs tabular-nums">
-            <span>正在上传...</span>
+            <Spinner aria-label="上传中" />
             <span>
               {imp.uploadProgress.done}/{imp.uploadProgress.total} ({progressPercent}%)
             </span>
@@ -146,14 +148,7 @@ export function CgImportUploadTab({ imp }: { imp: CgImportController }) {
           disabled={imp.isBusy || !imp.hasGame || imp.pendingFiles.length === 0}
           onClick={() => void imp.submitUpload()}
         >
-          {imp.isUploading ? (
-            <>
-              <Loader2Icon className="animate-spin" />
-              上传中...
-            </>
-          ) : (
-            `开始上传 (${imp.pendingFiles.length})`
-          )}
+          <BusyLabel busy={imp.isUploading}>{`开始上传 (${imp.pendingFiles.length})`}</BusyLabel>
         </Button>
       </div>
     </div>

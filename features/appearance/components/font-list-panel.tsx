@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { LoadingRows } from '@/components/ui/loading'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Spinner } from '@/components/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -99,9 +100,11 @@ export function FontListPanel({
       <ScrollArea className="h-[322px]">
         <div className="pr-3">
           {filteredFonts.length === 0 ? (
-            <p className="text-muted-foreground py-16 text-center text-sm">
-              {isLoading ? '正在读取字体...' : '没有匹配的字体'}
-            </p>
+            isLoading ? (
+              <LoadingRows count={6} />
+            ) : (
+              <p className="text-muted-foreground py-16 text-center text-sm">没有匹配的字体</p>
+            )
           ) : (
             filteredFonts.map((font) => (
               <Button

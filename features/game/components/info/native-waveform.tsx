@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 
+import { Spinner } from '@/components/ui/spinner'
+
 interface Props {
   blob: Blob | null
   currentTime: number
@@ -110,7 +112,7 @@ export default function NativeWaveform({
     <div className="relative flex h-full w-full items-center justify-center">
       {(!blob || isDecoding) && (
         <div className="text-muted-foreground absolute inset-0 flex animate-pulse flex-col items-center justify-center text-xs">
-          {!blob && !isDecoding ? '正在缓冲音频数据...' : '正在解析音频波形...'}
+          <Spinner aria-label={!blob && !isDecoding ? '缓冲音频中' : '解析波形中'} />
         </div>
       )}
       <canvas

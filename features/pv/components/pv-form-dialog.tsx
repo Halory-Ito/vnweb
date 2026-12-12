@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import { Switch } from '@/components/ui/switch'
 
 import type { GameOption, PvFormState } from '../types'
@@ -117,7 +118,7 @@ export function PvFormDialog({
                     onClick={handleUpload}
                     disabled={isSubmitting || isUploading || !form.gameId}
                   >
-                    {isUploading ? `上传中 ${uploadProgress}%` : '上传'}
+                    {isUploading ? `${uploadProgress}%` : '上传'}
                   </Button>
                 )}
               </div>
@@ -144,7 +145,7 @@ export function PvFormDialog({
           </Button>
           {!useUpload && (
             <Button type="button" onClick={() => onSubmit()} disabled={isSubmitting || !form.url}>
-              {isSubmitting ? '提交中...' : '创建'}
+              <BusyLabel busy={isSubmitting}>创建</BusyLabel>
             </Button>
           )}
         </DialogFooter>

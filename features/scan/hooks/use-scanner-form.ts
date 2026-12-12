@@ -1,14 +1,9 @@
 'use client'
-
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
-import {
-  getProviderDisplayName,
-  getScanErrorMessage,
-  pickScanDirectory,
-  supportsCharacterDownload,
-} from '../lib/scan-helpers'
+import { useCharacterDownload } from '../hooks/use-character-download'
+import { getProviderDisplayName, getScanErrorMessage, pickScanDirectory } from '../lib/scan-helpers'
 
 import type { ScannerFormValues, ScannerItem } from '../types'
 
@@ -25,18 +20,19 @@ export function useScannerForm({
   enabledProviders,
   onSubmit,
 }: UseScannerFormParams) {
-  const defaultProviderId = enabledProviders[0]?.id ?? 'local'
+  const defaultProviderId = enabledProviders[0]?.id ?? ''
   const [directory, setDirectory] = useState(
     mode === 'edit' ? (initialScanner?.directory ?? '') : '',
   )
   const [provider, setProvider] = useState(
-    mode === 'edit' ? (initialScanner?.provider ?? defaultProviderId) : defaultProviderId,
+    mode === 'edit' && initialScanner?.provider !== 'local'
+      ? (initialScanner?.provider ?? defaultProviderId)
+      : defaultProviderId,
   )
+  const canDownload = useCharacterDownload()
+  const canDownloadCharacters = canDownload(provider)
   const [scanMode, setScanMode] = useState(
     mode === 'edit' ? String(initialScanner?.scanMode ?? 0) : '0',
-  )
-  const [scanLevel, setScanLevel] = useState(
-    mode === 'edit' ? String(initialScanner?.scanLevel ?? 0) : '0',
   )
   const [excludeDirs, setExcludeDirs] = useState(
     mode === 'edit' ? (initialScanner?.excludeDirs ?? '') : '',
@@ -46,9 +42,8 @@ export function useScannerForm({
   )
   const [isPicking, setIsPicking] = useState(false)
 
-  const enabledProviderIds = new Set(['local', ...enabledProviders.map((item) => item.id)])
+  const enabledProviderIds = new Set(enabledProviders.map((item) => item.id))
   const providerOptions: Array<{ id: string; name: string; disabled?: boolean }> = [
-    { id: 'local', name: '仅扫描本地文件' },
     ...enabledProviders,
     ...(provider && !enabledProviderIds.has(provider)
       ? [{ id: provider, name: `${getProviderDisplayName(provider)}（已停用）`, disabled: true }]
@@ -87,19 +82,12 @@ export function useScannerForm({
       return
     }
 
-    const parsedLevel = Number(scanLevel)
-    if (!Number.isInteger(parsedLevel) || parsedLevel < 0) {
-      toast.error('扫描层级需为大于等于 0 的整数')
-      return
-    }
-
     onSubmit({
       directory: trimmedDirectory,
       provider,
       scanMode: parsedMode,
-      scanLevel: parsedMode === 0 ? parsedLevel : 0,
       excludeDirs: excludeDirs.trim(),
-      downloadCharacters: supportsCharacterDownload(provider) && downloadCharacters,
+      downloadCharacters: canDownloadCharacters && downloadCharacters,
     })
   }
 
@@ -110,13 +98,11 @@ export function useScannerForm({
     setProvider,
     scanMode,
     setScanMode,
-    scanLevel,
-    setScanLevel,
     excludeDirs,
     setExcludeDirs,
     downloadCharacters,
     setDownloadCharacters,
-    canDownloadCharacters: supportsCharacterDownload(provider),
+    canDownloadCharacters: canDownloadCharacters,
     isPicking,
     providerOptions,
     handlePickDirectory,

@@ -53,7 +53,7 @@ export function AccountBindForm({
   const bindButton = (
     <Button type="button" variant="outline" disabled={isProcessing} onClick={onBind}>
       {isProcessing ? <Loader2 className="animate-spin" /> : <Plus />}
-      {isProcessing ? '绑定中...' : '绑定'}
+      {'绑定'}
     </Button>
   )
 

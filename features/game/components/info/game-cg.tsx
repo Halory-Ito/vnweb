@@ -1,5 +1,4 @@
 'use client'
-
 import { useQuery } from '@tanstack/react-query'
 import { ImageIcon } from 'lucide-react'
 import Link from 'next/link'
@@ -9,6 +8,7 @@ import { getGameCgsApi } from '@/api'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
 import { Skeleton } from '@/components/ui/skeleton'
+import { WindowedGrid } from '@/components/windowed-grid'
 import { CgGalleryDialog } from '@/features/cg'
 import { useApplyCgToGame } from '@/features/cg'
 import { getCgDisplayName } from '@/features/cg'
@@ -70,8 +70,8 @@ export default function GameCg({ gameId }: { gameId: number }) {
 
   return (
     <div className="relative">
-      <div className={CG_GRID_CLASS}>
-        {items.map((item) => {
+      <WindowedGrid items={items} className={CG_GRID_CLASS}>
+        {(item) => {
           const name = getCgDisplayName(item)
           const src = buildGameImagePreviewUrl((item.thumbnail || item.url).trim())
           const hasImage = Boolean(src) && !failedIds.includes(item.id)
@@ -107,8 +107,8 @@ export default function GameCg({ gameId }: { gameId: number }) {
               </div>
             </button>
           )
-        })}
-      </div>
+        }}
+      </WindowedGrid>
       {viewingId !== null ? (
         <CgGalleryDialog
           items={items}

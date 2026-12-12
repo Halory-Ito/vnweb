@@ -8,6 +8,7 @@ import { DataStorageLegend } from './data-storage-legend'
 import { DataStorageOverview, PIE_COLORS } from './data-storage-overview'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { BusyLabel } from '@/components/ui/loading'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
@@ -74,7 +75,7 @@ export function DataStorageChart({
             onClick={onRequestCleanup}
           >
             <Trash2 className="mr-1.5 size-4" />
-            {isCleaning ? '清理中...' : '清理未使用'}
+            <BusyLabel busy={isCleaning}>清理未使用</BusyLabel>
           </Button>
           <Button
             variant="outline"
@@ -93,7 +94,7 @@ export function DataStorageChart({
           <div className="flex flex-col items-start gap-3 py-4 text-sm">
             <span className="text-destructive">加载本地静态资源统计失败</span>
             <Button variant="outline" size="sm" onClick={onRefresh} disabled={isFetching}>
-              {isFetching ? '重试中...' : '重试'}
+              <BusyLabel busy={isFetching}>重试</BusyLabel>
             </Button>
           </div>
         ) : isLoading ? (
@@ -101,7 +102,7 @@ export function DataStorageChart({
         ) : (
           <div
             className={cn(
-              'grid grid-cols-[minmax(0,1fr)] @min-[36rem]:grid-rows-[auto] motion-safe:transition-[grid-template-columns,grid-template-rows,gap] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.25,0.8,0.25,1)]',
+              'enter-page grid grid-cols-[minmax(0,1fr)] @min-[36rem]:grid-rows-[auto] motion-safe:transition-[grid-template-columns,grid-template-rows,gap] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.25,0.8,0.25,1)]',
               showImageUsage
                 ? 'grid-rows-[auto_minmax(0,1fr)] gap-5 @min-[36rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'
                 : 'grid-rows-[auto_minmax(0,0fr)] gap-0 @min-[36rem]:grid-cols-[minmax(0,1fr)_minmax(0,0fr)]',

@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { OstAlbumHero } from '@/features/ost'
 import { SongLyricDialog } from '@/features/ost'
 import { SongManageContent } from '@/features/ost'
+import { enterCards } from '@/lib/content-entrance'
 
 export default function GameOST({
   gameId,
@@ -79,7 +80,10 @@ export default function GameOST({
   if (!activeAlbum) {
     return (
       <div className="@container">
-        <div className="grid grid-cols-2 gap-4 pt-2 pb-40 @lg:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-5">
+        <div
+          ref={enterCards}
+          className="grid grid-cols-2 gap-4 pt-2 pb-40 @lg:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-5"
+        >
           {albumItems.map((item) => {
             const albumCover = item.cover || cover
             return (

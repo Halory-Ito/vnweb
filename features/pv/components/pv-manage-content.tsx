@@ -4,6 +4,7 @@ import { PvGridCard } from './pv-grid-card'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
 import { Skeleton } from '@/components/ui/skeleton'
+import { enterCards } from '@/lib/content-entrance'
 
 import type { PvCategoryFilter } from '../lib/pv-library'
 import type { PvItem } from '../types'
@@ -39,7 +40,11 @@ export function PvManageContent({
     return (
       <div className={layout} aria-label="正在加载 PV">
         {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton key={index} className="aspect-video rounded-xl" />
+          <Skeleton key={index} className="overflow-hidden rounded-xl border-2 border-transparent">
+            <div className="h-[calc(0.75rem+1lh+1px)] text-[11px]" />
+            <div className="aspect-video" />
+            <div className="h-[calc(1.125rem+1px)]" />
+          </Skeleton>
         ))}
       </div>
     )
@@ -64,7 +69,7 @@ export function PvManageContent({
 
   return (
     <section aria-label="PV 列表" className="flex min-w-0 flex-col gap-4">
-      <ul className={layout}>
+      <ul ref={enterCards} className={layout}>
         {items.map((item, index) => (
           <li key={item.id} className="min-w-0">
             <PvGridCard

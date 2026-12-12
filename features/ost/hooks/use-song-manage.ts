@@ -1,20 +1,21 @@
 'use client'
-
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSetAtom } from 'jotai'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { toast } from 'sonner'
 
+import { lyricQuery } from '../lib/lyric-query'
+import { resolveSongLyricsPath } from '../ost-api'
 import {
   createOstSong,
   createOstSongsBatchApi,
   deleteOstSong,
   getOstById,
-  getOstSongs,
   updateOstSong,
 } from '@/api'
 import { bgAtom } from '@/atom/global'
 import { useRecordVisit } from '@/features/recent'
+import { ostSongsQuery } from '@/lib/ost-queries'
 import {
   getCurrentDeviceBackgroundImage,
   readBackgroundSettings,
@@ -51,7 +52,7 @@ export function useSongManage(ostId: number) {
     return cached?.items?.find((item) => item.id === ostId) ?? null
   }, [ostId, queryClient])
 
-  const { data: ostData } = useQuery({
+  const { data: ostData, isLoading: isAlbumLoading } = useQuery({
     queryKey: ['ost-detail', ostId],
     queryFn: () => getOstById(ostId),
     enabled: validOstId,
@@ -66,8 +67,7 @@ export function useSongManage(ostId: number) {
     isLoading,
     isRefetching,
   } = useQuery({
-    queryKey: ['ost-songs', ostId],
-    queryFn: () => getOstSongs(ostId),
+    ...ostSongsQuery(ostId),
     enabled: validOstId,
   })
 
@@ -93,17 +93,42 @@ export function useSongManage(ostId: number) {
     return allSongs.filter((item) => item.name.toLowerCase().includes(kw))
   }, [allSongs, keywordInput])
 
+  const editRequest = useRef(0)
+  useEffect(
+    () => () => {
+      editRequest.current++
+    },
+    [ostId],
+  )
   const openCreateDialog = useCallback(() => {
+    editRequest.current++
     setEditingItem(null)
     setDialogOpen(true)
   }, [])
 
-  const openEditDialog = useCallback((item: OstSongItem) => {
-    setEditingItem(item)
-    setDialogOpen(true)
-  }, [])
+  const openEditDialog = useCallback(
+    async (item: OstSongItem) => {
+      const request = ++editRequest.current
+      try {
+        const path = resolveSongLyricsPath(item)
+        const lyricsText = item.hasInlineLyrics
+          ? await queryClient.fetchQuery({
+              ...lyricQuery(path),
+              staleTime: 0,
+            })
+          : item.lyricsText
+        if (request !== editRequest.current) return
+        setEditingItem({ ...item, lyricsText })
+        setDialogOpen(true)
+      } catch {
+        if (request === editRequest.current) toast.error('读取歌词失败，请重试')
+      }
+    },
+    [queryClient],
+  )
 
   const handleDialogOpenChange = useCallback((open: boolean) => {
+    if (!open) editRequest.current++
     setDialogOpen(open)
     if (!open) {
       setEditingItem(null)
@@ -219,6 +244,7 @@ export function useSongManage(ostId: number) {
 
   return {
     ostItem,
+    isAlbumLoading,
     allSongs,
     filteredItems,
     isLoading,

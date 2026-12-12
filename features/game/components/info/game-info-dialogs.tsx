@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 
 import type { useGameInfo } from '../../hooks/use-game-info'
 
@@ -55,7 +56,7 @@ export default function GameInfoDialogs({
               取消
             </Button>
             <Button type="button" onClick={exePath.onConfirm} disabled={exePath.isLaunching}>
-              {exePath.isLaunching ? '启动中...' : '确认并启动'}
+              <BusyLabel busy={exePath.isLaunching}>确认并启动</BusyLabel>
             </Button>
           </DialogFooter>
         </DialogContent>

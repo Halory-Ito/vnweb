@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -128,7 +129,7 @@ export default function GameMergeDialog({
             disabled={isMerging || !targetId}
             onClick={() => void handleMerge()}
           >
-            {isMerging ? '合并中...' : '确认合并'}
+            <BusyLabel busy={isMerging}>确认合并</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

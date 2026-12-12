@@ -6,6 +6,7 @@ import {
   getImportedExternalIdSet,
 } from '../../third-party-import/_shared'
 import { readPlatformSettings, resolveBangumiEndpoints } from '@/lib/server/platform-settings'
+import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
 
 type BangumiMeResponse = {
   id?: number
@@ -113,6 +114,9 @@ const fetchBangumiCollections = async (
 }
 
 const searchBangumiCollectedGames = async () => {
+  if (!(await isPlatformEnabledOnServer('bangumi', 'library-import')))
+    return Response.json({ error: '该平台的游戏库导入未启用' }, { status: 403 })
+
   try {
     const account = await getBoundThirdPartyAccount('bangumi')
     if (!account?.accessToken) {

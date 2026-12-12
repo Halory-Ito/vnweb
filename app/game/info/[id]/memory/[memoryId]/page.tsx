@@ -3,8 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { ArrowLeftIcon, Clock3Icon, ImageIcon, PencilIcon } from 'lucide-react'
-import { MDXRemote, type MDXRemoteSerializeResult } from 'next-mdx-remote'
-import { serialize } from 'next-mdx-remote/serialize'
+import { MDXRemote } from 'next-mdx-remote'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import {
@@ -20,8 +19,6 @@ import {
   useRef,
   useState,
 } from 'react'
-import rehypeHighlight from 'rehype-highlight'
-import remarkGfm from 'remark-gfm'
 import { toast } from 'sonner'
 
 import { getGameMemoryById, updateGameMemoryById } from '@/api'
@@ -29,6 +26,9 @@ import { MemoryMetadataIcon } from '@/components/memory-metadata-icon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { DetailSkeleton } from '@/components/ui/loading'
+import { Spinner } from '@/components/ui/spinner'
+import { useMemoryMdx } from '@/features/game'
 import { GameMemoryFormDialog } from '@/features/game'
 import { GameMemoryOstBar } from '@/features/game'
 import { compressMemoryImageForUpload } from '@/features/game'
@@ -361,7 +361,7 @@ export default function GameMemoryDetailPage() {
         <div className={`grid gap-6 ${hasToc ? '@2xl:grid-cols-[minmax(0,1fr)_220px]' : ''}`}>
           <main className="min-w-0 space-y-6">
             {isLoading ? (
-              <DetailStateCard title="加载中..." description="正在获取回忆详情，请稍候。" />
+              <DetailSkeleton />
             ) : error || !item ? (
               <DetailStateCard
                 title="未找到回忆"
@@ -369,7 +369,7 @@ export default function GameMemoryDetailPage() {
               />
             ) : (
               <>
-                <Card variant="outline" className="overflow-hidden pt-0 shadow-sm">
+                <Card variant="outline" className="enter-page overflow-hidden pt-0 shadow-sm">
                   <div className="bg-muted relative aspect-16/7 w-full">
                     {item.imageUrl ? (
                       <img
@@ -825,45 +825,7 @@ function MdxRemoteContent({
   tocItems: TocItem[]
   onRendered?: () => void
 }) {
-  const [compiledSource, setCompiledSource] = useState<MDXRemoteSerializeResult<
-    Record<string, unknown>
-  > | null>(null)
-  const [errorText, setErrorText] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-
-    const compile = async () => {
-      try {
-        let safeSource = markdown || '（无内容）'
-        safeSource = safeSource.replace(/==([^=]+)==/g, '<mark>$1</mark>')
-
-        const result = await serialize(safeSource, {
-          mdxOptions: {
-            format: 'mdx',
-            remarkPlugins: [remarkGfm],
-            rehypePlugins: [[rehypeHighlight, { ignoreMissing: true }]],
-          },
-          parseFrontmatter: false,
-        })
-
-        if (!cancelled) {
-          setCompiledSource(result)
-          setErrorText('')
-        }
-      } catch {
-        if (!cancelled) {
-          setCompiledSource(null)
-          setErrorText('Markdown 渲染失败，请检查语法')
-        }
-      }
-    }
-
-    void compile()
-    return () => {
-      cancelled = true
-    }
-  }, [markdown])
+  const { compiledSource, errorText } = useMemoryMdx(markdown)
 
   useEffect(() => {
     if (compiledSource) {
@@ -880,14 +842,13 @@ function MdxRemoteContent({
   if (!compiledSource) {
     return (
       <div className="text-muted-foreground flex items-center gap-2 text-sm">
-        <div className="bg-muted h-4 w-4 animate-pulse rounded-full" />
-        <span>渲染中...</span>
+        <Spinner aria-label="渲染中" />
       </div>
     )
   }
 
   return (
-    <article className="prose prose-lg prose-slate dark:prose-invert max-w-none leading-8">
+    <article className="enter-page prose prose-lg prose-slate dark:prose-invert max-w-none leading-8">
       <MDXErrorBoundary fallbackText="Markdown 内容存在不支持的标签或格式，无法渲染。">
         <MDXRemote {...compiledSource} components={mdxComponents} />
       </MDXErrorBoundary>

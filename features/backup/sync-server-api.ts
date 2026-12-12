@@ -154,8 +154,13 @@ export function startUploadSyncBackupApi(options?: BackupContentOptions) {
 }
 
 // 查询上传任务进度
-export function getUploadSyncProgressApi(taskId: string) {
-  return api.request({ method: 'GET', url: `${BASE_URL}/upload`, params: { taskId } })
+export function getUploadSyncProgressApi(taskId: string, signal?: AbortSignal) {
+  return api.request<{ data: SyncTaskProgress }>({
+    signal,
+    method: 'GET',
+    url: `${BASE_URL}/upload`,
+    params: { taskId },
+  })
 }
 
 // 检测远端最新备份日期与元信息
@@ -189,10 +194,11 @@ export function startDownloadSyncBackupApi(backupName?: string) {
 }
 
 // 查询下载任务进度
-export function getDownloadSyncProgressApi(taskId: string) {
+export function getDownloadSyncProgressApi(taskId: string, signal?: AbortSignal) {
   return api.request<{ data: SyncTaskProgress }>({
     method: 'GET',
     url: `${BASE_URL}/download`,
+    signal,
     params: { taskId },
   })
 }

@@ -32,7 +32,7 @@ export default function GameInfoTabs({ game }: { game: GameDetail }) {
 
   return (
     <Tabs value={currentTab} onValueChange={handleTabChange} className="mx-auto w-full">
-      <div className="-mx-4 scrollbar-none overflow-x-auto px-4 md:mx-0 md:px-0">
+      <div className="game-info-enter-tabs -mx-4 scrollbar-none overflow-x-auto px-4 md:mx-0 md:px-0">
         <TabsList className="mx-auto w-max dark:bg-transparent">
           <TabsTrigger value="overview">概览</TabsTrigger>
           <TabsTrigger value="characters">相关人物</TabsTrigger>
@@ -51,37 +51,37 @@ export default function GameInfoTabs({ game }: { game: GameDetail }) {
       <TabsContent value="overview" className="game-info-tab-panel">
         <GameOverview game={game} onSearch={searchGame} />
       </TabsContent>
-      <TabsContent value="characters" className="game-info-tab-panel">
+      <TabsContent value="characters">
         <GameCharacters gameId={game.id} />
       </TabsContent>
-      <TabsContent value="cg" className="game-info-tab-panel">
+      <TabsContent value="cg">
         <GameCg gameId={game.id} />
       </TabsContent>
-      <TabsContent value="screenshots" className="game-info-tab-panel">
+      <TabsContent value="screenshots">
         <GameScreenshots key={game.id} gameId={game.id} />
       </TabsContent>
-      <TabsContent value="pv" className="game-info-tab-panel">
+      <TabsContent value="pv">
         <GamePV gameId={game.id} />
       </TabsContent>
-      <TabsContent value="ost" className="game-info-tab-panel">
+      <TabsContent value="ost">
         <GameOST key={game.id} gameId={game.id} cover={game.cover} bg={game.bg} />
       </TabsContent>
-      <TabsContent value="record" className="game-info-tab-panel">
+      <TabsContent value="record">
         <GameRecord gameId={game.id} />
       </TabsContent>
-      <TabsContent value="achievements" className="game-info-tab-panel">
+      <TabsContent value="achievements">
         <GameAchievements key={game.id} gameId={game.id} />
       </TabsContent>
-      <TabsContent value="memory" className="game-info-tab-panel">
+      <TabsContent value="memory">
         <GameMemory gameId={game.id} />
       </TabsContent>
-      <TabsContent value="quote" className="game-info-tab-panel">
+      <TabsContent value="quote">
         <GameQuote gameId={game.id} />
       </TabsContent>
-      <TabsContent value="guide" className="game-info-tab-panel">
+      <TabsContent value="guide">
         <GameGuideView gameId={game.id} />
       </TabsContent>
-      <TabsContent value="pilgrimage" className="game-info-tab-panel">
+      <TabsContent value="pilgrimage">
         <GamePilgrimage key={game.id} gameId={game.id} externalSourceIds={game.externalSourceIds} />
       </TabsContent>
     </Tabs>

@@ -5,32 +5,38 @@ import { CheckIcon, ImageOffIcon, PlayIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useGameCardLaunch } from '../hooks/use-game-card-launch'
-import { useGameCardTitleColor } from '../hooks/use-game-card-title-color'
 import { useGameCardTransition } from '../hooks/use-game-card-transition'
 import { GAME_COVER_SPRING_TRANSITION } from '../lib/game-cover-transition'
 import GameCardPlayInfo from './game-card-play-info'
+import GameCardTitle from './game-card-title'
 import GameExePathDialog from './game-exe-path-dialog'
 import { Button } from '@/components/ui/button'
 import { gameCardRadiusAtom, gameCardTitleHiddenAtom } from '@/lib/settings/game-card-appearance'
 
-export default function GameCard(props: GameCardProps) {
+function GameCard(props: GameCardProps) {
   const { gameHref, launch, isLaunching, exePathDialog } = useGameCardLaunch(props.id, props.href)
-  const titleColor = useGameCardTitleColor(props.status)
   const titleHidden = useAtomValue(gameCardTitleHiddenAtom)
   const radius = useAtomValue(gameCardRadiusAtom)
-  const { sharedLayoutId, isDetailLink, prefetchDetail, prefetchDetailData, activateTransition } =
-    useGameCardTransition({
-      id: props.id,
-      gameHref,
-      cover: props.cover,
-      title: props.title,
-      borderRadius: radius,
-      layoutScope: props.layoutScope,
-    })
+  const {
+    sharedLayoutId,
+    isDetailLink,
+    prefetchDetail,
+    scheduleDetail,
+    cancelPrefetch,
+    prefetchDetailData,
+    activateTransition,
+  } = useGameCardTransition({
+    id: props.id,
+    gameHref,
+    cover: props.cover,
+    title: props.title,
+    borderRadius: radius,
+    layoutScope: props.layoutScope,
+  })
   const [imageError, setImageError] = useState(false)
   const showSelection = Boolean(props.showSelection)
   const isSelected = Boolean(props.isSelected)
@@ -74,7 +80,8 @@ export default function GameCard(props: GameCardProps) {
         prefetch={isDetailLink ? false : undefined}
         aria-label={titleHidden ? props.title : undefined}
         className="group relative flex w-full flex-col items-center p-1 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]"
-        onMouseEnter={prefetchDetail}
+        onMouseEnter={scheduleDetail}
+        onMouseLeave={cancelPrefetch}
         onFocus={prefetchDetail}
         onClick={handleCardClick}
         onNavigate={prefetchDetailData}
@@ -115,6 +122,8 @@ export default function GameCard(props: GameCardProps) {
                 alt={props.title}
                 fill
                 sizes="176px"
+                loading={props.coverPriority ? 'eager' : 'lazy'}
+                fetchPriority={props.coverPriority === 'high' ? 'high' : undefined}
                 onError={() => {
                   setImageError(true)
                   toast.error(`"${props.title}" 封面加载失败`, {
@@ -123,10 +132,6 @@ export default function GameCard(props: GameCardProps) {
                 }}
               />
             )}
-
-            {showPlayInfo ? (
-              <GameCardPlayInfo playTime={props.playTime} lastRunAt={props.lastRunAt} mobile />
-            ) : null}
 
             {!selectionMode && (
               <div className="absolute inset-0 hidden flex-col items-center justify-center bg-linear-to-t from-black/90 via-black/50 to-transparent opacity-0 transition-opacity duration-300 md:flex md:group-hover:opacity-100">
@@ -142,26 +147,19 @@ export default function GameCard(props: GameCardProps) {
                     <PlayIcon size={24} />
                   </Button>
                 )}
-
-                {showPlayInfo ? (
-                  <GameCardPlayInfo playTime={props.playTime} lastRunAt={props.lastRunAt} />
-                ) : null}
               </div>
+            )}
+            {showPlayInfo && (
+              <GameCardPlayInfo
+                playTime={props.playTime}
+                lastRunAt={props.lastRunAt}
+                selectionMode={selectionMode}
+              />
             )}
           </motion.div>
         </div>
 
-        {titleHidden ? null : (
-          <div className="mt-2.5 w-full px-1">
-            <h3
-              className="line-clamp-2 text-center text-sm leading-5 font-medium wrap-anywhere"
-              style={{ color: titleColor }}
-              title={props.title}
-            >
-              {props.title}
-            </h3>
-          </div>
-        )}
+        {!titleHidden && <GameCardTitle title={props.title} status={props.status} />}
       </Link>
 
       {exePathDialog.open ? (
@@ -175,3 +173,5 @@ export default function GameCard(props: GameCardProps) {
     </>
   )
 }
+
+export default memo(GameCard)

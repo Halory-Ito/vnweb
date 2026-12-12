@@ -52,6 +52,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 import { gameLibraryCollectionsQuery } from '@/lib/game-library-queries'
 import { cn } from '@/lib/utils'
 import { GameSidebarItemProps } from '@/types/game'
@@ -82,7 +83,8 @@ export const GameSidebarItem = memo(function GameSidebarItem({
   const { data: collections = [] } = useQuery(gameLibraryCollectionsQuery)
   const gameId = Number(id)
   const gameHref = `/game/info/${id}`
-  const { prefetchData, prefetchRouteAndData } = useGameDetailPrefetch(id, gameHref)
+  const { prefetchData, prefetchRouteAndData, schedulePrefetch, cancelPrefetch } =
+    useGameDetailPrefetch(id, gameHref)
   const isSelected = selectedGameIds.includes(id)
 
   const handleItemClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -270,7 +272,8 @@ export const GameSidebarItem = memo(function GameSidebarItem({
           )}
           href={gameHref}
           prefetch={false}
-          onMouseEnter={prefetchRouteAndData}
+          onMouseEnter={() => schedulePrefetch(prefetchRouteAndData)}
+          onMouseLeave={cancelPrefetch}
           onFocus={prefetchRouteAndData}
           onClick={handleItemClick}
           onNavigate={prefetchData}
@@ -361,7 +364,7 @@ export const GameSidebarItem = memo(function GameSidebarItem({
                 void handleDeleteGame()
               }}
             >
-              {isDeleting ? '删除中...' : '确认删除'}
+              <BusyLabel busy={isDeleting}>确认删除</BusyLabel>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -401,7 +404,7 @@ export const GameSidebarItem = memo(function GameSidebarItem({
               onClick={() => void confirmLaunchWithExePath()}
               disabled={isLaunching}
             >
-              {isLaunching ? '启动中...' : '确认并启动'}
+              <BusyLabel busy={isLaunching}>确认并启动</BusyLabel>
             </Button>
           </DialogFooter>
         </DialogContent>

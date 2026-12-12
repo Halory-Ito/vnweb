@@ -3,6 +3,8 @@ import { useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
+import { LoadingRows } from '@/components/ui/loading'
 
 import type { useGameLibraryImport } from '../../hooks/use-game-library-import'
 
@@ -36,7 +38,7 @@ export function GameLibraryImportAccount({
             disabled={isSearching || isImporting || !state.steamUid.trim()}
             onClick={state.handleSearch}
           >
-            {isSearching ? '搜索中...' : '搜索'}
+            <BusyLabel busy={isSearching}>搜索</BusyLabel>
           </Button>
         </div>
       </div>
@@ -47,7 +49,7 @@ export function GameLibraryImportAccount({
     <div className="space-y-2">
       <div className="text-sm">已绑定账号</div>
       {isLoadingAccounts ? (
-        <div className="text-muted-foreground text-sm">账号加载中...</div>
+        <LoadingRows />
       ) : isAccountsError ? (
         <div className="text-muted-foreground rounded-md border p-3 text-sm">
           账号加载失败，请稍后重试。
@@ -67,7 +69,7 @@ export function GameLibraryImportAccount({
             disabled={isSearching || isImporting}
             onClick={state.handleSearch}
           >
-            {isSearching ? '读取中...' : '读取游戏列表'}
+            <BusyLabel busy={isSearching}>读取游戏列表</BusyLabel>
           </Button>
         </div>
       ) : (

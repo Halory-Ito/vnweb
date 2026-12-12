@@ -22,8 +22,8 @@ type VisualizerCanvasProps = {
 
 export function VisualizerCanvas({ theme, isPlaying, activeIndex }: VisualizerCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const refresh = useRef<() => void>(() => {})
   const playingRef = useRef(isPlaying)
-  playingRef.current = isPlaying
   const stateRef = useRef<VisualizerCanvasState | null>(null)
   const sizeRef = useRef({ width: 0, height: 0 })
 
@@ -38,6 +38,7 @@ export function VisualizerCanvas({ theme, isPlaying, activeIndex }: VisualizerCa
     let rafId = 0
     let phase = 0
 
+    let previous = 0
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       const width = canvas.clientWidth || window.innerWidth
@@ -47,17 +48,23 @@ export function VisualizerCanvas({ theme, isPlaying, activeIndex }: VisualizerCa
       canvas.height = Math.floor(height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       stateRef.current = createCanvasState(width, height)
+      refresh.current()
     }
 
     resize()
     window.addEventListener('resize', resize)
 
-    const render = () => {
+    const render = (now: number) => {
       const { width, height } = sizeRef.current
       const state = stateRef.current
       if (!state) return
 
-      phase += playingRef.current ? 0.016 : 0.004
+      if (previous && now - previous < 1000 / 60 - 1) {
+        rafId = window.requestAnimationFrame(render)
+        return
+      }
+      phase += previous ? Math.min(0.05, (now - previous) / 1000) : 0
+      previous = now
       if (theme === 'monet') {
         drawMonetCanvas(ctx, width, height, phase, palette, playingRef.current)
       } else if (theme === 'lumiere') {
@@ -69,16 +76,30 @@ export function VisualizerCanvas({ theme, isPlaying, activeIndex }: VisualizerCa
       } else {
         drawHanabiCanvas(ctx, width, height, phase, state, palette, playingRef.current)
       }
-      if (!reduceMotion) rafId = window.requestAnimationFrame(render)
+      if (playingRef.current && !reduceMotion && !document.hidden)
+        rafId = window.requestAnimationFrame(render)
     }
 
-    render()
-
+    const restart = () => {
+      window.cancelAnimationFrame(rafId)
+      previous = 0
+      if (!document.hidden) render(performance.now())
+    }
+    refresh.current = restart
+    document.addEventListener('visibilitychange', restart)
+    restart()
     return () => {
+      refresh.current = () => {}
+      document.removeEventListener('visibilitychange', restart)
       window.removeEventListener('resize', resize)
       window.cancelAnimationFrame(rafId)
     }
   }, [theme])
+
+  useEffect(() => {
+    playingRef.current = isPlaying
+    refresh.current()
+  }, [isPlaying])
 
   useEffect(() => {
     if (theme !== 'hanabi' || !isPlaying || !stateRef.current) return

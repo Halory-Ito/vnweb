@@ -3,16 +3,18 @@
 import { ClockIcon, Gamepad2Icon, StarIcon, TimerResetIcon } from 'lucide-react'
 import { ReactNode } from 'react'
 
+import { usePlayTimeText } from '../../hooks/use-play-time-text'
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { useGameStatusNames } from '@/hooks/use-game-status-names'
 import { getGamePlayStatusLabel } from '@/lib/game-status'
 
+import type { GameDetail } from '@/types'
+
 type GameStatsProps = {
-  totalPlayTimeText: string
+  game: GameDetail
   lastLaunchedAt: string
   playStatus: number
   isRunning: boolean
-  sessionSeconds: number
   rating: number
   isUpdatingStatus: boolean
   onOpenPlayTime: () => void
@@ -74,7 +76,8 @@ const StatCard = ({
 )
 
 export default function GameStats({
-  totalPlayTimeText,
+  game,
+  isRunning,
   lastLaunchedAt,
   playStatus,
   rating,
@@ -82,6 +85,7 @@ export default function GameStats({
   onOpenRating,
   onOpenPlayStatus,
 }: GameStatsProps) {
+  const totalPlayTimeText = usePlayTimeText(game, isRunning)
   const { data: statusNames } = useGameStatusNames()
   return (
     <div className="@container min-w-0">

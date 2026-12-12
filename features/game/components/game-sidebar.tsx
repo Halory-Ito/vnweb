@@ -13,6 +13,8 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
+import { LoadingRows } from '@/components/ui/loading'
+import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 import { LibraryCategoryIcon } from '@/features/home'
 import { LibraryFolderContextMenu } from '@/features/home'
 import { LibraryFolderLogoDialog } from '@/features/home'
@@ -27,13 +29,20 @@ export function GameSidebarContent(props: GameSidebarContentProps) {
   const [, section, subsection, gameId] = pathname.split('/')
   const activeGameId = section === 'game' && subsection === 'info' ? gameId : undefined
 
-  return <GameSidebarGroups {...props} activeGameId={activeGameId} />
+  return (
+    <SkeletonTransition loading={props.isPending} hasEntrance>
+      {props.isPending ? (
+        <LoadingRows className="p-3" count={8} />
+      ) : (
+        <GameSidebarGroups {...props} activeGameId={activeGameId} />
+      )}
+    </SkeletonTransition>
+  )
 }
 
 const GameSidebarGroups = memo(function GameSidebarGroups({
   activeGameId,
   data,
-  isPending,
   isError,
   refetch,
   onCreateCollection,
@@ -66,7 +75,6 @@ const GameSidebarGroups = memo(function GameSidebarGroups({
     }
   }, [])
 
-  if (isPending) return <p className="text-muted-foreground p-3 text-sm">正在加载游戏…</p>
   if (isError)
     return (
       <Button className="m-3" variant="outline" onClick={() => void refetch()}>
@@ -82,7 +90,7 @@ const GameSidebarGroups = memo(function GameSidebarGroups({
       key={data?.mode}
       type="multiple"
       defaultValue={data?.mode === 'search' ? ['search-results'] : undefined}
-      className="w-full min-w-0 overflow-x-hidden p-2"
+      className="enter-list w-full min-w-0 overflow-x-hidden p-2"
     >
       {items.map((item) => {
         const href = item.logoTarget?.href

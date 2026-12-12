@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Lock, Star, Skull, CircleDot, ArrowLeftIcon, Eye, EyeOff } from 'lucide-react'
-import { motion, AnimatePresence } from 'motion/react'
+import { useReducedMotion, motion, AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { DetailSkeleton } from '@/components/ui/loading'
 import { CompleteAllButton } from '@/features/guide/components/complete-all-botton'
 import { EditEnding } from '@/features/guide/components/edit-ending'
 import { GuideDetailHeader } from '@/features/guide/components/guide-detail-header'
@@ -20,14 +21,7 @@ import { getEndingApi, getStepsApi, updateGuideProgressApi } from '@/features/gu
 import { useGuideColors } from '@/features/guide/hooks/use-guide-colors'
 import { cn } from '@/lib/utils'
 
-const stepVariants = {
-  hidden: { opacity: 0, x: -16 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: { duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] as const },
-  },
-} as const
+const stepVariants = itemVariants
 
 const endingTypeConfig: Record<
   string,
@@ -57,6 +51,7 @@ interface EndingDetailViewProps {
 }
 
 export function EndingDetailView({ gameId, routeId, endingId }: EndingDetailViewProps) {
+  const reducedMotion = useReducedMotion()
   const router = useRouter()
   const queryClient = useQueryClient()
   const guideColors = useGuideColors()
@@ -73,11 +68,7 @@ export function EndingDetailView({ gameId, routeId, endingId }: EndingDetailView
   })
 
   if (isEndingLoading || isStepsLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="text-muted-foreground">加载中...</div>
-      </div>
-    )
+    return <DetailSkeleton />
   }
 
   if (!ending) {
@@ -206,7 +197,7 @@ export function EndingDetailView({ gameId, routeId, endingId }: EndingDetailView
     <motion.div
       className="max-h-[100cqh] w-full space-y-4 overflow-y-auto p-4"
       variants={containerVariants}
-      initial="hidden"
+      initial={reducedMotion ? false : 'hidden'}
       animate="visible"
     >
       {/* 返回按钮 */}

@@ -1,7 +1,5 @@
 'use client'
 
-import { Loader2Icon } from 'lucide-react'
-
 import { CharacterSyncModeSelect } from './character-sync-mode-select'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -15,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -128,14 +127,7 @@ export function CharacterSyncDialog({
             disabled={sync.isSyncing || !sync.activeSource}
             onClick={() => void sync.submitSync()}
           >
-            {sync.isSyncing ? (
-              <>
-                <Loader2Icon className="animate-spin" />
-                同步中...
-              </>
-            ) : (
-              '同步'
-            )}
+            <BusyLabel busy={sync.isSyncing}>同步</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

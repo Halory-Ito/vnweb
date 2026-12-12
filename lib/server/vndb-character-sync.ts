@@ -5,6 +5,11 @@ import { CharacterTable, GameQuoteTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
 import { getCharacterProvider } from '@/lib/providers/characters'
 import { cleanupUnusedCharacterImages } from '@/lib/server/character-image-cleanup'
+import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
+import {
+  isPlatformVisibilityKey,
+  isValidPlatformFeaturePair,
+} from '@/lib/settings/platform-visibility'
 
 import type { NormalizedCharacterRow } from '@/lib/providers'
 import type { CharacterSyncMode } from '@/types/character'
@@ -137,6 +142,15 @@ const mergeCharacterRows = (
 
 // ── 主同步函数 ────────────────────────────────────────────
 
+export async function canSyncCharacters(source = 'vndb'): Promise<boolean> {
+  if (source === 'both')
+    return (await canSyncCharacters('vndb')) && (await canSyncCharacters('bangumi'))
+  return (
+    isPlatformVisibilityKey(source) &&
+    isValidPlatformFeaturePair('character-metadata', source) &&
+    (await isPlatformEnabledOnServer(source, 'character-metadata'))
+  )
+}
 export const syncVndbCharactersByGameId = async (
   gameId: number,
   options?: {
@@ -147,6 +161,8 @@ export const syncVndbCharactersByGameId = async (
   },
 ) => {
   const source = options?.source ?? 'vndb'
+  if (!(await canSyncCharacters(source)))
+    return { gameId, vnId: '', bgmSubjectId: '', total: 0, inserted: 0, updated: 0, removed: 0 }
   const mergeStrategy = options?.mergeStrategy ?? 'prefer_bangumi_with_vndb_fallback'
   const saveImagesToLocal = options?.saveImagesToLocal ?? true
   const syncMode: CharacterSyncMode = options?.syncMode === 'replace' ? 'replace' : 'merge'

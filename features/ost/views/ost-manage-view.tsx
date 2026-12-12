@@ -9,13 +9,14 @@ import { OstShelfTierSelect } from '../components/ost-shelf-tier-select'
 import { useOstBatchDelete } from '../hooks/use-ost-batch-delete'
 import { useOstManage } from '../hooks/use-ost-manage'
 import { Pagination } from '@/components/custom-pagination'
+import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 
 export function OstManageView() {
   const manage = useOstManage()
   const batch = useOstBatchDelete(manage.items)
 
   return (
-    <div className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-scroll p-4 motion-safe:duration-200 motion-safe:ease-out sm:p-5">
+    <div className="max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-scroll p-4 sm:p-5">
       <OstSearchToolbar
         keywordInput={manage.keywordInput}
         onKeywordInputChange={manage.setKeywordInput}
@@ -25,36 +26,40 @@ export function OstManageView() {
         batchControls={<OstBatchDeleteControls batch={batch} hasItems={manage.items.length > 0} />}
       />
 
-      <OstManageContent
-        items={manage.items}
-        page={manage.page}
-        pageDirection={manage.pageDirection}
-        recordsPerTier={manage.recordsPerTier}
-        tierCount={manage.tierCount}
-        selectedItem={manage.selectedItem}
-        batchSelection={batch.active ? batch.selectedIds : undefined}
-        isLoading={manage.isLoading}
-        isRefetching={manage.isRefetching}
-        onSelect={batch.active ? batch.toggle : manage.selectItem}
-        onEdit={manage.openEditDialog}
-        onDelete={manage.setPendingDelete}
-      />
+      <SkeletonTransition loading={manage.isLoading}>
+        <OstManageContent
+          items={manage.items}
+          page={manage.page}
+          pageDirection={manage.pageDirection}
+          recordsPerTier={manage.recordsPerTier}
+          tierCount={manage.tierCount}
+          selectedItem={manage.selectedItem}
+          batchSelection={batch.active ? batch.selectedIds : undefined}
+          isLoading={manage.isLoading}
+          isRefetching={manage.isRefetching}
+          onSelect={batch.active ? batch.toggle : manage.selectItem}
+          onEdit={manage.openEditDialog}
+          onDelete={manage.setPendingDelete}
+        />
+      </SkeletonTransition>
 
-      <Pagination
-        page={manage.page}
-        pageSize={manage.pageSize}
-        total={manage.total}
-        totalPages={manage.totalPages}
-        itemUnit="张"
-        itemName="唱片"
-        extraControls={
-          <OstShelfTierSelect value={manage.tierCount} onChange={manage.setTierCount} />
-        }
-        onPageChange={manage.setPage}
-        sizeSelection={{ label: '每层', value: manage.recordsPerTier }}
-        pageSizeOptions={['5', '10', '15', '20', '25', '50']}
-        onPageSizeChange={manage.setRecordsPerTier}
-      />
+      {!manage.isLoading && (
+        <Pagination
+          page={manage.page}
+          pageSize={manage.pageSize}
+          total={manage.total}
+          totalPages={manage.totalPages}
+          itemUnit="张"
+          itemName="唱片"
+          extraControls={
+            <OstShelfTierSelect value={manage.tierCount} onChange={manage.setTierCount} />
+          }
+          onPageChange={manage.setPage}
+          sizeSelection={{ label: '每层', value: manage.recordsPerTier }}
+          pageSizeOptions={['5', '10', '15', '20', '25', '50']}
+          onPageSizeChange={manage.setRecordsPerTier}
+        />
+      )}
 
       <OstFormDialog
         open={manage.dialogOpen}

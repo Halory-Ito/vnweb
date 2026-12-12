@@ -177,8 +177,14 @@ function removeRuntimeFontFaces() {
   }
 
   loadedFontPath = ''
+  delete window.__VNWEB_INITIAL_FONT__
 }
 
+declare global {
+  interface Window {
+    __VNWEB_INITIAL_FONT__?: { path: string; face: FontFace }
+  }
+}
 async function ensureFontFaceLoaded(fontPath: string) {
   if (typeof document === 'undefined' || !fontPath) {
     return
@@ -188,6 +194,13 @@ async function ensureFontFaceLoaded(fontPath: string) {
     return
   }
 
+  const initial = window.__VNWEB_INITIAL_FONT__
+  if (initial?.path === fontPath && document.fonts.has(initial.face)) {
+    await initial.face.loaded
+    loadedFontPath = fontPath
+    delete window.__VNWEB_INITIAL_FONT__
+    return
+  }
   const safePath = fontPath.replace(/"/g, '')
   const fontFace = new FontFace(APP_FONT_FAMILY_NAME, `url("${safePath}")`)
   const loaded = await fontFace.load()

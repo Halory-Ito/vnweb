@@ -105,7 +105,7 @@ export function OstSearchResultsDialog({
                 </TableRow>
               ) : (
                 pageResults.map((album) => (
-                  <TableRow key={`${album.source}-${album.id}`}>
+                  <TableRow className="enter-dialog" key={`${album.source}-${album.id}`}>
                     <TableCell>
                       <Checkbox
                         aria-label={`选择 ${album.name}`}

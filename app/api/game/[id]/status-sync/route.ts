@@ -5,6 +5,7 @@ import {
   readGameStatusSyncAvailability,
   syncSavedGameStatus,
 } from '@/lib/server/game-status-sync'
+import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const gameId = Number((await context.params).id)
@@ -32,6 +33,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return NextResponse.json({ error: 'Invalid platform entry' }, { status: 400 })
   }
 
+  if (
+    !(
+      (await isPlatformEnabledOnServer(payload.provider, 'status-sync')) ||
+      (await isPlatformEnabledOnServer(payload.provider, 'rating-sync'))
+    )
+  )
+    return Response.json({ error: '该平台的同步未启用' }, { status: 403 })
   const result = await bindGameStatusSyncEntry(gameId, payload.provider, payload.externalId)
   if (result === 'invalid-entry')
     return NextResponse.json({ error: 'Invalid platform entry' }, { status: 400 })
@@ -58,5 +66,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   ) {
     return NextResponse.json({ error: 'Invalid status sync request' }, { status: 400 })
   }
+  if (!(await isPlatformEnabledOnServer(payload.provider, 'status-sync')))
+    return Response.json({ error: '该平台的状态同步未启用' }, { status: 403 })
   return NextResponse.json(await syncSavedGameStatus(gameId, payload.provider, payload.status))
 }

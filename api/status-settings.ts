@@ -2,12 +2,21 @@ import { api } from '@/lib/request-utils'
 
 import type { GameStatusNames } from '@/types/game'
 
+type StatusSnapshot = { names: GameStatusNames; data: Record<string, string> }
+let pending: Promise<StatusSnapshot> | undefined
+
+export function getGameStatusSnapshot() {
+  pending ??= api
+    .request<StatusSnapshot>({ method: 'get', url: '/settings/appearance/status' })
+    .then((response) => response.data)
+    .finally(() => {
+      pending = undefined
+    })
+  return pending
+}
+
 export async function getGameStatusNames() {
-  const response = await api.request<{ names: GameStatusNames }>({
-    method: 'get',
-    url: '/settings/appearance/status',
-  })
-  return response.data.names
+  return (await getGameStatusSnapshot()).names
 }
 
 export async function saveGameStatusNames(names: Partial<GameStatusNames>) {

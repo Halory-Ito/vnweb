@@ -5,6 +5,7 @@ import { Flower2Icon, LeafIcon, SnowflakeIcon, SunIcon } from 'lucide-react'
 import { BackgroundImageDialog } from './background-image-dialog'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -111,7 +112,7 @@ export function TimelineBackgroundSettings({
                       disabled={isClearing}
                       onClick={() => void onClearSeasonImage(season)}
                     >
-                      {isClearing ? '清除中…' : '清除'}
+                      <BusyLabel busy={isClearing}>清除</BusyLabel>
                     </Button>
                   ) : null}
                   <BackgroundImageDialog

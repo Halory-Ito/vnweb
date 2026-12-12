@@ -7,6 +7,7 @@ import { StartupMediaNameDialog } from './startup-media-name-dialog'
 import { StartupSplashOverlay } from '@/components/layout/startup-splash-overlay'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -75,13 +76,13 @@ export function StartupSection() {
               disabled={editor.isUploading}
               onClick={editor.handlePickFile}
             >
-              {editor.isUploading
-                ? '上传中...'
-                : activeSlot.mediaPath
+              <BusyLabel busy={editor.isUploading}>
+                {activeSlot.mediaPath
                   ? '重新选择'
                   : activeType === 'image'
                     ? '选择图片'
                     : '选择视频'}
+              </BusyLabel>
             </Button>
             {activeSlot.mediaPath ? (
               <>

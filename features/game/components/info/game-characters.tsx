@@ -10,6 +10,7 @@ import { getVndbCharactersByGameId } from '@/api'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
 import { Skeleton } from '@/components/ui/skeleton'
+import { enterCards } from '@/lib/content-entrance'
 
 import type { VndbCharacterListItem } from '@/types'
 
@@ -111,7 +112,7 @@ export default function GameCharacters({ gameId }: GameCharactersProps) {
   }
 
   return (
-    <div className={CHARACTER_GRID_CLASS}>
+    <div ref={enterCards} className={CHARACTER_GRID_CLASS}>
       {items.map((item) => (
         <CharacterCard
           key={item.id}

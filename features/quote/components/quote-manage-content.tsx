@@ -49,7 +49,7 @@ export function QuoteManageContent({
     return (
       <div className="flex flex-col items-center justify-center gap-2 py-14">
         <Loader2Icon className="text-muted-foreground size-7 animate-spin" />
-        <p className="text-muted-foreground text-xs">正在翻开回忆手账...</p>
+        <span className="sr-only">加载中</span>
       </div>
     )
   }
@@ -85,11 +85,11 @@ export function QuoteManageContent({
           className="bg-background/85 absolute top-0 right-2 z-20 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs shadow-xs backdrop-blur-xs"
         >
           <Loader2Icon className="size-3 animate-spin" />
-          更新中
+          <span className="sr-only">更新中</span>
         </p>
       ) : null}
 
-      <div className="flex items-start gap-5">
+      <div className="enter-list flex items-start gap-5">
         {columns.map((columnItems, columnIndex) => (
           <div key={columnIndex} className="flex min-w-0 flex-1 flex-col gap-5">
             {columnItems.map((item) => (
@@ -114,7 +114,7 @@ export function QuoteManageContent({
             onClick={() => void onLoadMore()}
           >
             {isLoadingMore ? <Loader2Icon className="animate-spin" /> : null}
-            {isLoadingMore ? '加载中' : hasLoadMoreError ? '重试加载' : '加载更多摘录'}
+            {hasLoadMoreError ? '重试加载' : '加载更多摘录'}
           </Button>
         </div>
       ) : null}

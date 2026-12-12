@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { checkGameLookup, isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
 import { SGDBClient } from '@/lib/vndb-client'
 
 type SGDBSearchBody = {
@@ -7,6 +8,9 @@ type SGDBSearchBody = {
 }
 
 const searchGames = async (req: NextRequest) => {
+  const denied = await checkGameLookup(req, 'steamgriddb')
+  if (denied) return denied
+
   try {
     const body = (await req.json().catch(() => ({}))) as SGDBSearchBody
     const keyword = (body.keyword || '').trim()
@@ -30,6 +34,9 @@ const searchGames = async (req: NextRequest) => {
 }
 
 const getGameById = async (req: NextRequest) => {
+  const denied = await checkGameLookup(req, 'steamgriddb')
+  if (denied) return denied
+
   try {
     const id = req.nextUrl.searchParams.get('id')
     if (!id || Number.isNaN(Number(id))) {
@@ -38,7 +45,9 @@ const getGameById = async (req: NextRequest) => {
 
     const gameId = Number(id)
     const game = await SGDBClient.getGameById(gameId)
-    const grids = await SGDBClient.getGridsById(gameId)
+    const grids = (await isPlatformEnabledOnServer('steamgriddb', 'game-cover'))
+      ? await SGDBClient.getGridsById(gameId)
+      : []
 
     return NextResponse.json({
       data: {

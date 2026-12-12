@@ -86,9 +86,11 @@ export const vndbProvider: ProviderPlugin = {
     keyword: string,
     offset: number,
     limit: number,
+    purpose?: 'sync-entry',
   ): Promise<GameSearchResult> => {
     const res = await api.request({
       method: 'POST',
+      params: { purpose },
       url: `/db/vndb?offset=${offset}&limit=${limit}`,
       data: { keyword },
     })
@@ -112,11 +114,11 @@ export const vndbProvider: ProviderPlugin = {
     }
   },
 
-  getById: async (id: string): Promise<GameInfo | null> => {
+  getById: async (id: string, purpose?: 'library-import'): Promise<GameInfo | null> => {
     const res = await api.request({
       method: 'GET',
       url: '/db/vndb',
-      params: { id },
+      params: { id, purpose },
     })
     return mapVndbDetailToGameInfo(res.data as VndbDetailResponse)
   },

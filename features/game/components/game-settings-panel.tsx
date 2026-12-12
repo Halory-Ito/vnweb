@@ -9,6 +9,7 @@ import { GameSettingsMagpie } from './game-settings-magpie'
 import { GameSettingsMedia } from './game-settings-media'
 import { getGameById } from '@/api'
 import { Button } from '@/components/ui/button'
+import { LoadingRows } from '@/components/ui/loading'
 import { Separator } from '@/components/ui/separator'
 import {
   Sheet,
@@ -96,7 +97,7 @@ export default function GameSettingsPanel({
         )}
         {open && !game && (
           <div className="flex items-center gap-3 px-4 pb-4" role="status">
-            {isFetching ? '加载中…' : '无法加载游戏设置'}
+            {isFetching ? <LoadingRows /> : '无法加载游戏设置'}
             {isError && !isFetching && (
               <Button type="button" variant="outline" onClick={() => void refetch()}>
                 重试

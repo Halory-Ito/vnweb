@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { GameInfoTable, GameRecordTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { recordRange } from '@/lib/server/record-range'
 
 const parseOffset = (value: string | null): number => {
   const n = Number(value)
@@ -27,6 +28,7 @@ const getMonthReport = async (req: NextRequest) => {
         playTime: GameRecordTable.playTime,
       })
       .from(GameRecordTable)
+      .where(recordRange(start, end))
 
     const daySeconds = new Map<number, number>()
     const gameSeconds = new Map<number, number>()

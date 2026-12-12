@@ -6,7 +6,7 @@ import path from 'node:path'
 import { CharacterTable, GameIdMapTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
 import { getAssetsDir, getLegacyPublicAssetsDir } from '@/lib/server/runtime-paths.mjs'
-import { syncVndbCharactersByGameId } from '@/lib/server/vndb-character-sync'
+import { canSyncCharacters, syncVndbCharactersByGameId } from '@/lib/server/vndb-character-sync'
 
 import type { CharacterSyncMode } from '@/types/character'
 
@@ -124,6 +124,8 @@ const syncCharactersToDb = async (req: NextRequest) => {
 
     const syncMode: CharacterSyncMode = payload.syncMode === 'replace' ? 'replace' : 'merge'
 
+    if (!(await canSyncCharacters(payload.source)))
+      return Response.json({ error: '角色资料来源未启用' }, { status: 403 })
     const result = await syncVndbCharactersByGameId(gameId, {
       source: payload.source,
       mergeStrategy: payload.mergeStrategy,

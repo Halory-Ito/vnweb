@@ -5,10 +5,15 @@ import {
   useGameLibraryPanelLayout,
 } from '../hooks/use-game-library-panel-layout'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { LibraryCategoryNavigation } from '@/features/home'
+import { LibraryCategoryNavigation, LibraryCategorySkeleton } from '@/features/home'
 import { cn } from '@/lib/utils'
 
 import type { ReactNode } from 'react'
+
+const defaultLayout = {
+  [HYBRID_PANEL_LAYOUT.sidebarId]: 22,
+  [HYBRID_PANEL_LAYOUT.contentId]: 78,
+}
 
 export default function HybridGameLibraryLayout({
   children,
@@ -19,7 +24,7 @@ export default function HybridGameLibraryLayout({
 }) {
   const { groupRef, onLayoutChanged } = useGameLibraryPanelLayout(!isMobile, HYBRID_PANEL_LAYOUT)
   const categories = (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LibraryCategorySkeleton />}>
       <LibraryCategoryNavigation />
     </Suspense>
   )
@@ -33,6 +38,8 @@ export default function HybridGameLibraryLayout({
     >
       {isMobile ? <aside className="min-w-0 border-b">{categories}</aside> : null}
       <ResizablePanelGroup
+        data-library-panels=""
+        defaultLayout={isMobile ? undefined : defaultLayout}
         groupRef={groupRef}
         onLayoutChanged={onLayoutChanged}
         orientation="horizontal"

@@ -1,4 +1,4 @@
-import { desc, eq, inArray, ne } from 'drizzle-orm'
+import { desc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 
 import { GameInfoTable, GameOstSongsTable, GameOstTable } from '@/db/schema'
@@ -14,6 +14,19 @@ const parsePositiveInt = (value: string | null) => {
 
 export async function GET(request: NextRequest) {
   try {
+    const lyricId = parsePositiveInt(request.nextUrl.searchParams.get('lyricId'))
+    if (lyricId) {
+      const [row] = await db
+        .select({ text: GameOstSongsTable.lyricsText })
+        .from(GameOstSongsTable)
+        .where(eq(GameOstSongsTable.id, lyricId))
+        .limit(1)
+      return new NextResponse(row?.text ?? '', {
+        status: row ? 200 : 404,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      })
+    }
+    const compact = request.nextUrl.searchParams.get('compact') === '1'
     const scope = request.nextUrl.searchParams.get('scope')
     if (scope === 'all') {
       const excludeOstId = parsePositiveInt(request.nextUrl.searchParams.get('excludeOstId'))
@@ -153,7 +166,11 @@ export async function GET(request: NextRequest) {
         name: GameOstSongsTable.name,
         url: GameOstSongsTable.url,
         mediaType: GameOstSongsTable.mediaType,
-        lyricsText: GameOstSongsTable.lyricsText,
+        lyricsText: compact ? sql<string>`''` : GameOstSongsTable.lyricsText,
+        hasInlineLyrics:
+          sql<boolean>`length(trim(coalesce(${GameOstSongsTable.lyricsText},'')))>0`.mapWith(
+            Boolean,
+          ),
         lyricsPath: GameOstSongsTable.lyricsPath,
         createdAt: GameOstSongsTable.createdAt,
         updatedAt: GameOstSongsTable.updatedAt,

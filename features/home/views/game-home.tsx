@@ -4,6 +4,7 @@ import { useAtomValue } from 'jotai'
 import { AlertCircle, ArrowLeftIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { useDeferredValue } from 'react'
 
 import GameHomeEmptyState from '../components/empty-home'
 import { GameHomeActions } from '../components/game-home-actions'
@@ -15,11 +16,14 @@ import { getGameCardList } from '@/api'
 import { gameSearchAtom } from '@/atom/global'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty'
+import { BusyLabel } from '@/components/ui/loading'
+import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 import { GameHeaderControls } from '@/features/game'
 import { useLibraryScrollRestoration } from '@/features/game'
 import AllGame from '@/features/home/components/all-game'
-import GameHomeSkeleton from '@/features/home/components/home-skeleton'
+import GameHomeSkeleton, { GroupedSkeleton } from '@/features/home/components/home-skeleton'
 import { useGameStatusNames } from '@/hooks/use-game-status-names'
+import { useHydrated } from '@/hooks/use-hydrated'
 import { gameLibraryGridDisplayAtom } from '@/lib/settings/game-library-grid-display'
 import { gameLibraryGroupAtom } from '@/lib/settings/game-library-group'
 import { gameLibraryLayoutAtom } from '@/lib/settings/game-library-layout'
@@ -34,7 +38,18 @@ export type GameCardsData = Awaited<ReturnType<typeof getGameCardList>>
 
 export default function GameHome() {
   const layout = useAtomValue(gameLibraryLayoutAtom)
-  return layout === 'mixed' ? <GameListHome /> : <GameGridHome hybrid={layout === 'hybrid'} />
+  const hydrated = useHydrated()
+  return (
+    <SkeletonTransition loading={!hydrated} hasEntrance>
+      {!hydrated ? (
+        <GameHomeSkeleton />
+      ) : layout === 'mixed' ? (
+        <GameListHome />
+      ) : (
+        <GameGridHome hybrid={layout === 'hybrid'} />
+      )}
+    </SkeletonTransition>
+  )
 }
 
 function GameGridHome({ hybrid }: { hybrid: boolean }) {
@@ -42,7 +57,7 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
   const { groupBy: linkedGroup, folderKey } = resolveLibraryRouteParams(searchParams)
   const gridDisplay = useAtomValue(gameLibraryGridDisplayAtom)
   const preferredGroup = useAtomValue(gameLibraryGroupAtom)
-  const keyword = useAtomValue(gameSearchAtom).trim().toLowerCase()
+  const keyword = useDeferredValue(useAtomValue(gameSearchAtom).trim().toLowerCase())
   const isUngroupedGrid = !hybrid && gridDisplay === 'ungrouped'
   const activeFolder = isUngroupedGrid ? undefined : folderKey
   const groupBy = activeFolder === undefined ? preferredGroup : linkedGroup
@@ -62,22 +77,18 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
     showGameFilters: !showGroupedFolders,
     keyword,
   })
-  const isScrollReady =
-    !home.gameCardsQuery.isLoading &&
-    !home.collectionsQuery.isLoading &&
-    !home.gameCardsQuery.isError &&
-    !home.collectionsQuery.isError
+  const loading =
+    home.gameCardsQuery.isPending || (showGroupedFolders && home.collectionsQuery.isPending)
+  const failed =
+    home.gameCardsQuery.isLoadingError ||
+    (showGroupedFolders && home.collectionsQuery.isLoadingError)
   const scrollKey = `grid:${hybrid ? 'hybrid' : 'grid'}:${gridDisplay}:${groupBy}:${activeFolder ?? ''}:${keyword}`
   const scrollContainerRef = useLibraryScrollRestoration({
     scrollKey,
-    isReady: isScrollReady,
+    isReady: !loading && !failed,
   })
 
-  if (home.gameCardsQuery.isLoading || home.collectionsQuery.isLoading) {
-    return <GameHomeSkeleton />
-  }
-
-  if (home.gameCardsQuery.isError || home.collectionsQuery.isError) {
+  if (failed) {
     return (
       <GameHomeEmptyState
         icon={AlertCircle}
@@ -90,12 +101,12 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
           disabled={home.gameCardsQuery.isRefetching || home.collectionsQuery.isRefetching}
           onClick={() => {
             void home.gameCardsQuery.refetch()
-            void home.collectionsQuery.refetch()
+            if (showGroupedFolders) void home.collectionsQuery.refetch()
           }}
         >
-          {home.gameCardsQuery.isRefetching || home.collectionsQuery.isRefetching
-            ? '重试中...'
-            : '重新加载'}
+          <BusyLabel busy={home.gameCardsQuery.isRefetching || home.collectionsQuery.isRefetching}>
+            重新加载
+          </BusyLabel>
         </Button>
         <Button asChild>
           <Link href="/scan">前往扫描游戏</Link>
@@ -104,7 +115,11 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
     )
   }
 
-  if (home.gameCards.length === 0 && (isUngroupedGrid || (hybrid && activeFolder === undefined))) {
+  if (
+    !loading &&
+    home.gameCards.length === 0 &&
+    (isUngroupedGrid || (hybrid && activeFolder === undefined))
+  ) {
     return (
       <GameHomeEmptyState
         title="暂无游戏"
@@ -135,19 +150,27 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
         </div>
       ) : null}
       {showGroupedFolders ? (
-        <LibraryFolders
-          games={home.gameCards}
-          collections={home.collections}
-          groupBy={groupBy}
-          showSections={showSections}
-          selectedGameIds={home.selectedGameIds}
-          selectionMode={home.selectionMode}
-          onToggleSelect={home.handleToggleSelect}
-          onCreate={() => home.setCreateCollectionOpen(true)}
-          onDelete={home.handleRequestDeleteCollection}
-        />
-      ) : activeFolder === undefined || home.visibleGames.length > 0 || hybrid ? (
+        <SkeletonTransition loading={loading} hasEntrance>
+          {loading ? (
+            <GroupedSkeleton sections={showSections} />
+          ) : (
+            <LibraryFolders
+              games={home.gameCards}
+              collections={home.collections}
+              groupBy={groupBy}
+              showSections={showSections}
+              selectedGameIds={home.selectedGameIds}
+              selectionMode={home.selectionMode}
+              onToggleSelect={home.handleToggleSelect}
+              onCreate={() => home.setCreateCollectionOpen(true)}
+              onDelete={home.handleRequestDeleteCollection}
+            />
+          )}
+        </SkeletonTransition>
+      ) : loading || activeFolder === undefined || home.visibleGames.length > 0 || hybrid ? (
         <AllGame
+          loading={loading}
+          animateCards={home.gameCardsQuery.isFetchedAfterMount}
           title={folderTitle}
           headerVariant={hybrid ? hybridHeader : 'card'}
           showSearch={!isGroupedGridRoot}
@@ -164,7 +187,7 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
         </Empty>
       )}
 
-      <GameHomeActions home={home} />
+      {!loading && <GameHomeActions home={home} />}
     </div>
   )
 }

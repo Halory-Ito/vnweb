@@ -2,10 +2,11 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeftIcon, BookOpen, Lightbulb } from 'lucide-react'
-import { motion } from 'motion/react'
+import { useReducedMotion, motion } from 'motion/react'
 import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ui/button'
+import { DetailSkeleton } from '@/components/ui/loading'
 import { CompleteAllButton } from '@/features/guide/components/complete-all-botton'
 import { EditGuide } from '@/features/guide/components/edit-guide'
 import { GuideDetailHeader } from '@/features/guide/components/guide-detail-header'
@@ -22,6 +23,7 @@ interface GuideDetailViewProps {
 }
 
 export function GuideDetailView({ gameId }: GuideDetailViewProps) {
+  const reducedMotion = useReducedMotion()
   const router = useRouter()
 
   const { data: guide, isLoading } = useQuery({
@@ -46,11 +48,7 @@ export function GuideDetailView({ gameId }: GuideDetailViewProps) {
   } = useRouteSort(gameId, guide?.routes)
 
   if (isLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="text-muted-foreground animate-pulse text-sm">加载数据中...</div>
-      </div>
-    )
+    return <DetailSkeleton />
   }
 
   if (!guide) {
@@ -69,7 +67,7 @@ export function GuideDetailView({ gameId }: GuideDetailViewProps) {
     <motion.div
       className="max-h-[100cqh] w-full space-y-5 overflow-y-auto p-4"
       variants={containerVariants}
-      initial="hidden"
+      initial={reducedMotion ? false : 'hidden'}
       animate="visible"
     >
       {/* 返回按钮 */}
@@ -123,7 +121,7 @@ export function GuideDetailView({ gameId }: GuideDetailViewProps) {
       )}
 
       {/* 路线卡片列表 */}
-      <motion.div className="space-y-3" variants={itemVariants}>
+      <motion.div className="space-y-3" variants={containerVariants}>
         <h2 className="text-lg font-semibold tracking-tight">路线分支</h2>
 
         {/* 拖拽排序网格 */}

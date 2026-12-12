@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Pencil } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -16,6 +16,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 import { getRouteApi, updateRouteApi } from '@/features/guide/guide-api'
 
 interface EditRouteProps {
@@ -105,14 +106,7 @@ export function EditRoute({ routeId, onSuccess }: EditRouteProps) {
             onClick={handleSubmit}
             disabled={!name.trim() || isSubmitting || isLoading}
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                保存中...
-              </>
-            ) : (
-              '保存'
-            )}
+            <BusyLabel busy={isSubmitting}>保存</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

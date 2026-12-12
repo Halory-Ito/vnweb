@@ -1,6 +1,6 @@
 'use client'
 
-import { FileTextIcon, Loader2Icon, Trash2Icon, UploadIcon, XIcon } from 'lucide-react'
+import { FileTextIcon, Trash2Icon, UploadIcon, XIcon } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
 
 import { useOstLocalUpload } from '../hooks/use-ost-local-upload'
@@ -15,7 +15,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 import { Progress } from '@/components/ui/progress'
+import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 
 import type { OstSongInput } from '@/types'
@@ -159,7 +161,7 @@ export function OstLocalAudioDialog({
         {upload.progress ? (
           <div className="space-y-1.5">
             <div className="text-muted-foreground flex justify-between text-xs tabular-nums">
-              <span>正在上传音频...</span>
+              <Spinner aria-label="上传中" />
               <span>
                 {upload.progress.done}/{upload.progress.total} ({progressPercent}%)
               </span>
@@ -182,14 +184,7 @@ export function OstLocalAudioDialog({
             disabled={isBusy || upload.drafts.length === 0}
             onClick={() => void upload.submit()}
           >
-            {isBusy ? (
-              <>
-                <Loader2Icon className="size-4 animate-spin" />
-                上传中...
-              </>
-            ) : (
-              `确认上传（${upload.drafts.length}）`
-            )}
+            <BusyLabel busy={isBusy}>{`确认上传（${upload.drafts.length}）`}</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,15 +1,14 @@
 'use client'
-
 import { useQueryClient } from '@tanstack/react-query'
 import { Disc3Icon, ExternalLinkIcon, PencilIcon, Trash2Icon } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 
-import { getOstSongs } from '@/api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ostSongsQuery } from '@/lib/ost-queries'
 
 import type { OstItem } from '../types'
 import type { MouseEvent } from 'react'
@@ -26,6 +25,7 @@ export function OstShelfShowcase({ item, onEdit, onDelete }: OstShelfShowcasePro
   const [failedCover, setFailedCover] = useState<string | null>(null)
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 })
 
+  const reduceMotion = useReducedMotion()
   const itemId = item?.id
   const detailHref = itemId ? `/ost/${itemId}` : '/ost'
 
@@ -33,15 +33,12 @@ export function OstShelfShowcase({ item, onEdit, onDelete }: OstShelfShowcasePro
   const prefetchDetail = useCallback(() => {
     if (!itemId) return
     router.prefetch(`/ost/${itemId}`)
-    void queryClient.prefetchQuery({
-      queryKey: ['ost-songs', itemId],
-      queryFn: () => getOstSongs(itemId),
-      staleTime: 30_000,
-    })
+    void queryClient.prefetchQuery(ostSongsQuery(itemId))
   }, [itemId, queryClient, router])
 
   useEffect(() => {
-    prefetchDetail()
+    const timer = window.setTimeout(prefetchDetail, 180)
+    return () => window.clearTimeout(timer)
   }, [prefetchDetail])
 
   const handleMouseMove = useCallback((e: MouseEvent<HTMLDivElement>) => {
@@ -83,10 +80,10 @@ export function OstShelfShowcase({ item, onEdit, onDelete }: OstShelfShowcasePro
       <AnimatePresence mode="wait">
         <motion.div
           key={item.id}
-          initial={{ opacity: 0, y: 20, scale: 0.96 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 6, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -12, scale: 0.96 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          exit={reduceMotion ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           className="flex flex-col items-center gap-6 sm:flex-row sm:items-center"
         >
           {/* 3D 视差唱片封套 + 滑出旋转黑胶 */}
@@ -106,7 +103,7 @@ export function OstShelfShowcase({ item, onEdit, onDelete }: OstShelfShowcasePro
               <motion.div
                 layoutId={`ost-vinyl-${item.id}`}
                 aria-hidden="true"
-                initial={{ x: -36, rotate: 0 }}
+                initial={reduceMotion ? false : { x: -36, rotate: 0 }}
                 animate={{ x: 0, rotate: 200 }}
                 transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
                 className="pointer-events-none absolute top-2 -right-14 z-0 size-36 rounded-full border border-zinc-700/80 bg-zinc-900 shadow-xl sm:-right-18 sm:size-44"

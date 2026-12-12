@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { BusyLabel } from '@/components/ui/loading'
 import { getCgDisplayName } from '@/features/cg/lib/cg-format'
 
 import type { CgRecord } from '@/types/cg'
@@ -36,13 +37,11 @@ export function CgDeleteDialog({
   let title = '确认删除 CG'
   let description = '此操作不可恢复。'
   let actionLabel = '确认删除'
-  let loadingLabel = '删除中...'
 
   if (clearFolderTitle) {
     title = '确认清空 CG 文件夹'
     description = `将删除「${clearFolderTitle}」的全部 CG 记录及未被引用的本地 CG 文件，此操作不可恢复。`
     actionLabel = '确认清空'
-    loadingLabel = '清空中...'
   } else if (batchCount > 0) {
     title = '确认批量删除 CG'
     description = `将删除选中的 ${batchCount} 张 CG 及未被引用的本地 CG 文件，此操作不可恢复。`
@@ -68,7 +67,7 @@ export function CgDeleteDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isSubmitting}>取消</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={isSubmitting} onClick={onConfirm}>
-            {isSubmitting ? loadingLabel : actionLabel}
+            <BusyLabel busy={isSubmitting}>{actionLabel}</BusyLabel>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -77,7 +77,7 @@ export function QuoteToolArea({
 
         <Button type="button" onClick={onExport} variant="outline" disabled={isExporting}>
           {isExporting ? <Loader2Icon className="animate-spin" /> : <FileSpreadsheetIcon />}
-          {isExporting ? '导出中...' : '导出 XLSX'}
+          {'导出 XLSX'}
         </Button>
       </motion.div>
     </motion.div>

@@ -2,6 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
+import { useRef, useEffect } from 'react'
 
 import { getGameById } from '@/api/game'
 
@@ -9,6 +10,15 @@ export function useGameDetailPrefetch(gameId: string, href: string, enabled = tr
   const queryClient = useQueryClient()
   const router = useRouter()
 
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  function cancelPrefetch() {
+    clearTimeout(timer.current)
+  }
+  useEffect(() => cancelPrefetch, [href, enabled])
+  function schedulePrefetch(callback: () => void) {
+    cancelPrefetch()
+    timer.current = setTimeout(callback, 180)
+  }
   function prefetchData() {
     if (!enabled) return
     void queryClient.prefetchQuery({
@@ -23,5 +33,5 @@ export function useGameDetailPrefetch(gameId: string, href: string, enabled = tr
     prefetchData()
   }
 
-  return { prefetchData, prefetchRouteAndData }
+  return { prefetchData, prefetchRouteAndData, schedulePrefetch, cancelPrefetch }
 }

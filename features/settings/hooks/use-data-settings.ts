@@ -59,6 +59,7 @@ export function useDataSettings() {
   const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['settings-local-resources'],
     queryFn: getLocalResourcesApi,
+    staleTime: 120_000,
   })
 
   const cleanupMutation = useMutation({

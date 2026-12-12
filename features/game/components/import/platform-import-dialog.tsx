@@ -17,6 +17,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -118,7 +119,7 @@ export function PlatformImportDialog({
           </DialogClose>
           {!state.preview ? (
             <Button type="button" disabled={state.isBusy} onClick={state.handleParse}>
-              {state.isParsing ? '解析中...' : '解析数据'}
+              <BusyLabel busy={state.isParsing}>解析数据</BusyLabel>
             </Button>
           ) : !state.executeResult ? (
             <Button
@@ -126,7 +127,9 @@ export function PlatformImportDialog({
               disabled={state.isBusy || state.selectableSelectedCount === 0}
               onClick={state.handleExecute}
             >
-              {state.isImporting ? '导入中...' : `开始导入（${state.selectableSelectedCount}）`}
+              <BusyLabel
+                busy={state.isImporting}
+              >{`开始导入（${state.selectableSelectedCount}）`}</BusyLabel>
             </Button>
           ) : null}
         </DialogFooter>

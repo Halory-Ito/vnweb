@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { BusyLabel } from '@/components/ui/loading'
 
 import type { QuoteManageItem } from '@/types'
 
@@ -52,7 +53,7 @@ export function QuoteDeleteDialog({
             取消
           </Button>
           <Button type="button" variant="destructive" onClick={onConfirm} disabled={isSubmitting}>
-            {isSubmitting ? '删除中...' : '确认删除'}
+            <BusyLabel busy={isSubmitting}>确认删除</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 
 type GameExePathDialogProps = {
   open: boolean
@@ -58,7 +59,7 @@ export default function GameExePathDialog({
               取消
             </Button>
             <Button type="submit" disabled={isLaunching}>
-              {isLaunching ? '启动中...' : '确认并启动'}
+              <BusyLabel busy={isLaunching}>确认并启动</BusyLabel>
             </Button>
           </DialogFooter>
         </form>

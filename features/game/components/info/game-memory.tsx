@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Skeleton } from '@/components/ui/skeleton'
+import { enterCards } from '@/lib/content-entrance'
 
 type GameMemoryProps = {
   gameId: number
@@ -83,7 +84,7 @@ export default function GameMemory({ gameId }: GameMemoryProps) {
         </div>
       ) : (
         <div className="@container">
-          <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2 @4xl:grid-cols-3">
+          <div ref={enterCards} className="grid grid-cols-1 gap-4 @lg:grid-cols-2 @4xl:grid-cols-3">
             {memory.items.map((item) => (
               <GameMemoryCard
                 key={item.id}

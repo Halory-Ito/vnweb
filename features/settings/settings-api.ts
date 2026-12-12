@@ -25,8 +25,9 @@ export async function checkProjectUpdateApi(): Promise<ProjectUpdate> {
   return response.data
 }
 
-export async function getLocalResourcesApi(): Promise<LocalResourcesResponse> {
-  const response = await api.request<{ data: LocalResourcesResponse }>({
+export async function getLocalResourcesApi(): Promise<Omit<LocalResourcesResponse, 'items'>> {
+  const response = await api.request<{ data: Omit<LocalResourcesResponse, 'items'> }>({
+    params: { summary: 1 },
     method: 'GET',
     url: '/settings/data',
   })

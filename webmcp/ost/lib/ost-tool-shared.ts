@@ -1,12 +1,9 @@
 import type { MusicSource } from '@/features/ost/types'
 
-export const OST_SOURCES: MusicSource[] = ['meting-api']
-
-export const DEFAULT_OST_SOURCE: MusicSource = 'meting-api'
-
+export const OST_SOURCES: MusicSource[] = ['meting-api', 'netease']
 export const OST_SOURCE_LABEL: Record<MusicSource, string> = {
   khinsider: 'Khinsider',
-  netease: '网易云音乐',
+  netease: 'Enhanced API',
   'meting-api': 'Meting SDK',
   custom: '自定义',
 }
@@ -44,15 +41,13 @@ export type ResolveOstSourceResult =
   | { ok: false; invalid: string }
 
 /** 解析音源参数：留空时用默认音源，非法的原样带回给模型 */
-export const resolveOstSource = (raw?: string): ResolveOstSourceResult => {
-  const value = (raw ?? '').trim().toLowerCase()
-  if (!value) {
-    return { ok: true, source: DEFAULT_OST_SOURCE }
-  }
-  if (value === 'meting-api' || value === 'netease') {
-    return { ok: true, source: 'meting-api' }
-  }
-  return { ok: false, invalid: value }
+export const resolveOstSource = (
+  raw?: string,
+  enabled: MusicSource[] = OST_SOURCES,
+): ResolveOstSourceResult => {
+  const value = raw?.trim().toLowerCase()
+  const source = value ? enabled.find((item) => item === value) : enabled[0]
+  return source ? { ok: true, source } : { ok: false, invalid: value ?? '' }
 }
 
 /** 规范化为接口可直接使用的专辑引用：netease 用数字 id，khinsider 用完整 URL */

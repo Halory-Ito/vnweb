@@ -5,6 +5,7 @@ import { Music2 } from 'lucide-react'
 import { usePlayerLyrics } from '../hooks/use-player-lyrics'
 import { PlayerLyricLine } from './player-lyric-line'
 import { PlayerLyricTrackToggles } from './player-lyric-track-toggles'
+import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 
 import type { OstSongItem } from '@/types'
@@ -74,11 +75,13 @@ export function PlayerLyrics({
                 immersive ? 'text-base' : 'text-xs',
               )}
             >
-              {lyrics.loading
-                ? '正在加载歌词…'
-                : lyrics.error
-                  ? '歌词文件加载失败'
-                  : lyrics.text || '纯音乐，请欣赏'}
+              {lyrics.loading ? (
+                <Spinner className="mx-auto" aria-label="加载歌词中" />
+              ) : lyrics.error ? (
+                '歌词文件加载失败'
+              ) : (
+                lyrics.text || '纯音乐，请欣赏'
+              )}
             </p>
           </div>
         )}

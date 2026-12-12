@@ -107,6 +107,15 @@ export const platformFeatureCategories = [
   platforms: readonly PlatformVisibilityKey[]
 }[]
 
+export type MetadataProvider = Extract<
+  (typeof platformFeatureCategories)[number],
+  { id: 'game-metadata' }
+>['platforms'][number]
+
+export function isMetadataProvider(value: string): value is MetadataProvider {
+  return isValidPlatformFeaturePair('game-metadata', value)
+}
+
 export type PlatformFeatureCategory = (typeof platformFeatureCategories)[number]['id']
 export type PlatformFeatureToggleKey = `${PlatformFeatureCategory}:${PlatformVisibilityKey}`
 export type PlatformVisibility = Partial<
@@ -122,7 +131,9 @@ export const GAME_IMAGE_TYPE_TO_FEATURE_CATEGORY: Record<GameImageType, Platform
 
 const PLATFORM_VISIBILITY_KEY_SET = new Set<string>(platformVisibilityKeys)
 
-const DEFAULT_HIDDEN_IMAGE_PLATFORMS = new Set<PlatformVisibilityKey>([
+const CREDENTIAL_REQUIRED_PLATFORMS = new Set<PlatformVisibilityKey>([
+  'ymgal',
+  'steamgriddb',
   'igdb',
   'rawg',
   'thegamesdb',
@@ -187,46 +198,45 @@ export const allPlatformFeatureToggleKeys: readonly PlatformFeatureToggleKey[] =
     category.platforms.map((platform) => getPlatformFeatureKey(category.id, platform)),
   )
 
-export function isDefaultVisiblePlatform(
-  key: PlatformVisibilityKey,
-  hasBoundAccount: (provider: 'steam' | 'bangumi' | 'vndb' | 'ymgal') => boolean,
-): boolean {
-  if (key === 'steam' || key === 'bangumi' || key === 'vndb' || key === 'ymgal') {
-    return hasBoundAccount(key)
-  }
-  if (DEFAULT_HIDDEN_IMAGE_PLATFORMS.has(key)) {
-    return false
-  }
-  return true
-}
+type AccountProvider = 'steam' | 'bangumi' | 'vndb' | 'ymgal'
+type HasBoundAccount = (provider: AccountProvider) => boolean
 
-export function isPlatformFeatureEnabled(
+/** 布尔值表示开关已确定，平台名表示还需检查该账号是否已绑定。 */
+export function resolvePlatformFeatureRule(
   category: PlatformFeatureCategory,
   platform: PlatformVisibilityKey,
   visibility: PlatformVisibility | undefined,
-  hasBoundAccount: (provider: 'steam' | 'bangumi' | 'vndb' | 'ymgal') => boolean,
-): boolean {
+): boolean | AccountProvider {
   const featureValue = visibility?.[getPlatformFeatureKey(category, platform)]
   if (typeof featureValue === 'boolean') return featureValue
 
   const legacyValue = visibility?.[platform]
   if (typeof legacyValue === 'boolean') return legacyValue
 
-  return isDefaultVisiblePlatform(platform, hasBoundAccount)
+  // Steam 库导入需要 API Key。YMGal 库导入跟随账号，资料查询则需要客户端凭据。
+  if (category === 'library-import' || category === 'status-sync' || category === 'rating-sync') {
+    if (platform === 'bangumi' || platform === 'vndb' || platform === 'ymgal') return platform
+    return false
+  }
+  return !CREDENTIAL_REQUIRED_PLATFORMS.has(platform)
+}
+
+export function isPlatformFeatureEnabled(
+  category: PlatformFeatureCategory,
+  platform: PlatformVisibilityKey,
+  visibility: PlatformVisibility | undefined,
+  hasBoundAccount: HasBoundAccount,
+): boolean {
+  const rule = resolvePlatformFeatureRule(category, platform, visibility)
+  return typeof rule === 'boolean' ? rule : hasBoundAccount(rule)
 }
 
 export function isPlatformConfigVisible(
   platform: PlatformVisibilityKey,
   visibility: PlatformVisibility | undefined,
-  hasBoundAccount: (provider: 'steam' | 'bangumi' | 'vndb' | 'ymgal') => boolean,
+  hasBoundAccount: HasBoundAccount,
 ): boolean {
-  const categories = getCategoriesForPlatform(platform)
-  if (categories.length === 0) {
-    const legacyValue = visibility?.[platform]
-    if (typeof legacyValue === 'boolean') return legacyValue
-    return isDefaultVisiblePlatform(platform, hasBoundAccount)
-  }
-  return categories.some((category) =>
+  return getCategoriesForPlatform(platform).some((category) =>
     isPlatformFeatureEnabled(category, platform, visibility, hasBoundAccount),
   )
 }
@@ -250,4 +260,13 @@ export const savePlatformVisibilityApi = async (data: {
     data,
   })
   return response.data
+}
+
+// 批量资料接口仅从 SteamGridDB 获取额外图片，其他数据源只提供封面。
+export function metadataImageCategory(provider: string, field: string) {
+  if (field === 'cover')
+    return provider === 'ymgal' ? null : GAME_IMAGE_TYPE_TO_FEATURE_CATEGORY.cover
+  if (field === 'bg' || field === 'icon' || field === 'logo')
+    return provider === 'steamgriddb' ? GAME_IMAGE_TYPE_TO_FEATURE_CATEGORY[field] : null
+  return undefined
 }

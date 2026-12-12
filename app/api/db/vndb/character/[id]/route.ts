@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { CharacterTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
 import { VNDBClient } from '@/lib/vndb-client'
 
 type VndbCharacterDetailResult = {
@@ -129,6 +130,8 @@ const getCharacterById = async (req: NextRequest, context: { params: Promise<{ i
       return NextResponse.json({ error: 'Character not found' }, { status: 404 })
     }
 
+    if (!(await isPlatformEnabledOnServer('vndb', 'character-metadata')))
+      return Response.json({ error: 'VNDB 角色资料未启用' }, { status: 403 })
     const res = await VNDBClient.request({
       method: 'POST',
       url: '/character',

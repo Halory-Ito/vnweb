@@ -117,21 +117,6 @@ export function isSubPathInsideRoot(rootDir: string, candidatePath: string): boo
   return normCandidate.startsWith(prefix)
 }
 
-/** 在指定目录内探测首个 .exe 可执行文件路径（不区分扩展名大小写）。 */
-export async function findFirstExeInDir(dirPath: string): Promise<string> {
-  try {
-    const entries = await fs.readdir(/*turbopackIgnore: true*/ dirPath, {
-      withFileTypes: true,
-    })
-    const exeEntry = entries.find(
-      (entry) => entry.isFile() && path.extname(entry.name).toLowerCase() === '.exe',
-    )
-    return exeEntry ? path.join(dirPath, exeEntry.name) : ''
-  } catch {
-    return ''
-  }
-}
-
 /** 校验目录是否存在且可访问。 */
 export async function isAccessibleDirectory(dirPath: string): Promise<boolean> {
   try {
@@ -142,74 +127,21 @@ export async function isAccessibleDirectory(dirPath: string): Promise<boolean> {
   }
 }
 
-async function collectByLevel(
-  root: string,
-  scanLevel: number,
-  excludes: string[],
-  signal?: AbortSignal,
-): Promise<ScanCandidate[]> {
-  const targetDepth = Math.max(0, scanLevel) + 1
-  const queue: Array<{ dir: string; depth: number }> = [{ dir: root, depth: 0 }]
-  const candidates: ScanCandidate[] = []
-
-  while (queue.length > 0) {
-    throwIfAborted(signal)
-    const current = queue.shift()
-    if (!current) {
-      continue
-    }
-
-    let entries
-    try {
-      entries = await fs.readdir(/*turbopackIgnore: true*/ current.dir, {
-        withFileTypes: true,
-      })
-    } catch {
-      continue
-    }
-
-    for (const entry of entries) {
-      throwIfAborted(signal)
-      if (!entry.isDirectory()) {
-        continue
-      }
-
-      const fullPath = path.join(current.dir, entry.name)
-      if (isExcludedDirectory(entry.name, fullPath, excludes)) {
-        continue
-      }
-
-      const nextDepth = current.depth + 1
-      if (nextDepth === targetDepth) {
-        const exePath = await findFirstExeInDir(fullPath)
-        candidates.push({
-          name: entry.name,
-          dirPath: fullPath,
-          exePath,
-        })
-        continue
-      }
-
-      if (nextDepth < targetDepth) {
-        queue.push({ dir: fullPath, depth: nextDepth })
-      }
-    }
-  }
-
-  return candidates
-}
-
 async function collectByExe(
   root: string,
+  scanMode: number,
   excludes: string[],
   signal?: AbortSignal,
 ): Promise<ScanCandidate[]> {
-  const stack = [root]
+  if (isExcludedDirectory(path.basename(root), root, excludes)) return []
+  // 层级模式逐层处理，可执行文件模式沿当前分支深入。
+  const pending = [root]
+  let head = 0
   const candidates: ScanCandidate[] = []
 
-  while (stack.length > 0) {
+  while (pending.length > head) {
     throwIfAborted(signal)
-    const current = stack.pop()
+    const current = scanMode === 0 ? pending[head++] : pending.pop()
     if (!current) {
       continue
     }
@@ -220,25 +152,14 @@ async function collectByExe(
         withFileTypes: true,
       })
     } catch {
+      if (current === root) throw new Error('无法读取扫描目录')
       continue
     }
 
     const exeEntry = entries.find(
       (entry) => entry.isFile() && path.extname(entry.name).toLowerCase() === '.exe',
     )
-    const hasSubdirs = entries.some((entry) => entry.isDirectory())
-    const isRoot = normalizePathForCompare(current) === normalizePathForCompare(root)
-
-    if (exeEntry && !isRoot) {
-      candidates.push({
-        name: path.basename(current),
-        dirPath: current,
-        exePath: path.join(current, exeEntry.name),
-      })
-      continue
-    }
-
-    if (exeEntry && isRoot && !hasSubdirs) {
+    if (exeEntry) {
       candidates.push({
         name: path.basename(current) || current,
         dirPath: current,
@@ -249,7 +170,7 @@ async function collectByExe(
 
     for (const entry of entries) {
       throwIfAborted(signal)
-      if (!entry.isDirectory()) {
+      if (!entry.isDirectory() || entry.isSymbolicLink()) {
         continue
       }
 
@@ -258,7 +179,7 @@ async function collectByExe(
         continue
       }
 
-      stack.push(fullPath)
+      pending.push(fullPath)
     }
   }
 
@@ -269,15 +190,10 @@ async function collectByExe(
 export async function collectScanCandidates(
   root: string,
   scanMode: number,
-  scanLevel: number,
   excludes: string[],
   signal?: AbortSignal,
 ): Promise<ScanCandidate[]> {
-  const rawCandidates =
-    scanMode === 0
-      ? await collectByLevel(root, scanLevel, excludes, signal)
-      : await collectByExe(root, excludes, signal)
-
+  const rawCandidates = await collectByExe(root, scanMode, excludes, signal)
   const seen = new Set<string>()
   const unique: ScanCandidate[] = []
   for (const candidate of rawCandidates) {

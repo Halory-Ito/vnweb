@@ -1,11 +1,11 @@
 'use client'
-
 import { PlusIcon, Trash2Icon } from 'lucide-react'
 
 import {
   EXTERNAL_SOURCE_PROVIDERS,
   type ExternalSourceRow,
 } from '../hooks/use-game-basic-info-form'
+import { useExternalProviders } from '../hooks/use-game-external-source-search'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -31,8 +31,6 @@ const providerPlaceholderMap = new Map<string, string>(
   EXTERNAL_SOURCE_PROVIDERS.map((item) => [item.value, item.placeholder]),
 )
 
-const presetProviderSet = new Set<string>(EXTERNAL_SOURCE_PROVIDERS.map((item) => item.value))
-
 export function GameExternalSourceIdsEditor({
   rows,
   disabled,
@@ -40,11 +38,18 @@ export function GameExternalSourceIdsEditor({
   onUpdate,
   onRemove,
 }: GameExternalSourceIdsEditorProps) {
+  const providers = useExternalProviders()
   return (
     <div className="flex min-w-0 flex-col gap-2 text-sm sm:col-span-2">
       <div className="flex items-center justify-between gap-2">
         <span>外部数据源 ID</span>
-        <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={onAdd}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled || !providers.length}
+          onClick={onAdd}
+        >
           <PlusIcon className="size-3.5" />
           添加
         </Button>
@@ -52,7 +57,8 @@ export function GameExternalSourceIdsEditor({
       {rows.length > 0 ? (
         <div className="flex min-w-0 flex-col gap-2">
           {rows.map((row) => {
-            const hasCustomProvider = Boolean(row.provider) && !presetProviderSet.has(row.provider)
+            const hasCustomProvider =
+              Boolean(row.provider) && !providers.some((item) => item.value === row.provider)
             const placeholder = providerPlaceholderMap.get(row.provider) ?? '输入数据源 ID'
 
             return (
@@ -69,13 +75,16 @@ export function GameExternalSourceIdsEditor({
                     <SelectValue placeholder="选择数据源" />
                   </SelectTrigger>
                   <SelectContent>
-                    {EXTERNAL_SOURCE_PROVIDERS.map((item) => (
+                    {providers.map((item) => (
                       <SelectItem key={item.value} value={item.value}>
                         {item.label}
                       </SelectItem>
                     ))}
                     {hasCustomProvider ? (
-                      <SelectItem value={row.provider}>{row.provider}</SelectItem>
+                      <SelectItem disabled value={row.provider}>
+                        {EXTERNAL_SOURCE_PROVIDERS.find((item) => item.value === row.provider)
+                          ?.label ?? row.provider}
+                      </SelectItem>
                     ) : null}
                   </SelectContent>
                 </Select>

@@ -44,6 +44,7 @@ export type CgFoldersSort = 'count_desc' | 'recent' | 'name_asc'
 export type CgDetailSort = 'sort_asc' | 'recent_desc' | 'name_asc' | 'resolution_desc'
 
 export type CgFoldersResponse = {
+  total?: number
   items: CgGameFolder[]
   summary: {
     totalGames: number

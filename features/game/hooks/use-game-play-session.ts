@@ -5,15 +5,14 @@ import { isAxiosError } from 'axios'
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { toast } from 'sonner'
 
-import { getGameRuntimeById, launchGameById, stopGameById } from '@/api'
+import { launchGameById, stopGameById } from '@/api'
 import { recordActivityQueryKey } from '@/api/record'
+import { gameRuntimeQuery } from '@/lib/game-library-queries'
 
 import type { GameDetail } from '@/types'
 
 export function useGamePlaySession(game: GameDetail) {
   const [isRunning, setIsRunning] = useState(game.isRunning)
-  const [sessionSeconds, setSessionSeconds] = useState(game.currentSessionSeconds)
-  const [isWindowFocused, setIsWindowFocused] = useState(true)
   const [exePathOpen, setExePathOpen] = useState(false)
   const [exePathInput, setExePathInput] = useState('')
   const autoStopLockRef = useRef(false)
@@ -21,17 +20,10 @@ export function useGamePlaySession(game: GameDetail) {
 
   useEffect(() => {
     setIsRunning(game.isRunning)
-    setSessionSeconds(game.currentSessionSeconds)
     if (game.isRunning) {
       autoStopLockRef.current = false
     }
   }, [game.id, game.isRunning, game.currentSessionSeconds])
-
-  useEffect(() => {
-    if (!isRunning || !isWindowFocused) return
-    const timer = window.setInterval(() => setSessionSeconds((seconds) => seconds + 1), 1000)
-    return () => window.clearInterval(timer)
-  }, [isRunning, isWindowFocused])
 
   const launchMutation = useMutation({
     mutationFn: (exePath?: string) => launchGameById(game.id, exePath),
@@ -42,7 +34,6 @@ export function useGamePlaySession(game: GameDetail) {
         currentSessionSeconds: 0,
       })
       setIsRunning(true)
-      setSessionSeconds(0)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] }),
         queryClient.invalidateQueries({ queryKey: ['game-sidebar'] }),
@@ -73,7 +64,6 @@ export function useGamePlaySession(game: GameDetail) {
       autoStopLockRef.current = true
       queryClient.removeQueries({ queryKey: ['game-runtime', game.id] })
       setIsRunning(false)
-      setSessionSeconds(0)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] }),
         queryClient.invalidateQueries({ queryKey: ['game-records', game.id] }),
@@ -90,26 +80,16 @@ export function useGamePlaySession(game: GameDetail) {
   })
 
   const runtimeQuery = useQuery({
-    queryKey: ['game-runtime', game.id],
-    queryFn: () => getGameRuntimeById(game.id),
+    ...gameRuntimeQuery(game.id),
     enabled: isRunning && !stopMutation.isPending,
-    refetchInterval: 3000,
+    select: (runtime) => runtime.isRunning,
+    refetchInterval: () => (typeof document !== 'undefined' && document.hidden ? 10000 : 3000),
     refetchIntervalInBackground: true,
-    staleTime: 0,
-    gcTime: 0,
   })
 
   useEffect(() => {
     const runtime = runtimeQuery.data
-    if (!isRunning || !runtime || stopMutation.isPending) {
-      return
-    }
-
-    if (runtime.isRunning) {
-      setSessionSeconds(runtime.currentSessionSeconds)
-      if (typeof runtime.isWindowFocused === 'boolean') {
-        setIsWindowFocused(runtime.isWindowFocused)
-      }
+    if (!isRunning || runtime !== false || stopMutation.isPending) {
       return
     }
 
@@ -119,7 +99,6 @@ export function useGamePlaySession(game: GameDetail) {
 
     autoStopLockRef.current = true
     setIsRunning(false)
-    setSessionSeconds(0)
     queryClient.removeQueries({ queryKey: ['game-runtime', game.id] })
     void Promise.all([
       queryClient.invalidateQueries({ queryKey: ['game', String(game.id)] }),
@@ -143,7 +122,6 @@ export function useGamePlaySession(game: GameDetail) {
 
   return {
     isRunning,
-    sessionSeconds,
     headerProps: {
       isRunning,
       isLaunching: launchMutation.isPending,

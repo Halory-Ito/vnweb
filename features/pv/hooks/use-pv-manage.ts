@@ -1,5 +1,4 @@
 'use client'
-
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -15,14 +14,9 @@ import {
 } from '../lib/pv-library'
 import { readPvDuration } from '../lib/read-pv-duration'
 import { resolvePvShortUrl } from '../lib/video-resolver'
-import {
-  createPvManageItem,
-  deletePvManageItem,
-  getGameCardList,
-  getPvManageList,
-  updatePvManageItem,
-} from '@/api'
+import { createPvManageItem, deletePvManageItem, getPvManageList, updatePvManageItem } from '@/api'
 import { useDebounce } from '@/hooks/use-debounce'
+import { gameOptionsQuery } from '@/lib/game-library-queries'
 
 import type { PvCategoryFilter, PvFilterKey, PvFilters } from '../lib/pv-library'
 import type { PvFormState, PvItem } from '../types'
@@ -45,8 +39,8 @@ export function usePvManage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const { data: gameCards } = useQuery({
-    queryKey: ['game-cards'],
-    queryFn: () => getGameCardList(),
+    ...gameOptionsQuery,
+    enabled: creating || editingPreview,
   })
   const query = useQuery({ queryKey: ['pv-manage'], queryFn: () => getPvManageList() })
   const allItems = query.data?.items ?? EMPTY_ITEMS

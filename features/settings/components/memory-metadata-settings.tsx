@@ -5,6 +5,7 @@ import { PlusIcon, RotateCcwIcon, SaveIcon } from 'lucide-react'
 import { useMemoryMetadataEditor } from '../hooks/use-memory-metadata-editor'
 import { MemoryMetadataFieldRow } from './memory-metadata-field-row'
 import { Button } from '@/components/ui/button'
+import { BusyLabel } from '@/components/ui/loading'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export function MemoryMetadataSettings() {
@@ -38,7 +39,7 @@ export function MemoryMetadataSettings() {
             onClick={() => void editor.save()}
           >
             <SaveIcon className="size-4" />
-            {editor.isSaving ? '保存中...' : '保存'}
+            <BusyLabel busy={editor.isSaving}>保存</BusyLabel>
           </Button>
         </div>
       </div>

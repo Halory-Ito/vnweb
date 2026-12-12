@@ -50,6 +50,7 @@ export async function getNeteasePlaybackUrl(id: string) {
     }
   }
 
+  if (!(await isPlatformEnabledOnServer('meting', 'music-service'))) return null
   return (await readMetingMedia('netease', 'url', id)) || null
 }
 
@@ -100,6 +101,8 @@ export async function getNeteaseLyric(id: string): Promise<string> {
     }
   }
 
+  const meting = await isPlatformEnabledOnServer('meting', 'music-service')
+  if (!meting && !(await isPlatformEnabledOnServer('enhanced', 'music-service'))) return ''
   try {
     return await requestNeteaseLyric(
       'https://music.163.com/api/song/lyric',
@@ -107,6 +110,6 @@ export async function getNeteaseLyric(id: string): Promise<string> {
       { Referer: 'https://music.163.com/', Accept: 'application/json' },
     )
   } catch {
-    return readMetingMedia('netease', 'lyric', id)
+    return meting ? readMetingMedia('netease', 'lyric', id) : ''
   }
 }

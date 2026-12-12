@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { BusyLabel } from '@/components/ui/loading'
 
 type OverwriteGuideAlertProps = {
   open: boolean
@@ -40,7 +41,7 @@ export default function OverwriteGuideAlert({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isLoading}>取消</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={onConfirm} disabled={isLoading}>
-            {isLoading ? '覆盖中...' : '确认覆盖'}
+            <BusyLabel busy={isLoading}>确认覆盖</BusyLabel>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

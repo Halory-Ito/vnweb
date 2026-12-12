@@ -23,6 +23,7 @@ export type RecordTimelineResponse = {
 
 export type YearlyMonthStatPoint = {
   month: number
+  seconds: number
   label: string
   hours: number
   activeDays: number

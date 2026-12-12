@@ -19,6 +19,7 @@ export type OstSongItem = {
   name: string
   url: string
   mediaType: string
+  hasInlineLyrics?: boolean
   lyricsText: string
   lyricsPath: string
   createdAt?: string

@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { BusyLabel } from '@/components/ui/loading'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -59,7 +60,7 @@ export function SongLyricDialog({ item, onOpenChange }: SongLyricDialogProps) {
                   onClick={lyric.refetch}
                 >
                   <RotateCwIcon className="size-3.5" />
-                  {lyric.isFetching ? '重试中...' : '重新加载'}
+                  <BusyLabel busy={lyric.isFetching}>重新加载</BusyLabel>
                 </Button>
                 <Button variant="outline" size="sm" asChild>
                   <a href={lyric.path} target="_blank" rel="noreferrer">
@@ -70,7 +71,7 @@ export function SongLyricDialog({ item, onOpenChange }: SongLyricDialogProps) {
               </div>
             </div>
           ) : lyric.content ? (
-            <pre className="text-sm leading-relaxed break-words whitespace-pre-wrap">
+            <pre className="enter-dialog text-sm leading-relaxed break-words whitespace-pre-wrap">
               {lyric.content}
             </pre>
           ) : (

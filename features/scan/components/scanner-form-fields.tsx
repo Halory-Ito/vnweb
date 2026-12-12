@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -103,24 +104,6 @@ export function ScannerFormFields({
         </Select>
       </div>
 
-      {form.scanMode === '0' ? (
-        <div className="space-y-2">
-          <Label htmlFor="scanner-level" required>
-            扫描层级
-          </Label>
-          <Input
-            id="scanner-level"
-            type="number"
-            min={0}
-            step={1}
-            value={form.scanLevel}
-            onChange={(event) => form.setScanLevel(event.target.value)}
-            placeholder="默认 0（首层子目录）"
-            disabled={isSaving}
-          />
-        </div>
-      ) : null}
-
       <div className="space-y-2">
         <Label htmlFor="scanner-exclude-dirs">排除目录</Label>
         <Input
@@ -162,14 +145,7 @@ export function ScannerFormFields({
           disabled={isSaving || form.providerOptions.length === 0}
           className="w-full sm:w-auto"
         >
-          {isSaving ? (
-            <>
-              <Loader2Icon className="size-4 animate-spin" />
-              保存中...
-            </>
-          ) : (
-            '保存'
-          )}
+          <BusyLabel busy={isSaving}>保存</BusyLabel>
         </Button>
       </DialogFooter>
     </form>

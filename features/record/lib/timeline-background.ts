@@ -4,6 +4,36 @@ import type { RecordActivity } from '@/types'
 const DAY_SELECTOR = '[data-activity-date]'
 const DAY_EVENTS_SELECTOR = '[data-activity-events]'
 const EVENT_GAME_SELECTOR = '[data-activity-game-id]'
+const nearby = new WeakMap<HTMLElement, Set<HTMLElement>>()
+
+export function observeTimelineDays(viewport: HTMLElement, update: () => void) {
+  if (typeof IntersectionObserver === 'undefined') return () => {}
+  const visible = new Set<HTMLElement>()
+  nearby.set(viewport, visible)
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const node = entry.target as HTMLElement
+        if (entry.isIntersecting) visible.add(node)
+        else visible.delete(node)
+      }
+      update()
+    },
+    { root: viewport, rootMargin: '200px' },
+  )
+  for (const day of viewport.querySelectorAll<HTMLElement>(DAY_SELECTOR)) observer.observe(day)
+  return () => {
+    observer.disconnect()
+    nearby.delete(viewport)
+  }
+}
+function nearbyDays(viewport: HTMLElement) {
+  const days = nearby.get(viewport)
+  return days?.size
+    ? Array.from(days)
+    : Array.from(viewport.querySelectorAll<HTMLElement>(DAY_SELECTOR))
+}
+
 const SAME_BAND_TOLERANCE = 8
 
 export function getSeasonFromDate(date: string): TimelineSeason | null {
@@ -27,7 +57,7 @@ function getDistanceToAnchor(start: number, end: number, anchor: number) {
 }
 
 function findClosestElement(
-  elements: NodeListOf<HTMLElement>,
+  elements: HTMLElement[],
   bounds: DOMRect,
   anchor: number,
   horizontal: boolean,
@@ -71,7 +101,11 @@ function resolveGameBgFromVerticalList(
   games: RecordActivity['games'],
   fallbackToAnyInContainer: boolean,
 ): string {
-  const events = container.querySelectorAll<HTMLElement>(EVENT_GAME_SELECTOR)
+  const events = nearby.has(container)
+    ? nearbyDays(container).flatMap((day) =>
+        Array.from(day.querySelectorAll<HTMLElement>(EVENT_GAME_SELECTOR)),
+      )
+    : container.querySelectorAll<HTMLElement>(EVENT_GAME_SELECTOR)
   if (events.length === 0) return ''
 
   const bounds = container.getBoundingClientRect()
@@ -115,7 +149,7 @@ export function resolveActiveSeasonFromViewport(
   horizontal: boolean,
   fallbackDate?: string,
 ): TimelineSeason | null {
-  const days = viewport.querySelectorAll<HTMLElement>(DAY_SELECTOR)
+  const days = nearbyDays(viewport)
   if (days.length === 0) return fallbackDate ? getSeasonFromDate(fallbackDate) : null
 
   const bounds = viewport.getBoundingClientRect()
@@ -142,7 +176,7 @@ export function resolveActiveGameBgFromViewport(
   fallbackGameId?: number,
 ): string {
   if (horizontal) {
-    const days = viewport.querySelectorAll<HTMLElement>(DAY_SELECTOR)
+    const days = nearbyDays(viewport)
     if (days.length > 0) {
       const bounds = viewport.getBoundingClientRect()
       const maxScroll = viewport.scrollWidth - viewport.clientWidth

@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 import { GameBulkUpdateMetadataDialog } from '@/features/game'
 import { GameMergeDialog } from '@/features/game'
 
@@ -95,7 +96,7 @@ export function HomeActionDialogs({
                 onDeleteGames()
               }}
             >
-              {isDeletingGames ? '删除中...' : '确认删除'}
+              <BusyLabel busy={isDeletingGames}>确认删除</BusyLabel>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -121,7 +122,7 @@ export function HomeActionDialogs({
                 onDeleteCollections()
               }}
             >
-              {isDeletingCollections ? '删除中...' : '确认删除'}
+              <BusyLabel busy={isDeletingCollections}>确认删除</BusyLabel>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -161,7 +162,9 @@ export function HomeActionDialogs({
               disabled={isAddingToCollection}
               onClick={onCreateCollectionAndAdd}
             >
-              {isAddingToCollection ? '创建中…' : selectedCount > 0 ? '创建并添加' : '创建'}
+              <BusyLabel busy={isAddingToCollection}>
+                {selectedCount > 0 ? '创建并添加' : '创建'}
+              </BusyLabel>
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,6 +1,7 @@
 'use client'
 
 import { Pagination } from '@/components/custom-pagination'
+import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 import { CgDeleteDialog } from '@/features/cg/components/cg-delete-dialog'
 import { CgFoldersGrid } from '@/features/cg/components/cg-folders-grid'
 import { CgFoldersToolbar } from '@/features/cg/components/cg-folders-toolbar'
@@ -16,7 +17,7 @@ export function CgFoldersView() {
     : null
 
   return (
-    <div className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 motion-safe:duration-200 motion-safe:ease-out sm:p-5">
+    <div className="max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 sm:p-5">
       <CgFoldersToolbar
         keywordInput={folders.keywordInput}
         sort={folders.sort}
@@ -29,20 +30,22 @@ export function CgFoldersView() {
         onRefresh={folders.refetch}
       />
 
-      <CgFoldersGrid
-        items={folders.items}
-        pageOffset={(folders.page - 1) * folders.pageSize}
-        isEditMode={folders.isEditMode}
-        isLoading={folders.isLoading}
-        isRefetching={folders.isRefetching}
-        isError={folders.isError}
-        errorMessage={folders.errorMessage}
-        hasActiveFilter={folders.hasActiveFilter}
-        onRetry={folders.refetch}
-        onImport={() => folders.openImportDialog(null)}
-        onImportGame={(folder) => folders.openImportDialog(folder.gameId)}
-        onClear={(folder) => folders.setClearTarget(folder)}
-      />
+      <SkeletonTransition loading={folders.isLoading} hasEntrance>
+        <CgFoldersGrid
+          items={folders.items}
+          pageOffset={(folders.page - 1) * folders.pageSize}
+          isEditMode={folders.isEditMode}
+          isLoading={folders.isLoading}
+          isRefetching={folders.isRefetching}
+          isError={folders.isError}
+          errorMessage={folders.errorMessage}
+          hasActiveFilter={folders.hasActiveFilter}
+          onRetry={folders.refetch}
+          onImport={() => folders.openImportDialog(null)}
+          onImportGame={(folder) => folders.openImportDialog(folder.gameId)}
+          onClear={(folder) => folders.setClearTarget(folder)}
+        />
+      </SkeletonTransition>
 
       {folders.total > 0 ? (
         <Pagination

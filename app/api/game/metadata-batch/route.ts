@@ -2,10 +2,16 @@ import { eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 
 import { GameInfoTable } from '@/db/schema'
-import { mapBGMSubjectToGameInfo } from '@/features/game/import-api'
 import { db } from '@/lib/drizzle'
 import { localizeGameImageFields } from '@/lib/server/game-image-storage'
-import { BGMClient, SGDBClient } from '@/lib/vndb-client'
+import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
+import { searchGameIdByProvider, fetchGameInfoByProvider } from '@/lib/server/scan-providers'
+import {
+  isMetadataProvider,
+  metadataImageCategory,
+  type MetadataProvider,
+} from '@/lib/settings/platform-visibility'
+import { SGDBClient } from '@/lib/vndb-client'
 
 import type { GameInfo } from '@/types/game'
 
@@ -15,7 +21,6 @@ type IncomingMetadata = GameInfo & {
   bg?: string
 }
 
-type MetadataProvider = 'bangumi' | 'steamgriddb'
 type MergeStrategy = 'replace' | 'merge' | 'append'
 
 type UpdatableField =
@@ -48,14 +53,6 @@ type Payload = {
   query?: string
   fields?: UpdatableField[]
   strategy?: MergeStrategy
-}
-
-type BGMSubject = {
-  id?: number
-}
-
-type BGMSearchResponse = {
-  data?: BGMSubject[]
 }
 
 type SGDBGame = {
@@ -188,53 +185,26 @@ const toSGDBGameInfo = (
   }
 }
 
-const searchByProvider = async (provider: MetadataProvider, keyword: string) => {
-  if (provider === 'bangumi') {
-    const response = await BGMClient.request({
-      method: 'POST',
-      url: '/v0/search/subjects',
-      data: {
-        keyword,
-        filter: {
-          type: [4],
-        },
-      },
-      params: {
-        offset: 0,
-        limit: 1,
-      },
-    })
-
-    const payload = response.data as BGMSearchResponse
-    return payload.data?.[0]?.id ? String(payload.data[0].id) : null
-  }
-
-  const games = await SGDBClient.searchGame(keyword)
-  const first = games[0] as { id?: number } | undefined
-  return first?.id ? String(first.id) : null
-}
-
-const fetchByProvider = async (provider: MetadataProvider, id: string) => {
-  if (provider === 'bangumi') {
-    const response = await BGMClient.request({
-      method: 'GET',
-      url: `/v0/subjects/${id}`,
-    })
-    const info = mapBGMSubjectToGameInfo(response.data as never) as IncomingMetadata
-    return {
-      ...info,
-      icon: info.icon || '',
-      logo: info.logo || '',
-      bg: info.bg || '',
-    }
-  }
-
+async function fetchByProvider(
+  provider: MetadataProvider,
+  id: string,
+  fields: UpdatableField[],
+): Promise<IncomingMetadata | null> {
+  if (provider !== 'steamgriddb') return fetchGameInfoByProvider(provider, id)
   const gameId = Number(id)
   const game = (await SGDBClient.getGameById(gameId)) as SGDBGame
-  const grids = (await SGDBClient.getGridsById(gameId)) as unknown as SGDBImage[]
-  const icons = (await SGDBClient.getIconsById(gameId)) as unknown as SGDBImage[]
-  const logos = (await SGDBClient.getLogosById(gameId)) as unknown as SGDBImage[]
-  const heroes = (await SGDBClient.getHeroesById(gameId)) as unknown as SGDBImage[]
+  const grids = fields.includes('cover')
+    ? ((await SGDBClient.getGridsById(gameId)) as unknown as SGDBImage[])
+    : []
+  const icons = fields.includes('icon')
+    ? ((await SGDBClient.getIconsById(gameId)) as unknown as SGDBImage[])
+    : []
+  const logos = fields.includes('logo')
+    ? ((await SGDBClient.getLogosById(gameId)) as unknown as SGDBImage[])
+    : []
+  const heroes = fields.includes('bg')
+    ? ((await SGDBClient.getHeroesById(gameId)) as unknown as SGDBImage[])
+    : []
   return toSGDBGameInfo(game, grids, icons, logos, heroes)
 }
 
@@ -244,11 +214,10 @@ const resolveMatchedId = async (provider: MetadataProvider, query: string) => {
     return null
   }
 
-  if (/^\d+$/.test(trimmed)) {
-    return trimmed
-  }
-
-  return searchByProvider(provider, trimmed)
+  if (provider === 'vndb' && /^v?\d+$/i.test(trimmed)) return 'v' + trimmed.replace(/^v/i, '')
+  if (provider === 'ymgal' && /^ga\d+$/i.test(trimmed)) return trimmed
+  if (/^\d+$/.test(trimmed)) return trimmed
+  return searchGameIdByProvider(provider, trimmed)
 }
 
 const mergeTextField = (
@@ -341,10 +310,20 @@ const updateBatchMetadata = async (req: NextRequest) => {
         )
       : []
 
-    if (!provider || !['bangumi', 'steamgriddb'].includes(provider)) {
+    if (!provider || !isMetadataProvider(provider)) {
       return NextResponse.json({ error: 'Invalid provider' }, { status: 400 })
     }
 
+    if (!(await isPlatformEnabledOnServer(provider, 'game-metadata')))
+      return NextResponse.json({ error: '游戏资料数据源已停用' }, { status: 403 })
+    for (const field of new Set(fields)) {
+      const category = metadataImageCategory(provider, field)
+      if (category === null || (category && !(await isPlatformEnabledOnServer(provider, category))))
+        return NextResponse.json(
+          { error: '所选图片来源已停用或不受支持，请重新选择字段' },
+          { status: 403 },
+        )
+    }
     if (!strategy || !['replace', 'merge', 'append'].includes(strategy)) {
       return NextResponse.json({ error: 'Invalid strategy' }, { status: 400 })
     }
@@ -412,7 +391,11 @@ const updateBatchMetadata = async (req: NextRequest) => {
           continue
         }
 
-        const incoming = await fetchByProvider(provider, matchedId)
+        const incoming = await fetchByProvider(provider, matchedId, fields)
+        if (!incoming) {
+          skippedCount++
+          continue
+        }
         const current = toGameInfoSnapshot(currentRow)
 
         const namingGameName = (
@@ -469,6 +452,9 @@ const updateBatchMetadata = async (req: NextRequest) => {
         }
 
         for (const field of fields) {
+          const value = resolvedIncoming[field]
+          if (value == null || value === '' || (Array.isArray(value) && !value.length)) continue
+          if (field === 'nsfw' && provider !== 'bangumi' && provider !== 'ymgal') continue
           switch (field) {
             case 'date':
             case 'cover':
@@ -549,6 +535,10 @@ const updateBatchMetadata = async (req: NextRequest) => {
           }
         }
 
+        if (Object.keys(patch).length === 1) {
+          skippedCount++
+          continue
+        }
         await db.update(GameInfoTable).set(patch).where(eq(GameInfoTable.id, gameId))
         updatedCount += 1
       } catch {

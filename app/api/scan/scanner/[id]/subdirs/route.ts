@@ -23,7 +23,6 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       .select({
         directory: ScannerTable.directory,
         scanMode: ScannerTable.scanMode,
-        scanLevel: ScannerTable.scanLevel,
         excludeDirs: ScannerTable.excludeDirs,
       })
       .from(ScannerTable)
@@ -34,7 +33,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: '扫描器不存在' }, { status: 404 })
     }
 
-    const { directory, scanMode, scanLevel, excludeDirs } = scanner[0]
+    const { directory, scanMode, excludeDirs } = scanner[0]
 
     if (!(await isAccessibleDirectory(directory))) {
       return NextResponse.json({ error: '扫描目录不存在或无法访问' }, { status: 400 })
@@ -42,18 +41,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
     const globalSettings = await readScanSettings()
     const excludes = mergeExcludePatterns(excludeDirs, globalSettings.excludePaths)
-    const candidates = await collectScanCandidates(
-      directory,
-      scanMode ?? 0,
-      scanLevel ?? 0,
-      excludes,
-    )
+    const candidates = await collectScanCandidates(directory, scanMode ?? 0, excludes)
 
     return NextResponse.json({
       data: {
         directory,
         scanMode: scanMode ?? 0,
-        scanLevel: scanLevel ?? 0,
         subdirs: candidates.map((item) => ({
           name: item.name,
           path: item.dirPath,

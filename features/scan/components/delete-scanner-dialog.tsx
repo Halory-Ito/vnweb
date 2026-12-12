@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { BusyLabel } from '@/components/ui/loading'
 
 import type { ScannerItem } from '../types'
 
@@ -45,7 +46,7 @@ export function DeleteScannerDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isDeleting}>取消</AlertDialogCancel>
           <Button type="button" variant="destructive" disabled={isDeleting} onClick={onConfirm}>
-            {isDeleting ? '删除中...' : '删除'}
+            <BusyLabel busy={isDeleting}>删除</BusyLabel>
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

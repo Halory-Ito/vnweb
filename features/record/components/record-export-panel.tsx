@@ -1,7 +1,6 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import html2canvas from 'html2canvas'
 import { DownloadIcon, RotateCcwIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -12,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Slider } from '@/components/ui/slider'
 import { api } from '@/lib/request-utils'
 import { saveExport } from '@/lib/save-export'
@@ -237,14 +238,15 @@ export default function RecordExportPanel() {
       // 等待下一个渲染周期确保 DOM 完全更新
       await new Promise((resolve) => setTimeout(resolve, 100))
 
+      const { default: html2canvas } = await import('html2canvas')
+      if (!previewRef.current) return
       const canvas = await html2canvas(previewRef.current, {
         scale: 2, // 高清导出
         useCORS: true,
         backgroundColor: config.backgroundColor,
         logging: false,
-        onclone: (clonedDoc) => {
-          // 处理克隆文档中的 lab 颜色
-          const allElements = clonedDoc.querySelectorAll('*')
+        onclone: (_, root) => {
+          const allElements = [root, ...root.querySelectorAll('*')]
           allElements.forEach((el) => {
             const htmlEl = el as HTMLElement
             const computedStyle = window.getComputedStyle(htmlEl)
@@ -329,7 +331,7 @@ export default function RecordExportPanel() {
           </Button>
           <Button onClick={handleGenerate} disabled={isExporting || isLoadingData}>
             <DownloadIcon className="size-4" />
-            {isExporting ? '导出中...' : '生成海报'}
+            <BusyLabel busy={isExporting}>生成海报</BusyLabel>
           </Button>
         </div>
       </div>
@@ -499,10 +501,14 @@ export default function RecordExportPanel() {
             </CardHeader>
             <CardContent className="flex flex-1 items-center justify-center p-6">
               {isLoadingData ? (
-                <div className="text-muted-foreground">加载中...</div>
+                <Skeleton
+                  role="status"
+                  aria-label="加载预览中"
+                  className="aspect-3/4 w-full max-w-md"
+                />
               ) : (
                 /* 动态渲染模板 */
-                <div ref={previewRef} className="w-full max-w-md">
+                <div ref={previewRef} className="enter-page w-full max-w-md">
                   {(() => {
                     const TemplateComponent = TEMPLATES[config.templateId]
                     const templateProps: TemplateProps = {

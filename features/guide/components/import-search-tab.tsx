@@ -67,7 +67,7 @@ export default function ImportSearchTab({
           {isSearching ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
-              <p className="text-muted-foreground mt-2 text-sm">搜索中...</p>
+              <span className="sr-only">加载中</span>
             </div>
           ) : searchResults.length > 0 ? (
             searchResults.map((guide) => (

@@ -43,6 +43,9 @@ export async function getCharactersByGameIdApi(gameId: number): Promise<Characte
 }
 
 export async function getCharacterFoldersApi(params: {
+  page?: number
+  pageSize?: number
+  signal?: AbortSignal
   includeNsfw: boolean
   keyword?: string
   sort?: CharacterFoldersSort
@@ -50,7 +53,8 @@ export async function getCharacterFoldersApi(params: {
   const res = await api.request<{ data: CharacterFoldersResponse }>({
     method: 'GET',
     url: '/character/folders',
-    params,
+    signal: params.signal,
+    params: { ...params, signal: undefined },
   })
   return res.data.data
 }

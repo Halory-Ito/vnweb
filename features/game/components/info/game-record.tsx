@@ -63,7 +63,7 @@ export default function GameRecord({ gameId }: GameRecordProps) {
     },
   } satisfies ChartConfig
 
-  const { data, isLoading, isRefetching } = useQuery({
+  const { data, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['game-records', gameId],
     queryFn: () => getGameTimerRecordsById(gameId),
     enabled: Boolean(gameId),
@@ -273,18 +273,26 @@ export default function GameRecord({ gameId }: GameRecordProps) {
         <div className="text-muted-foreground text-sm">{periodInfo.label}</div>
       </div>
 
-      <div className="text-muted-foreground text-sm">
-        当前区间总时长：
-        <span className="text-foreground font-medium">{totalHours}</span> 小时
-      </div>
+      {isLoadingError ? (
+        <Button variant="outline" onClick={() => void refetch()}>
+          重新加载游玩记录
+        </Button>
+      ) : isLoading ? (
+        <Skeleton className="h-5 w-44" />
+      ) : (
+        <div className="text-muted-foreground text-sm">
+          当前区间总时长：
+          <span className="text-foreground font-medium">{totalHours}</span> 小时
+        </div>
+      )}
 
-      {isLoading || isRefetching ? (
+      {isLoadingError ? null : isLoading ? (
         <div className="space-y-3 rounded-md border p-4">
           <Skeleton className="h-4 w-40" />
           <Skeleton className="h-72 w-full" />
         </div>
       ) : (
-        <ChartContainer config={chartConfig} className="h-72 w-full">
+        <ChartContainer config={chartConfig} className="enter-list h-72 w-full">
           {chartType === 'line' ? (
             <LineChart data={chartData}>
               <CartesianGrid vertical={false} />

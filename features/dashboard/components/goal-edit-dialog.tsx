@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 
 import type { GoalSettings } from '@/types'
 
@@ -100,7 +101,7 @@ export default function GoalEditDialog({
             取消
           </Button>
           <Button type="button" disabled={isSaving} onClick={handleSubmit}>
-            {isSaving ? '保存中...' : '保存'}
+            <BusyLabel busy={isSaving}>保存</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

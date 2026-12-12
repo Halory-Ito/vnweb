@@ -21,7 +21,13 @@ export function useGameStatusEntrySearch(
   const results = useQuery({
     queryKey: ['game-status-entry-search', provider, request.keyword, request.page],
     queryFn: () =>
-      searchGameByNameApi(request.keyword, provider, request.page * PAGE_SIZE, PAGE_SIZE),
+      searchGameByNameApi(
+        request.keyword,
+        provider,
+        request.page * PAGE_SIZE,
+        PAGE_SIZE,
+        'sync-entry',
+      ),
     enabled: Boolean(request.keyword),
   })
   const queryClient = useQueryClient()

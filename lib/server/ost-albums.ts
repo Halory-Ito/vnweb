@@ -2,6 +2,7 @@ import { requestMeting, metingDetails } from './meting'
 import { getNeteaseAlbum, type AlbumSong } from './netease-albums'
 import { getNeteaseEnhancedService } from './netease-playback'
 import { NETEASE_LYRIC_PATH, NETEASE_PLAYBACK_PATH } from '@/features/ost/ost-api'
+import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
 
 import type { MetingSong } from './meting'
 import type { UnifiedAlbumDetails } from '@/features/ost/types'
@@ -39,6 +40,8 @@ export async function getOstAlbum(id: string): Promise<UnifiedAlbumDetails> {
     }
   }
 
+  if (!(await isPlatformEnabledOnServer('meting', 'music-service')))
+    throw new Error('请配置 Enhanced API 地址或开启 Meting')
   const [album, albumTracks] = await Promise.all([
     getNeteaseAlbum(id),
     requestMeting({ server: 'netease', type: 'album', id }),

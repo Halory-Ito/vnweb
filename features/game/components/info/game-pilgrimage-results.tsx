@@ -6,6 +6,7 @@ import { GamePilgrimagePointDialog } from './game-pilgrimage-point-dialog'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
+import { enterCards } from '@/lib/content-entrance'
 
 import type { useGamePilgrimage } from '../../hooks/use-game-pilgrimage'
 
@@ -68,7 +69,7 @@ export function GamePilgrimageResults({
 
   return (
     <>
-      <ul className={GRID_CLASS}>
+      <ul ref={enterCards} className={GRID_CLASS}>
         {pilgrimage.listPoints.map((point) => (
           <li key={point.id} className="min-w-0">
             <GamePilgrimagePoint

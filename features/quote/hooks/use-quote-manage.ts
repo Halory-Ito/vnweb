@@ -1,5 +1,4 @@
 'use client'
-
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAtom } from 'jotai'
 import { useCallback, useMemo, useState } from 'react'
@@ -8,13 +7,13 @@ import { toast } from 'sonner'
 import {
   createQuoteManageItem,
   deleteQuoteManageItem,
-  getGameCardList,
   getQuoteManageList,
   updateQuoteManageItem,
 } from '@/api'
 import { useQuoteExportDialog } from '@/features/quote/hooks/use-quote-export-dialog'
 import { quoteEditModeAtom } from '@/features/quote/lib/quote-mode-atom'
 import { useDebounce } from '@/hooks/use-debounce'
+import { gameOptionsQuery } from '@/lib/game-library-queries'
 
 import type { GameOption, QuoteFormState } from '@/features/quote/types'
 import type { QuoteManageItem } from '@/types'
@@ -39,8 +38,7 @@ export function useQuoteManage() {
   const debouncedKeyword = useDebounce(keywordInput.trim(), 300)
 
   const { data: gameCards = [] } = useQuery({
-    queryKey: ['game-cards'],
-    queryFn: () => getGameCardList(),
+    ...gameOptionsQuery,
   })
 
   const {

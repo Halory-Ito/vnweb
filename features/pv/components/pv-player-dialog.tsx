@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { BusyLabel } from '@/components/ui/loading'
 import { cn } from '@/lib/utils'
 
 import type { GameOption, PvFormState, PvItem } from '../types'
@@ -146,7 +147,9 @@ export function PvPlayerDialog({
                     <Trash2Icon />
                     删除
                   </Button>
-                  <Button type="submit">{isSubmitting ? '保存中…' : '保存修改'}</Button>
+                  <Button type="submit">
+                    <BusyLabel busy={isSubmitting}>保存修改</BusyLabel>
+                  </Button>
                 </div>
               </fieldset>
             </form>

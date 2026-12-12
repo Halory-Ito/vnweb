@@ -10,12 +10,12 @@ import { normalizePathForCompare, parseExcludeDirs } from '@/lib/server/scan-fs'
 import { isValidScanProvider, SCAN_PROVIDER_LABELS } from '@/lib/server/scan-providers'
 import { isScanRunning } from '@/lib/server/scan-runtime'
 import { ensureScannerSchema } from '@/lib/server/scanner-schema'
+import { canSyncCharacters } from '@/lib/server/vndb-character-sync'
 
 type CreateScannerPayload = {
   directory?: string
   provider?: string
   scanMode?: number
-  scanLevel?: number
   excludeDirs?: string | string[]
   downloadCharacters?: boolean
 }
@@ -42,7 +42,6 @@ const getScanners = async () => {
           progress: ScannerTable.progress,
           gameCount: ScannerTable.gameCount,
           scanMode: ScannerTable.scanMode,
-          scanLevel: ScannerTable.scanLevel,
           excludeDirs: ScannerTable.excludeDirs,
           downloadCharacters: ScannerTable.downloadCharacters,
           createdAt: ScannerTable.createdAt,
@@ -78,10 +77,13 @@ const createScanner = async (req: NextRequest) => {
     const directory = (payload.directory || '').trim()
     const provider = (payload.provider || '').trim()
     const scanMode = Number(payload.scanMode)
-    const scanLevel = Number(payload.scanLevel ?? 0)
     const excludeDirs = normalizeExcludeDirsInput(payload.excludeDirs)
     const downloadCharacters =
-      Boolean(payload.downloadCharacters) && Boolean(getCharacterProvider(provider)) ? 1 : 0
+      Boolean(payload.downloadCharacters) &&
+      Boolean(getCharacterProvider(provider)) &&
+      (await canSyncCharacters(provider))
+        ? 1
+        : 0
 
     if (!directory) {
       return NextResponse.json({ error: '扫描目录不能为空' }, { status: 400 })
@@ -95,8 +97,7 @@ const createScanner = async (req: NextRequest) => {
       return NextResponse.json({ error: '数据源不合法' }, { status: 400 })
     }
 
-    const enabled =
-      provider === 'local' || (await isPlatformEnabledOnServer(provider, 'game-metadata'))
+    const enabled = await isPlatformEnabledOnServer(provider, 'game-metadata')
     if (!enabled) {
       return NextResponse.json(
         { error: `数据源 ${SCAN_PROVIDER_LABELS[provider]} 未在「设置 → 平台 → 游戏资料」中启用` },
@@ -106,10 +107,6 @@ const createScanner = async (req: NextRequest) => {
 
     if (!Number.isInteger(scanMode) || (scanMode !== 0 && scanMode !== 1)) {
       return NextResponse.json({ error: '扫描模式不合法' }, { status: 400 })
-    }
-
-    if (!Number.isInteger(scanLevel) || scanLevel < 0) {
-      return NextResponse.json({ error: '扫描层级不合法' }, { status: 400 })
     }
 
     const normalizedIncomingDir = normalizePathForCompare(directory)
@@ -131,7 +128,6 @@ const createScanner = async (req: NextRequest) => {
         directory,
         provider,
         scanMode,
-        scanLevel,
         progress: 0,
         gameCount: 0,
         excludeDirs,
@@ -146,7 +142,6 @@ const createScanner = async (req: NextRequest) => {
         progress: ScannerTable.progress,
         gameCount: ScannerTable.gameCount,
         scanMode: ScannerTable.scanMode,
-        scanLevel: ScannerTable.scanLevel,
         excludeDirs: ScannerTable.excludeDirs,
         downloadCharacters: ScannerTable.downloadCharacters,
         createdAt: ScannerTable.createdAt,

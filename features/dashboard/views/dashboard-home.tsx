@@ -13,17 +13,18 @@ import { useDashboardGames } from '../hooks/use-dashboard-games'
 import { usePlayHeatmap } from '../hooks/use-play-heatmap'
 import { useRandomQuote } from '../hooks/use-random-quote'
 import { Button } from '@/components/ui/button'
+import { BusyLabel } from '@/components/ui/loading'
 
 import type { StatsCardProps } from '@/features/record'
 
 export default function DashboardHome() {
   const games = useDashboardGames()
-  const heatmap = usePlayHeatmap()
+  const heatmap = usePlayHeatmap(games.data)
   const randomQuote = useRandomQuote()
 
-  const isLoading = games.isLoading || heatmap.isLoading
-  const isError = games.isError || heatmap.isError
-  const isRefetching = games.isRefetching || heatmap.isRefetching
+  const isLoading = games.isLoading
+  const isError = games.isError || !games.data
+  const isRefetching = games.isRefetching
 
   if (isLoading) {
     return <DashboardSkeleton />
@@ -49,10 +50,9 @@ export default function DashboardHome() {
               disabled={isRefetching}
               onClick={() => {
                 void games.refetch()
-                heatmap.refetch()
               }}
             >
-              {isRefetching ? '重试中...' : '重新加载'}
+              <BusyLabel busy={isRefetching}>重新加载</BusyLabel>
             </Button>
           </div>
         </div>
@@ -76,18 +76,18 @@ export default function DashboardHome() {
     {
       title: '总游戏时长',
       icon: <TimerIcon className="h-4 w-4" />,
-      value: (games.totalPlayTime / 3600).toFixed(1),
+      value: (games.data.totalPlayTime / 3600).toFixed(1),
       unit: '小时',
     },
     {
       title: '已通关',
       icon: <TrophyIcon className="h-4 w-4" />,
-      value: games.completedCount,
-      unit: `/ ${games.cards.length} 个`,
+      value: games.data.completedCount,
+      unit: `/ ${games.data.gameCount} 个`,
     },
   ]
 
-  if (games.cards.length === 0) {
+  if (games.data.gameCount === 0) {
     return (
       <div className="max-h-[100cqh] w-full space-y-4 overflow-x-hidden overflow-y-auto p-3 sm:p-4">
         <WelcomeBar />
@@ -98,7 +98,7 @@ export default function DashboardHome() {
 
   return (
     <div className="h-full max-h-[100cqh] w-full overflow-x-hidden overflow-y-auto p-3 sm:p-4">
-      <div className="flex min-h-full flex-col gap-4">
+      <div className="enter-page flex min-h-full flex-col gap-4">
         <RandomQuote
           quote={randomQuote.quote}
           isLoading={randomQuote.isLoading}

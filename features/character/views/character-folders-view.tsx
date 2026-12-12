@@ -1,6 +1,7 @@
 'use client'
 
 import { Pagination } from '@/components/custom-pagination'
+import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 import { CharacterBatchImportDialog } from '@/features/character/components/character-batch-import-dialog'
 import { CharacterDeleteDialog } from '@/features/character/components/character-delete-dialog'
 import { CharacterFoldersGrid } from '@/features/character/components/character-folders-grid'
@@ -21,7 +22,7 @@ export function CharacterFoldersView() {
     : undefined
 
   return (
-    <div className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 motion-safe:duration-200 motion-safe:ease-out sm:p-5">
+    <div className="max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 sm:p-5">
       <CharacterFoldersToolbar
         keywordInput={folders.keywordInput}
         sort={folders.sort}
@@ -34,20 +35,22 @@ export function CharacterFoldersView() {
         onRefresh={folders.refetch}
       />
 
-      <CharacterFoldersGrid
-        items={folders.items}
-        pageOffset={(folders.page - 1) * folders.pageSize}
-        isEditMode={folders.isEditMode}
-        isLoading={folders.isLoading}
-        isRefetching={folders.isRefetching}
-        isError={folders.isError}
-        errorMessage={folders.errorMessage}
-        hasActiveFilter={folders.hasActiveFilter}
-        onRetry={folders.refetch}
-        onImport={() => folders.setImportDialogOpen(true)}
-        onSync={(folder) => folders.setSyncTarget(folder)}
-        onClear={(folder) => folders.setClearTarget(folder)}
-      />
+      <SkeletonTransition loading={folders.isLoading} hasEntrance>
+        <CharacterFoldersGrid
+          items={folders.items}
+          pageOffset={(folders.page - 1) * folders.pageSize}
+          isEditMode={folders.isEditMode}
+          isLoading={folders.isLoading}
+          isRefetching={folders.isRefetching}
+          isError={folders.isError}
+          errorMessage={folders.errorMessage}
+          hasActiveFilter={folders.hasActiveFilter}
+          onRetry={folders.refetch}
+          onImport={() => folders.setImportDialogOpen(true)}
+          onSync={(folder) => folders.setSyncTarget(folder)}
+          onClear={(folder) => folders.setClearTarget(folder)}
+        />
+      </SkeletonTransition>
 
       {folders.total > 0 ? (
         <Pagination

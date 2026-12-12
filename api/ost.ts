@@ -24,8 +24,13 @@ export const getOstById = async (id: number) => {
   return (response.data as { data: { item: OstManageItem } }).data
 }
 
-export const getOstSongs = async (ostId: number) => {
-  const response = await api.get('/ost/songs', { params: { ostId } })
+export const getOstSongs = async (ostId: number, signal?: AbortSignal) => {
+  const response = await api.request({
+    method: 'GET',
+    url: '/ost/songs',
+    signal,
+    params: { ostId, compact: 1 },
+  })
   return (response.data as { data: { items: OstSongItem[] } }).data
 }
 

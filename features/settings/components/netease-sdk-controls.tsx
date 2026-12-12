@@ -91,7 +91,7 @@ export function NeteaseSdkControls({ savedPort }: { savedPort: number }) {
             onClick={() => actionMutation.mutate({ action: 'install' })}
           >
             {activeAction === 'install' ? <Loader2 className="animate-spin" /> : <Download />}
-            {activeAction === 'install' ? '安装中...' : '安装 SDK'}
+            {'安装 SDK'}
           </Button>
         ) : (
           <>
@@ -119,7 +119,7 @@ export function NeteaseSdkControls({ savedPort }: { savedPort: number }) {
             ) : (
               <Button type="button" variant="outline" disabled={isBusy} onClick={handleStart}>
                 {activeAction === 'start' ? <Loader2 className="animate-spin" /> : <Play />}
-                {activeAction === 'start' ? '启动中...' : '启动'}
+                {'启动'}
               </Button>
             )}
             <Button

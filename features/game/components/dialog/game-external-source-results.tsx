@@ -44,7 +44,10 @@ export function GameExternalSourceResults({
           const meta = [item.id, item.date, item.developer].filter(Boolean).join(' · ')
 
           return (
-            <div key={item.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+            <div
+              key={item.id}
+              className="enter-dialog flex items-center justify-between gap-3 px-3 py-2.5"
+            >
               <div className="min-w-0">
                 <div className="truncate text-sm font-medium" title={item.name || item.id}>
                   {item.name || item.id}

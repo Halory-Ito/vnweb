@@ -4,6 +4,7 @@ import { AlertCircleIcon, ArrowLeftIcon } from 'lucide-react'
 import Link from 'next/link'
 
 import { Button } from '@/components/ui/button'
+import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 import { CharacterDeleteDialog } from '@/features/character/components/character-delete-dialog'
 import { CharacterDetailDialog } from '@/features/character/components/character-detail-dialog'
 import { CharacterFolderHeader } from '@/features/character/components/character-folder-header'
@@ -88,7 +89,7 @@ export function CharacterFolderDetailView({ gameId }: { gameId: number }) {
   return (
     <div
       className={cn(
-        'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 motion-safe:duration-200 motion-safe:ease-out sm:p-5',
+        'max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 sm:p-5',
         batch.selectedCount > 0 && 'pb-20',
       )}
     >
@@ -110,24 +111,26 @@ export function CharacterFolderDetailView({ gameId }: { gameId: number }) {
         onClearAll={() => detail.setClearDialogOpen(true)}
       />
 
-      <CharacterManageGrid
-        characters={detail.filteredCharacters}
-        isEditMode={detail.isEditMode}
-        isLoading={detail.isLoading}
-        isRefetching={detail.isRefetching}
-        isError={detail.isError}
-        errorMessage={detail.errorMessage}
-        hasSearchKeyword={detail.hasSearchKeyword}
-        selectionMode={batch.selectionMode}
-        selectedIds={batch.selectedIds}
-        onRetry={detail.refetch}
-        onCreate={detail.openCreateDialog}
-        onSync={() => detail.setSyncDialogOpen(true)}
-        onView={(character) => detail.setViewingCharacterId(character.id)}
-        onEdit={detail.openEditDialog}
-        onDelete={(character) => detail.setDeleteTarget(character)}
-        onToggleSelect={batch.toggleSelect}
-      />
+      <SkeletonTransition loading={detail.isLoading} hasEntrance>
+        <CharacterManageGrid
+          characters={detail.filteredCharacters}
+          isEditMode={detail.isEditMode}
+          isLoading={detail.isLoading}
+          isRefetching={detail.isRefetching}
+          isError={detail.isError}
+          errorMessage={detail.errorMessage}
+          hasSearchKeyword={detail.hasSearchKeyword}
+          selectionMode={batch.selectionMode}
+          selectedIds={batch.selectedIds}
+          onRetry={detail.refetch}
+          onCreate={detail.openCreateDialog}
+          onSync={() => detail.setSyncDialogOpen(true)}
+          onView={(character) => detail.setViewingCharacterId(character.id)}
+          onEdit={detail.openEditDialog}
+          onDelete={(character) => detail.setDeleteTarget(character)}
+          onToggleSelect={batch.toggleSelect}
+        />
+      </SkeletonTransition>
 
       <CharacterSelectionToolbar
         selectedCount={batch.selectedCount}

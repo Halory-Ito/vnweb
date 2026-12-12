@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCgImport, type CgImportTab } from '@/features/cg/hooks/use-cg-import'
 import { CG_CATEGORY_OPTIONS } from '@/features/cg/lib/cg-format'
@@ -75,7 +76,9 @@ export function CgImportDialog({
               >
                 <SelectTrigger className="w-full">
                   <SelectValue
-                    placeholder={imp.isLoadingGames ? '加载游戏列表中...' : '选择游戏'}
+                    placeholder={
+                      imp.isLoadingGames ? <Spinner aria-label="加载游戏列表中" /> : '选择游戏'
+                    }
                   />
                 </SelectTrigger>
                 <SelectContent>

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { GameRecordTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { recordRange } from '@/lib/server/record-range'
 
 type RangeType = 'week' | 'month' | 'year'
 
@@ -74,6 +75,7 @@ const getTimeline = async (req: NextRequest) => {
         playTime: GameRecordTable.playTime,
       })
       .from(GameRecordTable)
+      .where(recordRange(start, end))
 
     const bucket = new Map<string, number>()
 

@@ -2,6 +2,7 @@ import { api } from '@/lib/request-utils'
 
 import type { GameImageSource, GameImageType } from '@/lib/game-image-sources'
 import type { LayoutLibraryGroup } from '@/lib/settings/layout-settings'
+import type { MetadataProvider } from '@/lib/settings/platform-visibility'
 import type {
   GameCardListItem,
   GameDetail,
@@ -251,6 +252,16 @@ export const searchGameImages = async (payload: {
   return response.data
 }
 
+export async function getGameOptionsApi(signal?: AbortSignal) {
+  const res = await api.request<{ data: Pick<GameCardListItem, 'id' | 'title' | 'cover'>[] }>({
+    method: 'GET',
+    url: '/game/list',
+    params: { view: 'options' },
+    signal,
+  })
+  return res.data.data
+}
+
 export const getGameCardList = async (payload?: { includeNsfw?: boolean }) => {
   const includeNsfw = payload?.includeNsfw ?? true
   const response = await api.get('/game/list', {
@@ -263,7 +274,7 @@ export const getGameCardList = async (payload?: { includeNsfw?: boolean }) => {
 
 export const batchUpdateGameMetadata = async (payload: {
   gameIds: number[]
-  provider: 'bangumi' | 'steamgriddb'
+  provider: MetadataProvider
   query?: string
   fields: Array<
     | 'date'
@@ -303,6 +314,7 @@ export const batchUpdateGameMetadata = async (payload: {
 
 export const getGameSidebarData = async (payload: {
   search: string
+  signal?: AbortSignal
   filter?: GameFilterState
   group?: LayoutLibraryGroup
   includeNsfw?: boolean
@@ -315,7 +327,7 @@ export const getGameSidebarData = async (payload: {
   for (const [key, value] of Object.entries(payload.filter ?? {})) {
     if (value) params.set(key, value)
   }
-  const response = await api.get(`/game/sidebar?${params.toString()}`)
+  const response = await api.get(`/game/sidebar?${params.toString()}`, { signal: payload.signal })
   return (
     response.data as {
       data: {

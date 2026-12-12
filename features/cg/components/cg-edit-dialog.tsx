@@ -1,6 +1,6 @@
 'use client'
 
-import { ImageIcon, Loader2Icon } from 'lucide-react'
+import { ImageIcon } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -161,14 +162,7 @@ function CgEditDialogBody({
               取消
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <Loader2Icon className="animate-spin" />
-                  保存中...
-                </>
-              ) : (
-                '保存'
-              )}
+              <BusyLabel busy={isSubmitting}>保存</BusyLabel>
             </Button>
           </DialogFooter>
         </form>

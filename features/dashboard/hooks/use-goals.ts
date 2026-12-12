@@ -36,7 +36,7 @@ export function useGoals() {
   return {
     settings: settingsQuery.data,
     progress: progressQuery.data,
-    isLoading: settingsQuery.isLoading || progressQuery.isLoading,
+    isLoading: settingsQuery.isPending || progressQuery.isPending,
     isSaving: mutation.isPending,
     save: (payload: Parameters<typeof updateGoalSettingsApi>[0]) => mutation.mutate(payload),
   }

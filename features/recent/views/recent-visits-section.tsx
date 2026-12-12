@@ -8,6 +8,7 @@ import RecentVisitsSkeleton from '../components/recent-visits-skeleton'
 import { useRecentVisits } from '../hooks/use-recent-visits'
 import { RECENT_VISIT_GRID_CLASS } from '../lib/recent-visit-layout'
 import { Button } from '@/components/ui/button'
+import { BusyLabel } from '@/components/ui/loading'
 
 export default function RecentVisitsSection() {
   const {
@@ -45,7 +46,7 @@ export default function RecentVisitsSection() {
               disabled={isRefetching}
               onClick={() => void refetch()}
             >
-              {isRefetching ? '重试中...' : '重新加载'}
+              <BusyLabel busy={isRefetching}>重新加载</BusyLabel>
             </Button>
           </div>
         </div>
@@ -54,7 +55,7 @@ export default function RecentVisitsSection() {
   }
 
   return (
-    <div className="w-full space-y-4">
+    <div className="enter-list w-full space-y-4">
       <div className="bg-background dark:bg-input/30 dark:border-input flex items-center gap-2 rounded-xl px-3 py-2">
         <HistoryIcon size={24} />
         <div className="text-lg font-bold">最近访问</div>

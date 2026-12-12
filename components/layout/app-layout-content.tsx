@@ -1,6 +1,7 @@
 'use client'
 
 import { useSetAtom } from 'jotai'
+import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { AppHeaderActions } from './app-header'
@@ -8,7 +9,7 @@ import AppSideBar from './app-sidebar'
 import LayoutEdgeHandle from './layout-edge-handle'
 import MobileNav from './mobile-nav'
 import WindowControls from './window-controls'
-import { AgentDrawer } from '@/features/agent'
+import { DetailSkeleton } from '@/components/ui/loading'
 import { OPEN_AGENT_EVENT } from '@/features/command-palette'
 import { useDesktopWindow } from '@/hooks/use-desktop-window'
 import { mobileNavOpenAtom } from '@/hooks/use-header-dropdown-menu'
@@ -16,13 +17,21 @@ import { useLayoutEdgeDrag } from '@/hooks/use-layout-edge-drag'
 import { useLayoutVisibility } from '@/hooks/use-layout-visibility'
 import { cn } from '@/lib/utils'
 
+const AgentDrawer = dynamic(() => import('@/features/agent').then((mod) => mod.AgentDrawer), {
+  loading: () => (
+    <div className="bg-background fixed inset-y-0 right-0 z-50 w-full max-w-md p-6">
+      <DetailSkeleton />
+    </div>
+  ),
+})
+
 export default function AppLayoutContent({ children }: { children: ReactNode }) {
   const { sidebarHidden, setSidebarHidden, headerHidden, setHeaderHidden } = useLayoutVisibility()
   const desktopWindow = useDesktopWindow()
   const sidebarRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLElement>(null)
   const setMobileNavOpen = useSetAtom(mobileNavOpenAtom)
-  const [agentOpen, setAgentOpen] = useState(false)
+  const [agentOpen, setAgentOpen] = useState<boolean | null>(null)
   const handleOpenAgent = useCallback(() => setAgentOpen(true), [])
   useEffect(() => {
     const onOpenAgent = () => setAgentOpen(true)
@@ -41,6 +50,7 @@ export default function AppLayoutContent({ children }: { children: ReactNode }) 
       <div className="relative z-20 flex h-full w-full overflow-hidden">
         <div
           ref={sidebarRef}
+          data-app-sidebar=""
           inert={sidebarHidden}
           className={cn('relative hidden shrink-0', !sidebarHidden && 'md:block')}
         >
@@ -52,6 +62,7 @@ export default function AppLayoutContent({ children }: { children: ReactNode }) 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <header
             ref={headerRef}
+            data-app-header=""
             inert={headerHidden}
             onMouseDown={desktopWindow.handleHeaderMouseDown}
             className={cn(
@@ -95,7 +106,7 @@ export default function AppLayoutContent({ children }: { children: ReactNode }) 
         {headerHidden ? <LayoutEdgeHandle side="top" hidden handlers={headerDrag} /> : null}
       </div>
 
-      <AgentDrawer open={agentOpen} onOpenChange={setAgentOpen} />
+      {agentOpen !== null && <AgentDrawer open={agentOpen} onOpenChange={setAgentOpen} />}
     </>
   )
 }

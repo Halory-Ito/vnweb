@@ -1,16 +1,15 @@
 'use client'
-
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
-import { getGameCardList } from '@/api'
 import {
   getGuideApi,
   importGuideApi,
   validateGuideJson,
   type GuideSearchResult,
 } from '@/features/guide/guide-api'
+import { gameOptionsQuery } from '@/lib/game-library-queries'
 
 export function useImportGuide() {
   const queryClient = useQueryClient()
@@ -31,8 +30,7 @@ export function useImportGuide() {
   } | null>(null)
 
   const { data: gameCards = [] } = useQuery({
-    queryKey: ['game-cards'],
-    queryFn: () => getGameCardList(),
+    ...gameOptionsQuery,
     enabled: open,
   })
 

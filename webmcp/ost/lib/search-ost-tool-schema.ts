@@ -17,7 +17,9 @@ export const searchOstToolInputSchema = {
     },
     source: {
       type: 'string',
-      description: '音源：meting-api（唯一音源；通过网易云搜索专辑，曲目由 Meting SDK 提供）',
+      enum: ['meting-api', 'netease'],
+      description:
+        '选择已启用的 meting-api（Meting SDK）或 netease（Enhanced API），省略时自动选择。导入时沿用搜索返回的 source。',
     },
   },
   required: ['game'],

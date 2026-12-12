@@ -2,11 +2,12 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeftIcon, BookOpen } from 'lucide-react'
-import { motion } from 'motion/react'
+import { useReducedMotion, motion } from 'motion/react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { DetailSkeleton } from '@/components/ui/loading'
 import { CompleteAllButton } from '@/features/guide/components/complete-all-botton'
 import { EditRoute } from '@/features/guide/components/edit-route'
 import { EndingCard } from '@/features/guide/components/ending-card'
@@ -21,6 +22,7 @@ interface RouteDetailViewProps {
 }
 
 export function RouteDetailView({ gameId, routeId }: RouteDetailViewProps) {
+  const reducedMotion = useReducedMotion()
   const router = useRouter()
   const queryClient = useQueryClient()
 
@@ -35,11 +37,7 @@ export function RouteDetailView({ gameId, routeId }: RouteDetailViewProps) {
   })
 
   if (isRouteLoading || isEndingsLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="text-muted-foreground">加载中...</div>
-      </div>
-    )
+    return <DetailSkeleton />
   }
 
   if (!route) {
@@ -112,7 +110,7 @@ export function RouteDetailView({ gameId, routeId }: RouteDetailViewProps) {
     <motion.div
       className="max-h-[100cqh] w-full space-y-4 overflow-y-auto p-4"
       variants={containerVariants}
-      initial="hidden"
+      initial={reducedMotion ? false : 'hidden'}
       animate="visible"
     >
       {/* 返回按钮 */}
@@ -151,7 +149,7 @@ export function RouteDetailView({ gameId, routeId }: RouteDetailViewProps) {
       </motion.div>
 
       {/* 结局卡片列表 */}
-      <motion.div className="space-y-2" variants={itemVariants}>
+      <motion.div className="space-y-2" variants={containerVariants}>
         <h2 className="text-lg font-semibold">结局</h2>
         <motion.div className="grid grid-cols-1 gap-4 lg:grid-cols-2" variants={containerVariants}>
           {(endings || []).map((ending) => {

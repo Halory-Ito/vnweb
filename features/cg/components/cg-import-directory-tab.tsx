@@ -1,11 +1,12 @@
 'use client'
 
-import { FolderOpenIcon, Loader2Icon } from 'lucide-react'
+import { FolderOpenIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 
 import type { CgImportController } from '@/features/cg/hooks/use-cg-import'
 
@@ -54,14 +55,7 @@ export function CgImportDirectoryTab({ imp }: { imp: CgImportController }) {
           disabled={imp.isBusy || !imp.hasGame || !imp.directory.trim()}
           onClick={() => void imp.submitDirectory()}
         >
-          {imp.isImportingDir ? (
-            <>
-              <Loader2Icon className="animate-spin" />
-              导入中...
-            </>
-          ) : (
-            '开始导入'
-          )}
+          <BusyLabel busy={imp.isImportingDir}>开始导入</BusyLabel>
         </Button>
       </div>
     </div>

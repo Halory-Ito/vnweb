@@ -1,3 +1,4 @@
+import { getGameStatusSnapshot } from '@/api/status-settings'
 import { api } from '@/lib/request-utils'
 
 // 游戏状态的 6 个取值（与 GamePlayTable.status 一致）
@@ -73,6 +74,10 @@ function updateStatusColorCache(normalized: StatusColorSettings): StatusColorSet
   return normalized
 }
 
+export function primeStatusColors(colors: StatusColorSettings) {
+  if (!loaded) updateStatusColorCache(normalizeStatusColorSettings(colors))
+}
+
 export function getDefaultStatusColorSettings(): StatusColorSettings {
   return DEFAULT_STATUS_COLOR_SETTINGS
 }
@@ -108,9 +113,8 @@ export async function readStatusColorSettings(): Promise<StatusColorSettings> {
   }
 
   if (!inflight) {
-    inflight = api
-      .get<{ data: StatusColorSettings }>('/settings/appearance/status')
-      .then((response) => updateStatusColorCache(normalizeStatusColorSettings(response.data.data)))
+    inflight = getGameStatusSnapshot()
+      .then((snapshot) => updateStatusColorCache(normalizeStatusColorSettings(snapshot.data)))
       .catch(() => updateStatusColorCache({ ...DEFAULT_STATUS_COLOR_SETTINGS }))
       .finally(() => {
         inflight = null

@@ -114,7 +114,7 @@ export function useGameBasicInfoForm(game: GameDetail) {
     setDraft((prev) => ({ ...prev, [key]: value }))
   }
 
-  const addExternalSourceRow = (provider?: string, externalId = '') => {
+  const addExternalSourceRow = (provider: string, externalId = '') => {
     const normalizedProvider = provider ? normalizeProviderValue(provider) : ''
     const trimmedId = externalId.trim()
 
@@ -127,15 +127,11 @@ export function useGameBasicInfoForm(game: GameDetail) {
       if (exists) return
     }
 
-    const used = new Set(externalSourceRows.map((row) => row.provider))
-    const nextProvider =
-      normalizedProvider ||
-      EXTERNAL_SOURCE_PROVIDERS.find((item) => !used.has(item.value))?.value ||
-      EXTERNAL_SOURCE_PROVIDERS[0].value
+    if (!normalizedProvider) return
     rowSeqRef.current += 1
     setSourceRowsDraft([
       ...externalSourceRows,
-      { key: `row-${rowSeqRef.current}`, provider: nextProvider, externalId: trimmedId },
+      { key: `row-${rowSeqRef.current}`, provider: normalizedProvider, externalId: trimmedId },
     ])
   }
 

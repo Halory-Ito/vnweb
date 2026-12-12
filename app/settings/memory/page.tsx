@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function MemorySettingsPage() {
   return (
-    <div className="space-y-6">
+    <div className="enter-panels space-y-6">
       <MemoryMetadataSettings />
       <MemoryPlaybackSettings />
     </div>

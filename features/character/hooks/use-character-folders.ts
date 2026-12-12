@@ -35,32 +35,30 @@ export function useCharacterFolders() {
   const [isClearing, setIsClearing] = useState(false)
   const [importDialogOpen, setImportDialogOpen] = useState(false)
 
+  const rawPage = pageState.key === currentFilterKey ? pageState.page : 1
   const foldersQuery = useQuery({
-    queryKey: ['character-folders', showNsfw, debouncedKeyword, sort],
-    queryFn: () =>
+    queryKey: ['character-folders', showNsfw, debouncedKeyword, sort, rawPage, pageSize],
+    queryFn: ({ signal }) =>
       getCharacterFoldersApi({
+        page: rawPage,
+        pageSize,
+        signal,
         includeNsfw: showNsfw,
         keyword: debouncedKeyword || undefined,
         sort,
       }),
   })
 
-  const allFolders = useMemo(() => foldersQuery.data?.items ?? [], [foldersQuery.data])
+  const pagedItems = useMemo(() => foldersQuery.data?.items ?? [], [foldersQuery.data])
   const summary = foldersQuery.data?.summary ?? {
     totalGames: 0,
     gamesWithCharacters: 0,
     totalCharacters: 0,
   }
 
-  const total = allFolders.length
+  const total = foldersQuery.data?.total ?? pagedItems.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const rawPage = pageState.key === currentFilterKey ? pageState.page : 1
   const currentPage = Math.min(rawPage, totalPages)
-
-  const pagedItems = useMemo(() => {
-    const start = (currentPage - 1) * pageSize
-    return allFolders.slice(start, start + pageSize)
-  }, [allFolders, currentPage, pageSize])
 
   const setPage = useCallback(
     (nextPage: number) => {

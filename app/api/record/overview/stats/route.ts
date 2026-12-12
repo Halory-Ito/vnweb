@@ -1,4 +1,4 @@
-import dayjs from 'dayjs'
+import { count, countDistinct, sql } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 
 import {
@@ -11,23 +11,23 @@ import {
   GameRecordTable,
 } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { localRecordDay, localRecordHour } from '@/lib/server/record-range'
 
 const SESSION_DURATION_BUCKETS = [
-  { label: '0–<30 分钟', upperSeconds: 1800 },
-  { label: '30–<60 分钟', upperSeconds: 3600 },
-  { label: '1–<2 小时', upperSeconds: 7200 },
-  { label: '2–<4 小时', upperSeconds: 14400 },
-  { label: '4 小时及以上', upperSeconds: Infinity },
+  { label: '0–<30 分钟' },
+  { label: '30–<60 分钟' },
+  { label: '1–<2 小时' },
+  { label: '2–<4 小时' },
+  { label: '4 小时及以上' },
 ] as const
 
 const getOverviewStats = async () => {
   try {
-    const games = await db.select({ id: GameInfoTable.id }).from(GameInfoTable)
-    const [characters, osts, pvs, quotes] = await Promise.all([
-      db.select({ id: CharacterTable.id }).from(CharacterTable),
-      db.select({ id: GameOstTable.id }).from(GameOstTable),
-      db.select({ id: GamePvTable.id }).from(GamePvTable),
-      db.select({ id: GameQuoteTable.id }).from(GameQuoteTable),
+    const [[characters], [osts], [pvs], [quotes]] = await Promise.all([
+      db.select({ total: count() }).from(CharacterTable),
+      db.select({ total: count() }).from(GameOstTable),
+      db.select({ total: count() }).from(GamePvTable),
+      db.select({ total: count() }).from(GameQuoteTable),
     ])
     const plays = await db
       .select({
@@ -38,12 +38,22 @@ const getOverviewStats = async () => {
       })
       .from(GamePlayTable)
 
-    const records = await db
-      .select({
-        playDate: GameRecordTable.playDate,
-        playTime: GameRecordTable.playTime,
-      })
-      .from(GameRecordTable)
+    const duration = GameRecordTable.playTime
+    const bucket = sql<number>`case when ${duration} is null or ${duration}<=0 then -1
+      when ${duration}<1800 then 0 when ${duration}<3600 then 1
+      when ${duration}<7200 then 2 when ${duration}<14400 then 3 else 4 end`
+    const [[{ totalDays }], distribution] = await Promise.all([
+      db.select({ totalDays: countDistinct(localRecordDay) }).from(GameRecordTable),
+      db
+        .select({
+          hour: localRecordHour,
+          bucket,
+          n: count(),
+          seconds: sql<number>`sum(max(0,coalesce(${duration},0)))`.mapWith(Number),
+        })
+        .from(GameRecordTable)
+        .groupBy(localRecordHour, bucket),
+    ])
 
     const totalPlaySeconds = plays.reduce(
       (sum, item) => sum + Math.max(0, Number(item.totalPlayTime || 0)),
@@ -56,15 +66,6 @@ const getOverviewStats = async () => {
       0,
     )
 
-    const daySet = new Set(
-      records
-        .map((item) => {
-          const d = dayjs(item.playDate || '')
-          return d.isValid() ? d.format('YYYY-MM-DD') : ''
-        })
-        .filter(Boolean),
-    )
-
     const sessionDurationDistribution = SESSION_DURATION_BUCKETS.map(({ label }) => ({
       label,
       count: 0,
@@ -75,23 +76,11 @@ const getOverviewStats = async () => {
       hourBucket.set(i, 0)
     }
 
-    for (const item of records) {
-      const playDate = dayjs(item.playDate || '')
-      if (!playDate.isValid()) {
-        continue
-      }
-
-      const durationSeconds = Math.max(0, Number(item.playTime || 0))
-
-      if (durationSeconds > 0) {
-        const bucketIndex = SESSION_DURATION_BUCKETS.findIndex(
-          ({ upperSeconds }) => durationSeconds < upperSeconds,
-        )
-        if (bucketIndex >= 0) sessionDurationDistribution[bucketIndex].count += 1
-      }
-
-      const hour = playDate.hour()
-      hourBucket.set(hour, (hourBucket.get(hour) || 0) + durationSeconds)
+    for (const row of distribution) {
+      if (row.hour === null || row.bucket < 0) continue
+      const hour = Number(row.hour)
+      sessionDurationDistribution[row.bucket].count += row.n
+      hourBucket.set(hour, (hourBucket.get(hour) ?? 0) + row.seconds)
     }
 
     const hourlyTimeDistribution = Array.from(hourBucket.entries()).map(([hour, seconds]) => ({
@@ -165,14 +154,14 @@ const getOverviewStats = async () => {
 
     return NextResponse.json({
       data: {
-        totalGames: games.length,
+        totalGames: gameRows.length,
         totalPlayTime,
-        totalDays: daySet.size,
+        totalDays,
         totalPlayCount,
-        totalCharacters: characters.length,
-        totalOsts: osts.length,
-        totalPvs: pvs.length,
-        totalQuotes: quotes.length,
+        totalCharacters: characters.total,
+        totalOsts: osts.total,
+        totalPvs: pvs.total,
+        totalQuotes: quotes.total,
         sessionDurationDistribution,
         hourlyTimeDistribution,
         peakHourLabel,

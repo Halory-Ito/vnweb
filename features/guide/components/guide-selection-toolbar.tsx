@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { BusyLabel } from '@/components/ui/loading'
 
 type GuideSelectionToolbarProps = {
   selectedCount: number
@@ -101,7 +102,7 @@ export default function GuideSelectionToolbar({
                 void handleConfirm()
               }}
             >
-              {isDeleting ? '删除中...' : '确认删除'}
+              <BusyLabel busy={isDeleting}>确认删除</BusyLabel>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

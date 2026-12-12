@@ -103,46 +103,50 @@ async function scanDirectory(
     return
   }
 
+  const files = entries.filter((entry) => entry.isFile())
   for (const entry of entries) {
     const fullPath = path.join(currentDir, entry.name)
     if (entry.isDirectory()) {
       await scanDirectory(fullPath, root, items)
-      continue
-    }
-
-    if (!entry.isFile()) {
-      continue
-    }
-
-    const ext = path.extname(entry.name).toLowerCase()
-    const category = EXTENSION_CATEGORY_MAP[ext]
-    if (!category) {
-      continue
-    }
-
-    try {
-      const stat = await fs.stat(fullPath)
-      const subRelative = toPosixPath(path.relative(root.dir, fullPath))
-      const relativePath = `${root.relativePrefix}/${subRelative}`
-      const firstSegment = subRelative.includes('/')
-        ? subRelative.split('/')[0]
-        : root.defaultFolder
-
-      items.push({
-        id: relativePath,
-        name: entry.name,
-        relativePath,
-        url: `${root.urlPrefix}/${encodeUrlSegments(subRelative)}`,
-        category,
-        folder: root.relativePrefix === 'public/fonts' ? 'public/fonts' : firstSegment,
-        extension: ext,
-        size: stat.size,
-        modifiedAt: stat.mtime.toISOString(),
-      })
-    } catch {
-      // Skip files that cannot be stat'd
     }
   }
+  let cursor = 0
+  async function worker() {
+    while (cursor < files.length) {
+      const entry = files[cursor++]
+      const fullPath = path.join(currentDir, entry.name)
+
+      const ext = path.extname(entry.name).toLowerCase()
+      const category = EXTENSION_CATEGORY_MAP[ext]
+      if (!category) {
+        continue
+      }
+
+      try {
+        const stat = await fs.stat(fullPath)
+        const subRelative = toPosixPath(path.relative(root.dir, fullPath))
+        const relativePath = `${root.relativePrefix}/${subRelative}`
+        const firstSegment = subRelative.includes('/')
+          ? subRelative.split('/')[0]
+          : root.defaultFolder
+
+        items.push({
+          id: relativePath,
+          name: entry.name,
+          relativePath,
+          url: `${root.urlPrefix}/${encodeUrlSegments(subRelative)}`,
+          category,
+          folder: root.relativePrefix === 'public/fonts' ? 'public/fonts' : firstSegment,
+          extension: ext,
+          size: stat.size,
+          modifiedAt: stat.mtime.toISOString(),
+        })
+      } catch {
+        // Skip files that cannot be stat'd
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(8, files.length) }, worker))
 }
 
 function createEmptySummary(): LocalResourceSummary {

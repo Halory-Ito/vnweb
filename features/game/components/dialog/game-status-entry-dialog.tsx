@@ -9,6 +9,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
+import { LoadingRows } from '@/components/ui/loading'
 import { useGameStatusEntrySearch } from '@/features/game/hooks/use-game-status-entry-search'
 import { GAME_STATUS_SYNC_LABELS } from '@/lib/settings/game-status-sync'
 
@@ -88,7 +90,7 @@ export function GameStatusEntryDialog({
           </Button>
         </form>
         <div aria-live="polite" className="space-y-2">
-          {results.isFetching && <p className="text-muted-foreground text-sm">搜索中…</p>}
+          {results.isFetching && <LoadingRows count={2} rowClassName="h-7" />}
           {results.isError && <p className="text-muted-foreground text-sm">搜索失败</p>}
           {hasSearched &&
             results.isSuccess &&
@@ -111,7 +113,9 @@ export function GameStatusEntryDialog({
                 disabled={busy}
                 onClick={() => binding.mutate(item.id)}
               >
-                {binding.isPending && binding.variables === item.id ? '关联中…' : '关联'}
+                <BusyLabel busy={binding.isPending && binding.variables === item.id}>
+                  关联
+                </BusyLabel>
               </Button>
             </div>
           ))}

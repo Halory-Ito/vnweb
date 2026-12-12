@@ -1,6 +1,6 @@
 'use client'
 
-import { Loader2, Route } from 'lucide-react'
+import { Route } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -101,14 +102,7 @@ export default function AddRoute() {
             取消
           </Button>
           <Button type="button" onClick={() => void submit()} disabled={!canSubmit || isSubmitting}>
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                添加中...
-              </>
-            ) : (
-              '添加路线'
-            )}
+            <BusyLabel busy={isSubmitting}>添加路线</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

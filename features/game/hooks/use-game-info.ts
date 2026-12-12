@@ -74,9 +74,6 @@ export function useGameInfo(game: GameDetail) {
     },
   })
 
-  const totalSeconds = game.totalPlayTime + (session.isRunning ? session.sessionSeconds : 0)
-  const totalPlayTimeText = `${(Math.max(0, Number(totalSeconds) || 0) / 3600).toFixed(1)} 小时`
-
   return {
     title,
     headerProps: {
@@ -86,12 +83,11 @@ export function useGameInfo(game: GameDetail) {
       onOpenSettings: () => settings.onOpenChange(true),
     },
     statsProps: {
-      totalPlayTimeText,
+      game,
       lastLaunchedAt: game.lastLaunchedAt,
       playStatus,
       rating,
       isRunning: session.isRunning,
-      sessionSeconds: session.sessionSeconds,
       isUpdatingStatus: statusMutation.isPending,
       onOpenPlayTime: () => playTime.onOpenChange(true),
       onOpenRating: () => ratingDialog.onOpenChange(true),

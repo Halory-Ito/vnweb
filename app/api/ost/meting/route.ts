@@ -7,10 +7,13 @@ import {
   metingMediaPath,
 } from '@/features/ost/meting-types'
 import { metingDetails, readMetingMedia, requestMeting } from '@/lib/server/meting'
+import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
 
 import type { MetingInput, MetingServer } from '@/features/ost/meting-types'
 
 export async function GET(request: NextRequest) {
+  if (!(await isPlatformEnabledOnServer('meting', 'music-service')))
+    return Response.json({ error: '该音乐服务未启用' }, { status: 403 })
   const params = request.nextUrl.searchParams
   const server = params.get('server') || 'netease'
   const type = params.get('type') || 'album'

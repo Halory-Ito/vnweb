@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import {
+  observeTimelineDays,
   getSeasonFromDate,
   resolveActiveGameBgFromViewport,
   resolveActiveSeasonFromViewport,
@@ -182,11 +183,13 @@ export function useTimelineBackground({
       trailingTimerRef.current = setTimeout(flush, SCROLL_TRAILING_MS)
     }
 
+    const stopObserving = observeTimelineDays(viewport, scheduleUpdate)
     const resizeObserver = new ResizeObserver(scheduleUpdate)
     resizeObserver.observe(viewport)
     viewport.addEventListener('scroll', scheduleUpdate, { passive: true, capture: true })
 
     return () => {
+      stopObserving()
       resizeObserver.disconnect()
       viewport.removeEventListener('scroll', scheduleUpdate, { capture: true })
       if (trailingTimerRef.current) {

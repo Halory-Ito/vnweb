@@ -32,6 +32,7 @@ export function ThirdPartyImportDialog({ children, provider, title }: ThirdParty
   const { config, providers, selectProvider, providerSelectId, isBusy, setIsBusy } =
     useGameLibraryImportProvider(provider)
 
+  if (!config) return null
   return (
     <Dialog>
       <DialogTrigger asChild>{children}</DialogTrigger>

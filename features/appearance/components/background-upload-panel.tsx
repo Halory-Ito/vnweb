@@ -10,6 +10,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from '@/components/ui/input-group'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   BACKGROUND_NAME_MAX_LENGTH,
   getBackgroundImageExtension,
@@ -91,7 +92,7 @@ export function BackgroundUploadPanel({
           取消
         </Button>
         <Button type="submit" disabled={!file || !isValid || isSaving}>
-          {isSaving ? '保存中…' : '上传并设为背景'}
+          <BusyLabel busy={isSaving}>上传并设为背景</BusyLabel>
         </Button>
       </DialogFooter>
     </form>

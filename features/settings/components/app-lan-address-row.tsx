@@ -4,39 +4,12 @@ import { Check, Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { copyTextWithFallback } from '../lib/copy-text'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
 type AppLanAddressRowProps = {
   lanUrls: string[]
-}
-
-async function copyTextWithFallback(text: string): Promise<void> {
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return
-    } catch {
-      // Fallback for non-HTTPS LAN origins where Clipboard API is unavailable.
-    }
-  }
-
-  if (typeof document === 'undefined') {
-    throw new Error('Clipboard unavailable')
-  }
-
-  const textarea = document.createElement('textarea')
-  textarea.value = text
-  textarea.setAttribute('readonly', '')
-  textarea.style.position = 'fixed'
-  textarea.style.top = '-9999px'
-  document.body.appendChild(textarea)
-  textarea.select()
-  const ok = document.execCommand('copy')
-  document.body.removeChild(textarea)
-  if (!ok) {
-    throw new Error('Copy failed')
-  }
 }
 
 export function AppLanAddressRow({ lanUrls }: AppLanAddressRowProps) {

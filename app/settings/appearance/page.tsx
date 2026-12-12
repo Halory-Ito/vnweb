@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default function AppearancePage() {
   return (
     <>
-      <div className="space-y-6">
+      <div className="enter-panels space-y-6">
         <LayoutSection />
         <GameCardSection />
         <EmptyStateSection />

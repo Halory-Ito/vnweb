@@ -1,14 +1,13 @@
 'use client'
-
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAtom } from 'jotai'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { getLibraryFolderKeys } from '../lib/library-grouping'
 import { useLibraryGameFilters } from './use-library-game-filters'
 import {
-  addGameToCollection,
+  addGamesToCollection,
   batchMarkNsfw,
   createCollection,
   deleteCollectionById,
@@ -16,6 +15,7 @@ import {
 } from '@/api'
 import { selectedGameIdsAtom, showNsfwAtom } from '@/atom/global'
 import { useGameStatusNames } from '@/hooks/use-game-status-names'
+import { countSuccessful } from '@/lib/batch-actions'
 import { gameLibraryCardsQuery, gameLibraryCollectionsQuery } from '@/lib/game-library-queries'
 
 import type { LibraryGroup } from '../lib/library-grouping'
@@ -79,7 +79,10 @@ export function useGameHome({
     [listGameIds, selectableGames],
   )
   const visibleIds = useMemo(() => new Set(allGameIds), [allGameIds])
-  const selectedGameIds = storedSelectedGameIds.filter((id) => visibleIds.has(id))
+  const selectedGameIds = useMemo(
+    () => storedSelectedGameIds.filter((id) => visibleIds.has(id)),
+    [storedSelectedGameIds, visibleIds],
+  )
 
   useEffect(() => {
     if (!gameCardsQuery.data) return
@@ -97,11 +100,14 @@ export function useGameHome({
     })
   }, [collections])
 
-  const handleToggleSelect = (id: string) => {
-    setSelectedGameIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    )
-  }
+  const handleToggleSelect = useCallback(
+    (id: string) => {
+      setSelectedGameIds((prev) =>
+        prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+      )
+    },
+    [setSelectedGameIds],
+  )
 
   const handleCancelSelection = () => setSelectedGameIds([])
   const handleSelectAll = () => setSelectedGameIds(allGameIds)
@@ -126,10 +132,7 @@ export function useGameHome({
         collections.find((item) => item.name === collectionName) ??
         (await createCollection(collectionName))
 
-      const results = await Promise.allSettled(
-        selectedGameIds.map((id) => addGameToCollection(targetCollection.id, Number(id))),
-      )
-      const successCount = results.filter((item) => item.status === 'fulfilled').length
+      const successCount = await addGamesToCollection(targetCollection.id, selectedGameIds)
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['collections'] }),
@@ -189,10 +192,9 @@ export function useGameHome({
 
     setIsDeletingGames(true)
     try {
-      const results = await Promise.allSettled(
-        selectedGameIds.map((id) => deleteGameById(Number(id))),
+      const successCount = await countSuccessful(selectedGameIds, (id) =>
+        deleteGameById(Number(id)),
       )
-      const successCount = results.filter((item) => item.status === 'fulfilled').length
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['game-cards'] }),
@@ -244,8 +246,7 @@ export function useGameHome({
 
     setIsDeletingCollections(true)
     try {
-      const results = await Promise.allSettled(collectionIds.map((id) => deleteCollectionById(id)))
-      const successCount = results.filter((item) => item.status === 'fulfilled').length
+      const successCount = await countSuccessful(collectionIds, deleteCollectionById)
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['collections'] }),

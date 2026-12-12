@@ -16,7 +16,7 @@ type OstGameSelectProps = {
   value: string
   label: string
   disabled: boolean
-  gameCards: GameCardListItem[]
+  gameCards: Pick<GameCardListItem, 'id' | 'title'>[]
   onChange: (value: string) => void
 }
 

@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import { Textarea } from '@/components/ui/textarea'
 
 import type { MemoryFrontmatterEntry } from '../../lib/memory-frontmatter'
@@ -164,7 +165,7 @@ export function GameMemoryFormDialog({
             取消
           </Button>
           <Button type="button" variant="outline" disabled={isSaving} onClick={onSubmit}>
-            {isSaving ? '保存中...' : '保存回忆'}
+            <BusyLabel busy={isSaving}>保存回忆</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

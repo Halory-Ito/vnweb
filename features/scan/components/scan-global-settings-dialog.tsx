@@ -14,8 +14,12 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel, LoadingRows } from '@/components/ui/loading'
 
 type ScanGlobalSettingsDialogProps = {
+  loading: boolean
+  failed: boolean
+  onRetry: () => void
   open: boolean
   excludePaths: string[]
   isSaving: boolean
@@ -28,7 +32,7 @@ function GlobalSettingsBody({
   isSaving,
   onOpenChange,
   onSave,
-}: Omit<ScanGlobalSettingsDialogProps, 'open'>) {
+}: Omit<ScanGlobalSettingsDialogProps, 'open' | 'loading' | 'failed' | 'onRetry'>) {
   const state = useGlobalExcludeSettings(excludePaths)
 
   return (
@@ -116,14 +120,7 @@ function GlobalSettingsBody({
           onClick={() => onSave(state.draftPaths)}
           className="w-full sm:w-auto"
         >
-          {isSaving ? (
-            <>
-              <Loader2Icon className="size-4 animate-spin" />
-              保存中...
-            </>
-          ) : (
-            '保存'
-          )}
+          <BusyLabel busy={isSaving}>保存</BusyLabel>
         </Button>
       </DialogFooter>
     </div>
@@ -132,6 +129,9 @@ function GlobalSettingsBody({
 
 export function ScanGlobalSettingsDialog({
   open,
+  loading,
+  failed,
+  onRetry,
   excludePaths,
   isSaving,
   onOpenChange,
@@ -153,7 +153,13 @@ export function ScanGlobalSettingsDialog({
             配置扫描的全局选项，例如全局排除路径
           </DialogDescription>
         </DialogHeader>
-        {open ? (
+        {loading ? (
+          <LoadingRows />
+        ) : failed ? (
+          <Button variant="outline" onClick={onRetry}>
+            重新读取扫描设置
+          </Button>
+        ) : open ? (
           <GlobalSettingsBody
             key={excludePaths.join('\0')}
             excludePaths={excludePaths}

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { GameInfoTable, GameRecordTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { recordRange } from '@/lib/server/record-range'
 
 const parseOffset = (value: string | null): number => {
   const n = Number(value)
@@ -32,6 +33,7 @@ const getYearReport = async (req: NextRequest) => {
         playTime: GameRecordTable.playTime,
       })
       .from(GameRecordTable)
+      .where(recordRange(start, end))
 
     const monthSeconds = new Map<number, number>()
     const monthActiveDaySet = new Map<number, Set<string>>()
@@ -104,6 +106,7 @@ const getYearReport = async (req: NextRequest) => {
       return {
         month,
         label: `${month}月`,
+        seconds,
         hours: toHours(seconds),
         activeDays: monthActiveDaySet.get(month)?.size || 0,
       }

@@ -17,6 +17,7 @@ import {
   InputGroupText,
 } from '@/components/ui/input-group'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   isValidStartupMediaName,
   STARTUP_MEDIA_NAME_MAX_LENGTH,
@@ -95,13 +96,11 @@ export function StartupMediaNameDialog({
               取消
             </Button>
             <Button type="submit" disabled={!isValid || isSubmitting}>
-              {mode === 'upload'
-                ? isSubmitting
-                  ? '上传中…'
-                  : '上传'
-                : isSubmitting
-                  ? '保存中…'
-                  : '保存'}
+              {mode === 'upload' ? (
+                <BusyLabel busy={isSubmitting}>上传</BusyLabel>
+              ) : (
+                <BusyLabel busy={isSubmitting}>保存</BusyLabel>
+              )}
             </Button>
           </DialogFooter>
         </form>

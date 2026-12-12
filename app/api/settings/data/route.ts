@@ -41,11 +41,13 @@ async function pruneEmptySubdirs(dir: string, isRoot = true): Promise<boolean> {
   return false
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const { items, usedPaths } = await collectAllScannedResources()
 
-    items.sort((a, b) => new Date(b.modifiedAt).getTime() - new Date(a.modifiedAt).getTime())
+    const summaryOnly = req.nextUrl.searchParams.get('summary') === '1'
+    if (!summaryOnly)
+      items.sort((a, b) => new Date(b.modifiedAt).getTime() - new Date(a.modifiedAt).getTime())
 
     const { summary, unusedSummary } = summarizeLocalResources(items, usedPaths)
 
@@ -53,7 +55,7 @@ export async function GET() {
       data: {
         summary,
         unusedSummary,
-        items,
+        items: summaryOnly ? undefined : items,
       },
     })
   } catch (error) {

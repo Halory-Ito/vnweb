@@ -4,8 +4,10 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { CollectionGameTable, CollectionTable, GameInfoTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { addCollectionGames } from '@/lib/server/add-collection-games'
 
 type AddGameToCollectionPayload = {
+  gameIds?: number[]
   gameId?: number
 }
 
@@ -27,6 +29,18 @@ const addGameToCollection = async (
     }
 
     const payload = (await req.json().catch(() => ({}))) as AddGameToCollectionPayload
+    if (payload.gameIds !== undefined) {
+      if (
+        !Array.isArray(payload.gameIds) ||
+        !payload.gameIds.length ||
+        payload.gameIds.some((id) => !Number.isSafeInteger(id) || id < 1)
+      )
+        return NextResponse.json({ error: '无效的游戏列表' }, { status: 400 })
+      const data = await addCollectionGames(collectionId, [...new Set(payload.gameIds)])
+      return data
+        ? NextResponse.json({ data })
+        : NextResponse.json({ error: '收藏夹不存在' }, { status: 404 })
+    }
     const gameId = Number(payload.gameId)
 
     if (!Number.isInteger(gameId) || gameId <= 0) {

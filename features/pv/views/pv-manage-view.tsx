@@ -7,6 +7,7 @@ import { PvManageContent } from '../components/pv-manage-content'
 import { PvPlayerDialog } from '../components/pv-player-dialog'
 import { PvSearchToolbar } from '../components/pv-search-toolbar'
 import { usePvManage } from '../hooks/use-pv-manage'
+import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 import { cn } from '@/lib/utils'
 
 import type { PvMetadata } from '@/types/pv'
@@ -32,7 +33,7 @@ export function PvManageView() {
         filters={pv.filters}
         activeFilterCount={pv.activeFilterCount}
         options={pv.filterOptions}
-        total={pv.total}
+        total={pv.query.isPending ? undefined : pv.query.isLoadingError ? null : pv.total}
         onSearch={pv.updateKeyword}
         onFilter={pv.updateFilter}
         onResetFilters={pv.resetFilters}
@@ -57,18 +58,20 @@ export function PvManageView() {
           aria-label="PV 展示区"
           className="min-h-0 min-w-0 self-stretch overflow-x-hidden overflow-y-auto overscroll-contain px-1 pt-1.5 pb-4"
         >
-          <PvManageContent
-            items={pv.items}
-            activeCategory={pv.category}
-            hasMore={pv.hasMore}
-            isLoading={pv.query.isLoading}
-            isError={pv.query.isError}
-            onRetry={() => void pv.query.refetch()}
-            onSelect={(item) => pv.openPreview(item, false)}
-            onEdit={(item) => pv.openPreview(item, true)}
-            onDelete={pv.setPendingDelete}
-            onLoadMore={pv.loadMore}
-          />
+          <SkeletonTransition loading={pv.query.isLoading} hasEntrance>
+            <PvManageContent
+              items={pv.items}
+              activeCategory={pv.category}
+              hasMore={pv.hasMore}
+              isLoading={pv.query.isLoading}
+              isError={pv.query.isError}
+              onRetry={() => void pv.query.refetch()}
+              onSelect={(item) => pv.openPreview(item, false)}
+              onEdit={(item) => pv.openPreview(item, true)}
+              onDelete={pv.setPendingDelete}
+              onLoadMore={pv.loadMore}
+            />
+          </SkeletonTransition>
         </div>
       </div>
       {pv.creating && (

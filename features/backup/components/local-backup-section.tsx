@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import { useBackupSettingsContext } from '@/features/backup/context/backup-settings-context'
 
 export function LocalBackupSection() {
@@ -45,7 +46,7 @@ export function LocalBackupSection() {
             disabled={isExporting}
             onClick={() => void handleExport()}
           >
-            {isExporting ? '导出中...' : '导出为'}
+            <BusyLabel busy={isExporting}>导出为</BusyLabel>
           </Button>
         </div>
         <div className="flex min-h-9 items-center justify-between gap-3 pt-3">
@@ -64,7 +65,7 @@ export function LocalBackupSection() {
               disabled={isImporting || restoreStatus?.status === 'pending'}
               onClick={() => importFileInputRef.current?.click()}
             >
-              {isImporting ? '导入中...' : '导入自'}
+              <BusyLabel busy={isImporting}>导入自</BusyLabel>
             </Button>
           </div>
         </div>

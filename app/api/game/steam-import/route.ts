@@ -22,10 +22,14 @@ import {
   relateWebsiteTable,
 } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
 
 export const maxDuration = 300
 
 const importSteamGames = async (req: NextRequest) => {
+  if (!(await isPlatformEnabledOnServer('steam', 'library-import')))
+    return Response.json({ error: '该平台的游戏库导入未启用' }, { status: 403 })
+
   try {
     const body = (await req.json().catch(() => ({}))) as {
       steamId?: string

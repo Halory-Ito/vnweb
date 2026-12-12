@@ -39,14 +39,14 @@ export function CgImportSearchGrid({
             {isSearching ? (
               <>
                 <Loader2Icon className="size-4 animate-spin" />
-                <span>搜索中...</span>
+                <span className="sr-only">搜索中</span>
               </>
             ) : (
               <span>暂无图片，请先执行搜索</span>
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="enter-dialog grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {images.map((item) => {
               const isSelected = selectedUrls.includes(item.url)
               return (

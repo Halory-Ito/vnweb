@@ -1,7 +1,7 @@
 'use client'
 
 import { Search } from 'lucide-react'
-import { motion } from 'motion/react'
+import { useReducedMotion, motion } from 'motion/react'
 import { useState } from 'react'
 
 import { Input } from '@/components/ui/input'
@@ -16,6 +16,7 @@ type GuideToolAreaProps = {
 }
 
 export default function GuideToolArea({ onSearch }: GuideToolAreaProps) {
+  const reducedMotion = useReducedMotion()
   const [keyword, setKeyword] = useState('')
 
   const handleSearch = () => {
@@ -27,7 +28,7 @@ export default function GuideToolArea({ onSearch }: GuideToolAreaProps) {
       <motion.div
         className="flex flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:justify-between"
         variants={containerVariants}
-        initial="hidden"
+        initial={reducedMotion ? false : 'hidden'}
         animate="visible"
       >
         {/* 搜索框 */}

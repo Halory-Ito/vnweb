@@ -22,6 +22,8 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart'
+import { BusyLabel } from '@/components/ui/loading'
+import { LoadingRows } from '@/components/ui/loading'
 import { useChartSettings } from '@/features/appearance'
 
 export default function RecordOverview() {
@@ -56,14 +58,19 @@ export default function RecordOverview() {
           disabled={isRefetching}
           onClick={() => void refetch()}
         >
-          {isRefetching ? '重试中...' : '重试'}
+          <BusyLabel busy={isRefetching}>重试</BusyLabel>
         </button>
       </div>
     )
   }
 
   if (isLoading || !data) {
-    return <div className="text-muted-foreground rounded-md border p-4 text-sm">加载中...</div>
+    return (
+      <div className="space-y-4">
+        <LoadingRows count={4} className="grid-cols-2 gap-4 sm:grid-cols-4" rowClassName="h-28" />
+        <LoadingRows count={2} className="gap-4 sm:grid-cols-2" rowClassName="h-72" />
+      </div>
+    )
   }
 
   const chartCardData: ChartStatsCardProps[] = [
@@ -104,7 +111,7 @@ export default function RecordOverview() {
   ]
 
   return (
-    <div className="w-full space-y-4">
+    <div className="enter-panels w-full space-y-4">
       <div className="grid w-full grid-cols-2 gap-4 sm:grid-cols-4">
         <SimpleStatsCard
           title="游戏总数"

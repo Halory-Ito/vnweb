@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { GameRecordTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { recordRange } from '@/lib/server/record-range'
 
 const DEFAULT_DAYS = 365
 const MIN_DAYS = 30
@@ -28,6 +29,7 @@ const getPlayHeatmap = async (req: NextRequest) => {
         playTime: GameRecordTable.playTime,
       })
       .from(GameRecordTable)
+      .where(recordRange(start, end))
 
     const bucket = new Map<string, number>()
 

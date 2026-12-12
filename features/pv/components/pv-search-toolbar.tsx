@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 
 import type { PvFilterKey, PvFilters } from '../lib/pv-library'
 
@@ -23,7 +24,7 @@ type Props = {
   filters: PvFilters
   activeFilterCount: number
   options: Record<PvFilterKey, string[]>
-  total: number
+  total: number | null | undefined
   onSearch: (keyword: string) => void
   onFilter: (key: PvFilterKey, value: string) => void
   onResetFilters: () => void
@@ -61,9 +62,15 @@ export function PvSearchToolbar({
             onChange={(event) => onSearch(event.target.value)}
           />
         </div>
-        <span className="text-muted-foreground hidden shrink-0 text-xs tabular-nums sm:inline">
-          共 {total} 条
-        </span>
+        {total === undefined ? (
+          <Skeleton className="hidden h-4 w-14 shrink-0 sm:block" />
+        ) : (
+          total !== null && (
+            <span className="text-muted-foreground hidden shrink-0 text-xs tabular-nums sm:inline">
+              共 {total} 条
+            </span>
+          )
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

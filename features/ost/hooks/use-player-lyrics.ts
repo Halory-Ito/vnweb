@@ -1,12 +1,12 @@
 'use client'
-
 import { useQuery } from '@tanstack/react-query'
 import { useAtom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { useEffect, useMemo, useRef } from 'react'
 
+import { lyricQuery } from '../lib/lyric-query'
 import { findActiveCueIndex, parseLrc, type LyricTrackKey } from '../lib/parse-lrc'
-import { fetchLyricTextApi, resolveSongLyricsPath } from '../ost-api'
+import { resolveSongLyricsPath } from '../ost-api'
 
 import type { OstSongItem } from '@/types'
 
@@ -22,9 +22,8 @@ export function useSongLyricsData(song: OstSongItem) {
   const inline = song.lyricsText?.trim()
   const path = resolveSongLyricsPath(song)
   const file = useQuery({
-    queryKey: ['ost-player-lyrics', path],
+    ...lyricQuery(path),
     enabled: !inline && Boolean(path),
-    queryFn: ({ signal }) => fetchLyricTextApi(path!, signal),
   })
   const text = inline || file.data || ''
   const parsed = useMemo(() => parseLrc(text), [text])

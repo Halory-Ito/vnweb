@@ -1,6 +1,6 @@
 'use client'
 
-import { Footprints, Loader2 } from 'lucide-react'
+import { Footprints } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -148,14 +149,7 @@ export default function AddStep() {
             取消
           </Button>
           <Button type="button" onClick={() => void submit()} disabled={!canSubmit || isSubmitting}>
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                添加中...
-              </>
-            ) : (
-              '添加步骤'
-            )}
+            <BusyLabel busy={isSubmitting}>添加步骤</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

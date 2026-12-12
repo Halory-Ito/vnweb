@@ -21,6 +21,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from '@/components/ui/input-group'
+import { BusyLabel } from '@/components/ui/loading'
 import { useStatusNameEditor } from '@/features/appearance/hooks/use-status-name-editor'
 import { useStatusSettings } from '@/features/appearance/hooks/use-status-settings'
 import { GAME_STATUS_NAME_MAX_LENGTH, getGamePlayStatusOptions } from '@/lib/game-status'
@@ -75,7 +76,7 @@ export function StatusSection() {
             disabled={!names.canSave}
             onClick={names.saveNames}
           >
-            {names.isSaving ? '保存中…' : '保存状态名称'}
+            <BusyLabel busy={names.isSaving}>保存状态名称</BusyLabel>
           </Button>
         )}
       </form>
@@ -141,7 +142,7 @@ export function StatusSection() {
               disabled={names.isDeleting}
               onClick={names.confirmDelete}
             >
-              {names.isDeleting ? '删除中…' : '确认删除'}
+              <BusyLabel busy={names.isDeleting}>确认删除</BusyLabel>
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

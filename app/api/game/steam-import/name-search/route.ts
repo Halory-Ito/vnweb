@@ -2,6 +2,7 @@ import axios from 'axios'
 import { NextRequest, NextResponse } from 'next/server'
 
 import { fetchSteamAppDetails, toSteamStoreUrl } from '../_shared'
+import { checkGameLookup } from '@/lib/server/platform-visibility'
 
 type SteamStoreSearchItem = {
   id?: number
@@ -29,6 +30,9 @@ const normalizePositiveInt = (value: unknown, fallback: number) => {
 }
 
 const searchSteamGamesByName = async (req: NextRequest) => {
+  const denied = await checkGameLookup(req, 'steam')
+  if (denied) return denied
+
   try {
     const body = (await req.json().catch(() => ({}))) as {
       keyword?: string
@@ -102,6 +106,9 @@ const searchSteamGamesByName = async (req: NextRequest) => {
 }
 
 const getSteamGameById = async (req: NextRequest) => {
+  const denied = await checkGameLookup(req, 'steam')
+  if (denied) return denied
+
   try {
     const appId = Number(req.nextUrl.searchParams.get('id') || '')
     if (!Number.isInteger(appId) || appId <= 0) {

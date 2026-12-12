@@ -216,13 +216,13 @@ export const ymgalProvider: ProviderPlugin = {
     }
   },
 
-  getById: async (id: string): Promise<GameInfo | null> => {
+  getById: async (id: string, purpose?: 'library-import'): Promise<GameInfo | null> => {
     // 支持 "ga35200" 和 "35200" 两种格式
     const gid = id.replace(/^[Gg][Aa]/, '').trim()
     const res = await api.request({
       method: 'GET',
       url: '/db/ymgal',
-      params: { gid },
+      params: { gid, purpose },
     })
 
     const payload = res.data as YMGalApiResponse<YMGalSearchAccurateData>

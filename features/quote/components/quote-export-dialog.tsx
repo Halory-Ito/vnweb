@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { BusyLabel } from '@/components/ui/loading'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Select,
@@ -145,7 +146,7 @@ export function QuoteExportDialog({
             onClick={onSubmit}
             disabled={isExporting || selectedGameIds.length === 0}
           >
-            {isExporting ? '导出中...' : '导出'}
+            <BusyLabel busy={isExporting}>导出</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

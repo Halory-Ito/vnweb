@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { useWebMCP } from 'usewebmcp'
 
+import { useOstSources } from './use-ost-sources'
 import { resolveTargetGame } from '@/webmcp/lib'
 import {
   describeBatchResult,
@@ -18,7 +19,6 @@ import {
 } from '@/webmcp/ost/lib/import-ost-tool-schema'
 import {
   MAX_ALBUM_IMPORT,
-  OST_SOURCES,
   collectAlbumRefs,
   resolveOstSource,
 } from '@/webmcp/ost/lib/ost-tool-shared'
@@ -47,6 +47,7 @@ export const useImportOstTool = () => {
     router.refresh()
   }
 
+  const sources = useOstSources()
   useWebMCP({
     name: IMPORT_OST_TOOL_NAME,
     description: DESCRIPTION,
@@ -60,9 +61,11 @@ export const useImportOstTool = () => {
         return { imported: false, reason: 'missing-game', message }
       }
 
-      const sourceResult = resolveOstSource(input.source)
+      const sourceResult = resolveOstSource(input.source, sources)
       if (!sourceResult.ok) {
-        const message = `不支持的音源「${sourceResult.invalid}」，可选：${OST_SOURCES.join('、')}`
+        const message = !sources.length
+          ? '没有可用的音乐服务'
+          : `不支持的音源「${sourceResult.invalid}」，可选：${sources.join('、')}`
         toast.error(message)
         return { imported: false, reason: 'unsupported-source', message }
       }

@@ -5,20 +5,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import {
-  backupRestoreStatusQueryKey,
   createSyncConfigApi,
   deleteSyncConfigApi,
-  getDownloadSyncProgressApi,
   getRemoteBackupStatusApi,
   getSyncConfigsApi,
-  getUploadSyncProgressApi,
   startDownloadSyncBackupApi,
   startUploadSyncBackupApi,
   testSyncConnectionApi,
   updateSyncConfigApi,
   type RemoteBackupStatus,
   type SyncConnectionPayload,
-  type SyncTaskProgress,
 } from '@/features/backup/sync-server-api'
 
 import type { BackupContentOptions, SyncServerConfig } from '@/types'
@@ -40,7 +36,7 @@ export const createEmptySyncConfig = (): SyncServerConfig => ({
   enabled: false,
 })
 
-const POLL_INTERVAL = 500
+import { useSyncProgress } from './use-sync-progress'
 
 export function useSyncServer() {
   const queryClient = useQueryClient()
@@ -50,10 +46,8 @@ export function useSyncServer() {
   const [savingId, setSavingId] = useState<string | null>(null)
 
   const [isUploading, setIsUploading] = useState(false)
-  const [uploadProgress, setUploadProgress] = useState<SyncTaskProgress | null>(null)
   const [uploadPreviewOpen, setUploadPreviewOpen] = useState(false)
   const [isDownloading, setIsDownloading] = useState(false)
-  const [downloadProgress, setDownloadProgress] = useState<SyncTaskProgress | null>(null)
   const [remoteStatus, setRemoteStatus] = useState<RemoteBackupStatus | null>(null)
   const [isCheckingRemote, setIsCheckingRemote] = useState(false)
   const [downloadPreviewOpen, setDownloadPreviewOpen] = useState(false)
@@ -171,10 +165,11 @@ export function useSyncServer() {
     [loadConfigs],
   )
 
+  const upload = useSyncProgress('upload', checkRemoteBackup)
+  const download = useSyncProgress('download')
   const uploadBackup = useCallback(
     async (options?: BackupContentOptions) => {
       setIsUploading(true)
-      setUploadProgress(null)
       try {
         if (options) {
           queryClient.setQueryData(['backup-content-config'], options)
@@ -183,21 +178,7 @@ export function useSyncServer() {
         void queryClient.invalidateQueries({ queryKey: ['backup-content-config'] })
         const { taskId } = (response.data as { data: { taskId: string } }).data
 
-        let finished = false
-        while (!finished) {
-          await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL))
-          const progressResponse = await getUploadSyncProgressApi(taskId)
-          const progress = (progressResponse.data as { data: SyncTaskProgress }).data
-          setUploadProgress(progress)
-          if (progress.status === 'success') {
-            toast.success(progress.message || '上传成功')
-            void checkRemoteBackup(true)
-            finished = true
-          } else if (progress.status === 'error') {
-            toast.error(progress.error || progress.message || '上传失败')
-            finished = true
-          }
-        }
+        upload.setTask({ id: taskId, started: Date.now() })
         return true
       } catch (error) {
         toast.error((error as Error).message || '上传失败')
@@ -206,37 +187,17 @@ export function useSyncServer() {
         setIsUploading(false)
       }
     },
-    [checkRemoteBackup, queryClient],
+    [upload.setTask, queryClient],
   )
 
   const downloadBackup = useCallback(
     async (backupName?: string) => {
       setIsDownloading(true)
-      setDownloadProgress(null)
       try {
         const response = await startDownloadSyncBackupApi(backupName)
         const { taskId } = response.data.data
-        let succeeded = false
-        let finished = false
-
-        while (!finished) {
-          await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL))
-          const progressResponse = await getDownloadSyncProgressApi(taskId)
-          const progress = progressResponse.data.data
-          setDownloadProgress(progress)
-
-          if (progress.status === 'success') {
-            toast.success(progress.message || '备份已准备就绪，重启 vnweb 后应用')
-            void queryClient.invalidateQueries({ queryKey: backupRestoreStatusQueryKey })
-            succeeded = true
-            finished = true
-          } else if (progress.status === 'error') {
-            toast.error(progress.error || progress.message || '下载失败')
-            finished = true
-          }
-        }
-
-        return succeeded
+        download.setTask({ id: taskId, started: Date.now() })
+        return true
       } catch (error) {
         toast.error((error as Error).message || '下载失败')
         return false
@@ -244,7 +205,7 @@ export function useSyncServer() {
         setIsDownloading(false)
       }
     },
-    [queryClient],
+    [download.setTask],
   )
 
   return {
@@ -256,8 +217,8 @@ export function useSyncServer() {
     testConnection,
     saveConfig,
     deleteConfig,
-    isUploading,
-    uploadProgress,
+    isUploading: isUploading || upload.active,
+    uploadProgress: upload.progress,
     uploadPreviewOpen,
     setUploadPreviewOpen,
     uploadBackup,
@@ -266,8 +227,8 @@ export function useSyncServer() {
     checkRemoteBackup,
     downloadPreviewOpen,
     setDownloadPreviewOpen,
-    isDownloading,
-    downloadProgress,
+    isDownloading: isDownloading || download.active,
+    downloadProgress: download.progress,
     downloadBackup,
   }
 }

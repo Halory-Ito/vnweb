@@ -8,6 +8,7 @@ import { useParams, useSearchParams } from 'next/navigation'
 import { getVndbCharacterById } from '@/api'
 import { SpoilerText } from '@/components/spoiler-blur'
 import { Button } from '@/components/ui/button'
+import { BusyLabel } from '@/components/ui/loading'
 import { Skeleton } from '@/components/ui/skeleton'
 import { buildVndbCharacterInfoRows } from '@/features/character'
 import { CharacterQuotes } from '@/features/game'
@@ -102,7 +103,7 @@ export default function CharacterDetailPage() {
           disabled={isRefetching}
           onClick={() => void refetch()}
         >
-          {isRefetching ? '重试中...' : '重新加载'}
+          <BusyLabel busy={isRefetching}>重新加载</BusyLabel>
         </Button>
         <Button asChild>
           <Link href={backHref}>
@@ -143,7 +144,7 @@ export default function CharacterDetailPage() {
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <div className="rounded-md">
+        <div className="game-info-enter-cover rounded-md">
           {data.imageUrl ? (
             <img
               src={data.imageUrl}
@@ -157,7 +158,7 @@ export default function CharacterDetailPage() {
           )}
         </div>
 
-        <div className="space-y-4">
+        <div className="enter-page space-y-4">
           <div className="rounded-md border p-4">
             <div className="text-xl font-semibold">{data.name || data.id}</div>
             {data.original && data.original !== data.name ? (
@@ -182,7 +183,7 @@ export default function CharacterDetailPage() {
         </div>
       </div>
 
-      <div className="mb-6">
+      <div className="enter-page mb-6">
         <div className="mb-3 text-base font-medium">角色简介</div>
         <SpoilerText
           key={data.id}

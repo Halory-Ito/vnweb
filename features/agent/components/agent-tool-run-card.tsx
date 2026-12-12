@@ -41,7 +41,13 @@ export function AgentToolRunCard({ run, onFollowUp, disabled }: AgentToolRunCard
         <CollapsibleTrigger className="group flex w-full items-center gap-2 px-3 py-2 text-left text-xs">
           <StatusIcon className={`size-3.5 shrink-0 ${status.className}`} />
           <span className="min-w-0 flex-1 truncate font-medium">{run.name}</span>
-          <span className="text-muted-foreground shrink-0">{status.label}</span>
+          <span className="text-muted-foreground shrink-0">
+            {run.status === 'running' ? (
+              <span className="sr-only">{status.label}</span>
+            ) : (
+              status.label
+            )}
+          </span>
           <ChevronDownIcon className="text-muted-foreground size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent className="space-y-2 border-t px-3 py-2">

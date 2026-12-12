@@ -10,10 +10,14 @@ import {
   toSteamIconUrl,
   toSteamLogoUrl,
 } from '../_shared'
+import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
 
 export const maxDuration = 300
 
 const searchSteamOwnedGames = async (req: NextRequest) => {
+  if (!(await isPlatformEnabledOnServer('steam', 'library-import')))
+    return Response.json({ error: '该平台的游戏库导入未启用' }, { status: 403 })
+
   try {
     const body = (await req.json().catch(() => ({}))) as { steamId?: string }
     const steamId = normalizeSteamId(body.steamId)

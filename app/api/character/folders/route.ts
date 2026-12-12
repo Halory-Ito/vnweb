@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { CharacterTable, GameInfoTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { folderPage, pageSlice } from '@/lib/server/folder-page'
 
 import type {
   CharacterFoldersSort,
@@ -54,6 +55,10 @@ export async function GET(req: NextRequest) {
       .from(GameInfoTable)
 
     const games = includeNsfw ? await gameQuery : await gameQuery.where(eq(GameInfoTable.nsfw, 0))
+    if (!keyword && req.nextUrl.searchParams.has('pageSize'))
+      return NextResponse.json({
+        data: await folderPage('character', games, sort, req.nextUrl.searchParams),
+      })
 
     const characters = await db
       .select({
@@ -141,7 +146,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       data: {
-        items: folderItems,
+        total: folderItems.length,
+        items: pageSlice(folderItems, req.nextUrl.searchParams),
         summary: {
           totalGames: games.length,
           gamesWithCharacters,

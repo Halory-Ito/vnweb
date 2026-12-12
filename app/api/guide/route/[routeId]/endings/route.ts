@@ -1,8 +1,6 @@
-import { eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 
-import { GuideEndingTable, GuideStepTable } from '@/db/schema'
-import { db } from '@/lib/drizzle'
+import { loadGuideEndings } from '@/lib/server/guide-details'
 
 export async function GET(
   request: NextRequest,
@@ -15,39 +13,18 @@ export async function GET(
   }
 
   try {
-    const endings = await db
-      .select()
-      .from(GuideEndingTable)
-      .where(eq(GuideEndingTable.routeId, Number(routeId)))
-
-    const endingsWithSteps = await Promise.all(
-      endings.map(async (ending) => {
-        const steps = await db
-          .select()
-          .from(GuideStepTable)
-          .where(eq(GuideStepTable.endingId, ending.id))
-
-        return {
-          id: String(ending.id),
-          name: ending.name,
-          type: ending.type,
-          cover: ending.cover || undefined,
-          finished: Boolean(ending.finished),
-          requirements: ending.requirements || undefined,
-          steps: steps.map((step) => ({
-            id: String(step.id),
-            type: step.type,
-            content: step.content,
-            group: step.group || undefined,
-            prefix: step.prefix || undefined,
-            subfix: step.subfix || undefined,
-            finished: Boolean(step.finished),
-          })),
-        }
-      }),
+    const groups = await loadGuideEndings({ routeId: Number(routeId) })
+    return NextResponse.json(
+      (groups.get(Number(routeId)) ?? []).map((ending) => ({
+        id: String(ending.id),
+        name: ending.name,
+        type: ending.type,
+        cover: ending.cover,
+        finished: ending.finished,
+        requirements: ending.requirements || undefined,
+        steps: ending.steps,
+      })),
     )
-
-    return NextResponse.json(endingsWithSteps)
   } catch (error) {
     console.error('Fetch endings error:', error)
     return NextResponse.json({ error: 'Failed to fetch endings' }, { status: 500 })

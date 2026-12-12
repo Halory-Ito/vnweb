@@ -8,6 +8,7 @@ import type { UnifiedSearchResult } from '../types'
 export const DEFAULT_OST_SEARCH_PAGE_SIZE = 10
 
 export type OstSearchSession = {
+  service: 'enhanced' | 'meting'
   id: number
   keyword: string
   initialPage: OstAlbumSearchPage
@@ -28,8 +29,9 @@ export function useOstSearchResults(session: OstSearchSession, open: boolean) {
     page === session.initialPage.page && pageSize === session.initialPage.pageSize
 
   const query = useQuery({
-    queryKey: ['ost-album-search', session.id, session.keyword, page, pageSize],
-    queryFn: ({ signal }) => searchOstAlbumsPage(session.keyword, { page, pageSize }, signal),
+    queryKey: ['ost-album-search', session.id, session.service, session.keyword, page, pageSize],
+    queryFn: ({ signal }) =>
+      searchOstAlbumsPage(session.keyword, { page, pageSize, service: session.service }, signal),
     enabled: open && Boolean(session.keyword),
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,

@@ -15,6 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { BusyLabel } from '@/components/ui/loading'
 
 export default function DataSettings() {
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -71,7 +72,7 @@ export default function DataSettings() {
                 cleanupUnused(() => setConfirmOpen(false))
               }}
             >
-              {isCleaning ? '清理中...' : '确认清理'}
+              <BusyLabel busy={isCleaning}>确认清理</BusyLabel>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

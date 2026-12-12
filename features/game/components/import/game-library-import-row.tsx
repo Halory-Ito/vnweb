@@ -1,10 +1,11 @@
 import { Checkbox } from '@/components/ui/checkbox'
+import { Spinner } from '@/components/ui/spinner'
 
 import type { GameLibraryImportRow as ImportRow } from '../../lib/game-library-import'
 
 const STATUS_LABELS = {
   idle: '待导入',
-  importing: '导入中...',
+  importing: '导入中',
   imported: '已导入',
   skipped: '已存在',
   failed: '失败',
@@ -51,7 +52,7 @@ export function GameLibraryImportRow({ item, disabled, onToggle }: GameLibraryIm
           {item.detail}
         </div>
         <div className="truncate" title={status}>
-          {status}
+          {item.status === 'importing' ? <Spinner aria-label={status} /> : status}
         </div>
       </div>
     </div>

@@ -2,8 +2,9 @@ import dayjs from 'dayjs'
 import { eq, asc } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 
-import { GameGuideTable, GuideRouteTable, GuideEndingTable, GuideStepTable } from '@/db/schema'
+import { GameGuideTable, GuideRouteTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { loadGuideEndings } from '@/lib/server/guide-details'
 
 export async function GET(
   request: NextRequest,
@@ -36,45 +37,12 @@ export async function GET(
       .orderBy(asc(GuideRouteTable.sortOrder), asc(GuideRouteTable.id))
 
     // 查询所有结局和步骤
-    const routesWithDetails = await Promise.all(
-      routes.map(async (route) => {
-        const endings = await db
-          .select()
-          .from(GuideEndingTable)
-          .where(eq(GuideEndingTable.routeId, route.id))
-
-        const endingsWithSteps = await Promise.all(
-          endings.map(async (ending) => {
-            const steps = await db
-              .select()
-              .from(GuideStepTable)
-              .where(eq(GuideStepTable.endingId, ending.id))
-
-            return {
-              ...ending,
-              finished: Boolean(ending.finished),
-              cover: ending.cover || undefined,
-              steps: steps.map((step) => ({
-                id: String(step.id),
-                type: step.type,
-                content: step.content,
-                group: step.group || undefined,
-                prefix: step.prefix || undefined,
-                subfix: step.subfix || undefined,
-                finished: Boolean(step.finished),
-              })),
-            }
-          }),
-        )
-
-        return {
-          ...route,
-          finished: Boolean(route.finished),
-          endings: endingsWithSteps,
-        }
-      }),
-    )
-
+    const byRoute = await loadGuideEndings({ guideId: guide.id })
+    const routesWithDetails = routes.map((route) => ({
+      ...route,
+      finished: Boolean(route.finished),
+      endings: byRoute.get(route.id) ?? [],
+    }))
     return NextResponse.json({
       id: guide.id,
       gameId: guide.gameId,

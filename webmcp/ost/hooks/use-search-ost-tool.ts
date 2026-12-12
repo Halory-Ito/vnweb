@@ -3,6 +3,7 @@
 import { toast } from 'sonner'
 import { useWebMCP } from 'usewebmcp'
 
+import { useOstSources } from './use-ost-sources'
 import { searchOstAlbums } from '@/features/ost/ost-api'
 import {
   buildGameNameCandidates,
@@ -11,7 +12,6 @@ import {
 } from '@/webmcp/lib'
 import {
   MAX_ALBUM_RESULTS,
-  OST_SOURCES,
   resolveOstSource,
   toShortAlbumRef,
 } from '@/webmcp/ost/lib/ost-tool-shared'
@@ -26,10 +26,11 @@ import {
  * 用户确认后，卡片会把所选专辑的 id 作为下一条消息发出，再由模型调用 import_game_ost 完成导入（多张用 albumIds）。
  */
 export const useSearchOstTool = () => {
+  const sources = useOstSources()
   useWebMCP({
     name: SEARCH_OST_TOOL_NAME,
     description:
-      '搜索指定游戏的原声带（OST）专辑，返回候选专辑并在对话里渲染成【可多选的勾选卡片】，让用户自己挑（勾选后确认，所选专辑的 id 会作为下一条消息发出）。game 传游戏名称或 vndb_id，工具会先在游戏库中匹配出该游戏，再用【游戏在库中的名称】去搜索（优先用中文名；第一个名称搜不到时会自动换另一个名称再试一次）。keyword 可显式覆盖搜索词（例如库内名称搜不到时直接给专辑名）；source 固定为 meting-api。本工具只搜索、不写库——用户确认后，请调用 import_game_ost 导入：一次选中多张时用 albumIds 传全部 id（工具会导入每张专辑的全部曲目），只选一张且需要挑曲目时用 albumId 并省略 songIndexes。',
+      '搜索指定游戏的原声带（OST）专辑，返回候选专辑并在对话里渲染成【可多选的勾选卡片】，让用户自己挑（勾选后确认，所选专辑的 id 会作为下一条消息发出）。game 传游戏名称或 vndb_id，工具会先在游戏库中匹配出该游戏，再用【游戏在库中的名称】去搜索（优先用中文名；第一个名称搜不到时会自动换另一个名称再试一次）。keyword 可显式覆盖搜索词（例如库内名称搜不到时直接给专辑名）；source 留空时自动选择已启用的音乐服务。本工具只搜索、不写库——用户确认后，请调用 import_game_ost 导入：一次选中多张时用 albumIds 传全部 id（工具会导入每张专辑的全部曲目），只选一张且需要挑曲目时用 albumId 并省略 songIndexes。',
     inputSchema: searchOstToolInputSchema,
     annotations: { readOnlyHint: true },
     execute: async (input) => {
@@ -40,9 +41,11 @@ export const useSearchOstTool = () => {
         return { found: false, reason: 'missing-game', message }
       }
 
-      const sourceResult = resolveOstSource(input.source)
+      const sourceResult = resolveOstSource(input.source, sources)
       if (!sourceResult.ok) {
-        const message = `不支持的音源「${sourceResult.invalid}」，可选：${OST_SOURCES.join('、')}`
+        const message = !sources.length
+          ? '没有可用的音乐服务'
+          : `不支持的音源「${sourceResult.invalid}」，可选：${sources.join('、')}`
         toast.error(message)
         return { found: false, reason: 'unsupported-source', message }
       }
@@ -80,7 +83,9 @@ export const useSearchOstTool = () => {
         results: albums,
         keyword,
         triedKeywords,
-      } = await searchWithGameNameCandidates(candidates, searchOstAlbums)
+      } = await searchWithGameNameCandidates(candidates, (keyword) =>
+        searchOstAlbums(keyword, source === 'netease' ? 'enhanced' : 'meting'),
+      )
 
       if (albums.length === 0) {
         const message = `在网易云音乐中用「${triedKeywords.join('」「')}」都没有搜到专辑，可换个 keyword 再试`

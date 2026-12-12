@@ -17,6 +17,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
+import { LoadingRows } from '@/components/ui/loading'
 
 type GamePlayTimeDialogProps = {
   gameId: number
@@ -113,11 +115,11 @@ export default function GamePlayTimeDialog({
 
           <div className="min-h-0 flex-1 overflow-y-auto rounded-md border p-3">
             {isLoading ? (
-              <div className="text-muted-foreground text-sm">加载中...</div>
+              <LoadingRows />
             ) : records.length === 0 ? (
               <div className="text-muted-foreground text-sm">暂无计时器</div>
             ) : (
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="enter-dialog grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {records.map((item, index) => (
                   <GamePlayTimeRecordCard
                     key={item.id}
@@ -141,7 +143,7 @@ export default function GamePlayTimeDialog({
               取消
             </Button>
             <Button type="button" disabled={isSaving} onClick={() => void handleSave()}>
-              {isSaving ? '保存中...' : '保存'}
+              <BusyLabel busy={isSaving}>保存</BusyLabel>
             </Button>
           </div>
         </DialogFooter>

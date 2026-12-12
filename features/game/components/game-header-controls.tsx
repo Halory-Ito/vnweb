@@ -2,6 +2,7 @@
 
 import { useAtom } from 'jotai'
 import { SearchIcon, XIcon } from 'lucide-react'
+import { useState } from 'react'
 
 import { gameSearchAtom } from '@/atom/global'
 import {
@@ -15,6 +16,7 @@ import { cn } from '@/lib/utils'
 export default function GameHeaderControls({ className }: { className?: string }) {
   const [search, setSearch] = useAtom(gameSearchAtom)
 
+  const [composition, setComposition] = useState<string | null>(null)
   return (
     <InputGroup className={cn('h-9 min-w-0', className)}>
       <InputGroupAddon>
@@ -24,8 +26,15 @@ export default function GameHeaderControls({ className }: { className?: string }
         type="search"
         placeholder="搜索游戏"
         aria-label="搜索游戏"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
+        value={composition ?? search}
+        onCompositionStart={(event) => setComposition(event.currentTarget.value)}
+        onCompositionEnd={(event) => {
+          setComposition(null)
+          setSearch(event.currentTarget.value)
+        }}
+        onChange={(event) =>
+          composition === null ? setSearch(event.target.value) : setComposition(event.target.value)
+        }
         className="[&::-webkit-search-cancel-button]:hidden"
       />
       {search ? (

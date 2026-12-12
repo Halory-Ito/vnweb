@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { getOverallScanSummary, getScanErrorMessage } from '../lib/scan-helpers'
@@ -12,34 +12,23 @@ import {
   getScanErrorsApi,
   getScanSettingsApi,
   getScannerListApi,
-  startScannerApi,
-  stopScannerApi,
   updateScanSettingsApi,
   updateScannerApi,
 } from '../scan-api'
-import { useEnabledPlatforms } from '@/hooks/use-enabled-platforms'
-import { getAllProviders } from '@/lib/providers'
+import { useScanReview } from './use-scan-review'
+import { useMetadataProviders } from '@/hooks/use-metadata-providers'
 
-import type { ScanErrorItem, ScannerFormValues, ScannerItem } from '../types'
-import type { PlatformVisibilityKey } from '@/lib/settings/platform-visibility'
+import type { ScannerFormValues, ScannerItem } from '../types'
 
 export function useScanManage() {
   const queryClient = useQueryClient()
-  const { isPlatformEnabled } = useEnabledPlatforms()
-
+  const { enabledProviders: options } = useMetadataProviders()
   const enabledProviders = useMemo(
-    () =>
-      getAllProviders().filter((provider) =>
-        isPlatformEnabled(provider.id as PlatformVisibilityKey, 'game-metadata'),
-      ),
-    [isPlatformEnabled],
+    () => options.map(({ value, label }) => ({ id: value, name: label })),
+    [options],
   )
 
   const [localScanningIds, setLocalScanningIds] = useState<number[]>([])
-  const [isScanningAll, setIsScanningAll] = useState(false)
-  const [isRetryingErrors, setIsRetryingErrors] = useState(false)
-  const scanAllCancelRef = useRef(false)
-
   const [formDialog, setFormDialog] = useState<{
     open: boolean
     mode: 'create' | 'edit'
@@ -163,193 +152,19 @@ export function useScanManage() {
     },
   })
 
-  const addLocalScanningId = useCallback((id: number) => {
-    setLocalScanningIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
-  }, [])
-
-  const removeLocalScanningId = useCallback((id: number) => {
-    setLocalScanningIds((prev) => prev.filter((item) => item !== id))
-  }, [])
-
-  const handleStartScan = useCallback(
-    async (id: number, selectedPaths?: string[]) => {
-      addLocalScanningId(id)
-      try {
-        const result = await startScannerApi(
-          id,
-          selectedPaths && selectedPaths.length > 0 ? { selectedPaths } : undefined,
-        )
-        await invalidateAfterScan()
-        const charSuffix = result.characterCount > 0 ? `，下载角色 ${result.characterCount} 个` : ''
-        if (result.aborted) {
-          toast.info(
-            `扫描已中断：已处理 ${result.scannedCount} 个，新增 ${result.addedCount} 个${charSuffix}`,
-          )
-          return
-        }
-        const failSuffix = result.failedCount > 0 ? `，失败 ${result.failedCount} 个` : ''
-        toast.success(
-          `扫描完成：共 ${result.scannedCount} 个，新增 ${result.addedCount} 个，跳过 ${result.skippedCount} 个${charSuffix}${failSuffix}`,
-        )
-      } catch (error) {
-        await invalidateAfterScan()
-        toast.error(getScanErrorMessage(error, '扫描失败'))
-      } finally {
-        removeLocalScanningId(id)
-      }
-    },
-    [addLocalScanningId, invalidateAfterScan, removeLocalScanningId],
+  const readyScanners = useMemo(
+    () => scanners.filter((item) => enabledProviders.some((p) => p.id === item.provider)),
+    [scanners, enabledProviders],
   )
-
-  const handleStopScan = useCallback(
-    async (id: number) => {
-      if (isScanningAll) {
-        scanAllCancelRef.current = true
-      }
-      try {
-        const result = await stopScannerApi(id)
-        await queryClient.invalidateQueries({ queryKey: ['scan', 'scanners'] })
-        toast.success(result.message || '扫描已中断')
-      } catch (error) {
-        toast.error(getScanErrorMessage(error, '中断扫描失败'))
-      }
-    },
-    [isScanningAll, queryClient],
-  )
-
-  const handleScanAll = useCallback(async () => {
-    if (scanners.length === 0 || isScanningAll || activeScanningIds.size > 0) {
-      return
-    }
-
-    setIsScanningAll(true)
-    scanAllCancelRef.current = false
-    let totalAdded = 0
-    let totalFailed = 0
-    let totalCharacters = 0
-    let completedDirs = 0
-    let aborted = false
-
-    for (const scanner of scanners) {
-      if (scanAllCancelRef.current) {
-        aborted = true
-        break
-      }
-
-      addLocalScanningId(scanner.id)
-      try {
-        const result = await startScannerApi(scanner.id)
-        totalAdded += result.addedCount
-        totalFailed += result.failedCount
-        totalCharacters += result.characterCount
-        completedDirs += 1
-        if (result.aborted) {
-          aborted = true
-          break
-        }
-      } catch (error) {
-        totalFailed += 1
-        toast.error(`${scanner.directory}: ${getScanErrorMessage(error, '扫描失败')}`)
-      } finally {
-        removeLocalScanningId(scanner.id)
-      }
-    }
-
-    await invalidateAfterScan()
-    setIsScanningAll(false)
-
-    const charSuffix = totalCharacters > 0 ? `，下载角色 ${totalCharacters} 个` : ''
-    if (aborted) {
-      toast.info(
-        `批量扫描已中断：完成 ${completedDirs} 个目录，新增 ${totalAdded} 个游戏${charSuffix}`,
-      )
-    } else {
-      const failSuffix = totalFailed > 0 ? `，失败 ${totalFailed} 个` : ''
-      toast.success(`全部扫描完成：新增 ${totalAdded} 个游戏${charSuffix}${failSuffix}`)
-    }
-  }, [
-    activeScanningIds.size,
-    addLocalScanningId,
+  const readyIds = useMemo(() => new Set(readyScanners.map((item) => item.id)), [readyScanners])
+  const review = useScanReview({
+    scanners: readyScanners,
+    failedItems,
+    busy: activeScanningIds.size > 0,
+    setLocalScanningIds,
+    setFailedDialogOpen,
     invalidateAfterScan,
-    isScanningAll,
-    removeLocalScanningId,
-    scanners,
-  ])
-
-  const handleRetryFailed = useCallback(
-    async (singleItem?: ScanErrorItem) => {
-      if (isRetryingErrors || activeScanningIds.size > 0) {
-        return
-      }
-
-      const targets = singleItem ? [singleItem] : failedItems
-      if (targets.length === 0) {
-        toast.error('没有失败项需要重试')
-        return
-      }
-
-      const grouped = new Map<number, ScanErrorItem[]>()
-      let unlinkedCount = 0
-      for (const item of targets) {
-        if (!item.scannerId) {
-          unlinkedCount += 1
-          continue
-        }
-        const list = grouped.get(item.scannerId) ?? []
-        list.push(item)
-        grouped.set(item.scannerId, list)
-      }
-
-      if (grouped.size === 0) {
-        toast.error('失败项所属扫描目录已不存在，无法重试')
-        return
-      }
-
-      setIsRetryingErrors(true)
-      let totalAdded = 0
-      let totalFailed = 0
-
-      for (const [scannerId, items] of grouped.entries()) {
-        const scanner = scanners.find((s) => s.id === scannerId)
-        const paths = Array.from(new Set(items.map((item) => item.directory).filter(Boolean)))
-        const containsScannerRoot =
-          scanner !== undefined &&
-          paths.some((p) => p.toLowerCase() === scanner.directory.toLowerCase())
-
-        addLocalScanningId(scannerId)
-        try {
-          const result = await startScannerApi(
-            scannerId,
-            containsScannerRoot || paths.length === 0 ? undefined : { selectedPaths: paths },
-          )
-          totalAdded += result.addedCount
-          totalFailed += result.failedCount
-        } catch (error) {
-          totalFailed += items.length
-          toast.error(getScanErrorMessage(error, '重试扫描失败'))
-        } finally {
-          removeLocalScanningId(scannerId)
-        }
-      }
-
-      await invalidateAfterScan()
-      setIsRetryingErrors(false)
-
-      const notes: string[] = [`新增 ${totalAdded} 个`]
-      if (totalFailed > 0) notes.push(`仍失败 ${totalFailed} 个`)
-      if (unlinkedCount > 0) notes.push(`跳过已删除目录 ${unlinkedCount} 条`)
-      toast.success(`重试完成：${notes.join('，')}`)
-    },
-    [
-      activeScanningIds.size,
-      addLocalScanningId,
-      failedItems,
-      invalidateAfterScan,
-      isRetryingErrors,
-      removeLocalScanningId,
-      scanners,
-    ],
-  )
+  })
 
   const openCreateDialog = useCallback(() => {
     setFormDialog({ open: true, mode: 'create', scanner: null })
@@ -378,21 +193,24 @@ export function useScanManage() {
 
   return {
     scanners,
+    readyIds,
     totalGameCount,
     failedItems,
     excludePaths,
     enabledProviders,
     activeScanningIds,
     summary,
-    isLoadingScanners: scannersQuery.isLoading,
-    isScannersError: scannersQuery.isError,
+    isLoadingScanners: scannersQuery.isPending,
+    isScannersError: scannersQuery.isLoadingError,
     scannersErrorMessage: scannersQuery.error
       ? getScanErrorMessage(scannersQuery.error, '加载扫描目录失败')
       : '',
-    isLoadingErrors: errorsQuery.isLoading,
-    isLoadingSettings: settingsQuery.isLoading,
-    isScanningAll,
-    isRetryingErrors,
+    isLoadingErrors: errorsQuery.isPending,
+    isErrorsError: errorsQuery.isLoadingError,
+    isLoadingSettings: settingsQuery.isPending,
+    isSettingsError: settingsQuery.isLoadingError,
+    refetchSettings: () => void settingsQuery.refetch(),
+    ...review,
     isSavingScanner: saveScannerMutation.isPending,
     isDeletingScanner: deleteScannerMutation.isPending,
     isSavingSettings: saveSettingsMutation.isPending,
@@ -421,9 +239,5 @@ export function useScanManage() {
     },
     saveGlobalSettings: (nextPaths: string[]) => saveSettingsMutation.mutate(nextPaths),
     deleteScanError: (id?: number) => deleteErrorMutation.mutate(id),
-    handleStartScan,
-    handleStopScan,
-    handleScanAll,
-    handleRetryFailed,
   }
 }

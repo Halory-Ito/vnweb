@@ -110,6 +110,26 @@ export function useAppAppearance() {
   const nativeTitleBar = useAtomValue(nativeTitleBarAtom)
   const layoutBootstrapReady = useAtomValue(layoutBootstrapReadyAtom)
 
+  // Subscribe before reading so atomWithStorage restores local preferences before paint.
+  useLayoutEffect(() => {
+    const style = document.documentElement.style
+    const syncTitle = () =>
+      style.setProperty(
+        '--game-card-title-display',
+        store.get(gameCardTitleHiddenAtom) ? 'none' : 'block',
+      )
+    const syncRadius = () =>
+      style.setProperty('--game-card-radius', store.get(gameCardRadiusAtom) + 'px')
+    const stopTitle = store.sub(gameCardTitleHiddenAtom, syncTitle)
+    const stopRadius = store.sub(gameCardRadiusAtom, syncRadius)
+    syncTitle()
+    syncRadius()
+    return () => {
+      stopTitle()
+      stopRadius()
+    }
+  }, [store])
+
   useLayoutEffect(() => {
     const syncBorderless = () => {
       document.documentElement.toggleAttribute('data-borderless', store.get(borderlessAtom))
@@ -175,6 +195,16 @@ export function useAppAppearance() {
       window.removeEventListener(SURFACE_SETTINGS_EVENT, syncSurfaceSettings)
       window.removeEventListener('storage', handleStorage)
     }
+  }, [])
+
+  useEffect(() => {
+    // Jotai subscriptions and the panel layout effect now own these settings.
+    const root = document.documentElement
+    root.removeAttribute('data-initial-header-hidden')
+    root.removeAttribute('data-initial-sidebar-hidden')
+    root.removeAttribute('data-initial-library')
+    root.removeAttribute('data-initial-view')
+    root.style.removeProperty('--initial-category-width')
   }, [])
 
   useEffect(() => {
@@ -327,8 +357,8 @@ export function useAppAppearance() {
       .then((res) => {
         if (!res?.data) return
         const normalized = normalizeGlassSettings(res.data)
+        if (JSON.stringify(readGlassSettings()) === JSON.stringify(normalized)) return
         writeGlassSettings(normalized)
-        applyGlassSettingsToDocument(normalized)
         notifyGlassSettingsChanged()
       })
       .catch((error) => {
@@ -340,6 +370,7 @@ export function useAppAppearance() {
         if (!res?.data) return
         const localSettings = readBackgroundSettings()
         const merged = mergeBackgroundConfigData(localSettings, res.data)
+        if (JSON.stringify(localSettings) === JSON.stringify(merged)) return
         writeBackgroundSettings(merged)
         notifyBackgroundSettingsChanged()
       })
@@ -372,8 +403,8 @@ export function useAppAppearance() {
     void getFontConfigApi()
       .then((res) => {
         if (res.persisted) {
+          if (JSON.stringify(readFontSettings()) === JSON.stringify(res.data)) return
           writeFontSettings(res.data)
-          void applyFontSettingsToDocument(res.data)
           notifyFontSettingsChanged()
           return
         }
@@ -387,9 +418,10 @@ export function useAppAppearance() {
       .then((res) => {
         if (!res?.data) return
         const normalized = normalizeAppSettings(res.data)
-        writeAppSettings(normalized)
-        notifyAppSettingsChanged()
-        applyAppBrandingToDocument(normalized)
+        if (JSON.stringify(readAppSettings()) !== JSON.stringify(normalized)) {
+          writeAppSettings(normalized)
+          notifyAppSettingsChanged()
+        }
         void syncDesktopAppBranding(document.title)
       })
       .catch((error) => {
@@ -400,8 +432,8 @@ export function useAppAppearance() {
       .then((res) => {
         if (!res?.data) return
         const normalized = normalizeSurfaceSettings(res.data)
+        if (JSON.stringify(readSurfaceSettings()) === JSON.stringify(normalized)) return
         writeSurfaceSettings(normalized)
-        applySurfaceSettingsToDocument(normalized)
         notifySurfaceSettingsChanged()
       })
       .catch((error) => {

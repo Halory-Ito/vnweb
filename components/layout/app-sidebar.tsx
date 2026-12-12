@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/sidebar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppSettings } from '@/hooks/use-app-settings'
+import { useHydrated } from '@/hooks/use-hydrated'
 import { resolveAppIconSrc } from '@/lib/settings/app-settings'
 import { cn } from '@/lib/utils'
 
@@ -65,6 +66,7 @@ const SidebarIconButton = memo(function SidebarIconButton({
 
 export default function AppSideBar() {
   const section = useSelectedLayoutSegment()
+  const hydrated = useHydrated()
   const appSettings = useAppSettings()
   const iconSrc = resolveAppIconSrc(appSettings.iconPath)
 
@@ -81,6 +83,7 @@ export default function AppSideBar() {
         >
           <Image
             src={iconSrc}
+            style={hydrated ? undefined : { content: 'var(--initial-app-icon, normal)' }}
             alt={`${appSettings.name} Logo`}
             width={36}
             loading="eager"

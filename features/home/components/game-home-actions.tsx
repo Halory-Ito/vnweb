@@ -4,6 +4,15 @@ import SelectedMenu from './selected-menu'
 import type { useGameHome } from '../hooks/use-game-home'
 
 export function GameHomeActions({ home }: { home: ReturnType<typeof useGameHome> }) {
+  if (
+    !home.selectionMode &&
+    !home.deleteConfirmOpen &&
+    !home.deleteCollectionsConfirmOpen &&
+    !home.createCollectionOpen &&
+    !home.metadataDialogOpen &&
+    !home.mergeDialogOpen
+  )
+    return null
   return (
     <>
       {home.selectionMode ? (

@@ -19,7 +19,7 @@ export function ProjectUpdateControls() {
         ) : (
           <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
         )}
-        {isPending ? '检查中' : '检查更新'}
+        {'检查更新'}
       </Button>
       <span role="status" className={cn('text-sm empty:absolute', isError && 'text-destructive')}>
         {statusText}

@@ -5,17 +5,20 @@ import { useState } from 'react'
 
 import { useGoals } from '../hooks/use-goals'
 import { formatPlayDuration } from '../lib/format-utils'
-import { DEFAULT_GOAL_SETTINGS, calcGoalPercent } from '../lib/goal-utils'
+import { calcGoalPercent } from '../lib/goal-utils'
 import GoalCard from './goal-card'
 import GoalEditDialog from './goal-edit-dialog'
+import { LoadingRows } from '@/components/ui/loading'
 
 import type { GoalSettings } from '@/types'
 
 export default function GoalSection() {
-  const { settings, progress, isSaving, save } = useGoals()
+  const { settings, progress, isLoading, isSaving, save } = useGoals()
   const [dialogOpen, setDialogOpen] = useState(false)
 
-  const resolved = settings ?? DEFAULT_GOAL_SETTINGS
+  if (isLoading) return <LoadingRows className="grid-cols-2" rowClassName="h-28" count={2} />
+  if (!settings || !progress) return <p role="alert">无法读取游玩目标或进度</p>
+  const resolved = settings
   const dailyTargetSeconds = resolved.dailyPlayMinutes * 60
   const dailyPercent = calcGoalPercent(progress?.todaySeconds ?? 0, dailyTargetSeconds)
   const yearlyPercent = calcGoalPercent(

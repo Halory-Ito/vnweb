@@ -2,23 +2,14 @@
 
 import { MoonIcon, SunIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { useState, useEffect } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useHydrated } from '@/hooks/use-hydrated'
 
 const ThemeSwitch = () => {
-  const [mounted, setMounted] = useState(false)
+  const hydrated = useHydrated()
   const { resolvedTheme, setTheme } = useTheme()
-
-  // useEffect only runs on the client, so now we can safely show the UI
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  if (!mounted) {
-    return null
-  }
 
   return (
     <>
@@ -27,10 +18,13 @@ const ThemeSwitch = () => {
           <Button
             variant="outline"
             size="icon"
+            disabled={!hydrated || !resolvedTheme}
+            className="disabled:opacity-100"
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
             aria-label="切换主题"
           >
-            {resolvedTheme === 'dark' ? <MoonIcon /> : <SunIcon />}
+            <MoonIcon className="hidden dark:block" aria-hidden="true" />
+            <SunIcon className="dark:hidden" aria-hidden="true" />
           </Button>
         </TooltipTrigger>
         <TooltipContent>切换主题</TooltipContent>

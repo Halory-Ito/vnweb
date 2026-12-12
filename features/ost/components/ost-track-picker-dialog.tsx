@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { Empty, EmptyTitle } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -122,7 +123,7 @@ export function OstTrackPickerDialog({
           {picker.isLoading ? (
             <div className="text-muted-foreground flex h-40 items-center justify-center gap-2 text-sm">
               <Loader2Icon className="size-4 animate-spin" />
-              正在加载曲目...
+              <span className="sr-only">正在加载曲目...</span>
             </div>
           ) : picker.isError ? (
             <div className="flex h-40 flex-col items-center justify-center gap-2 text-center">
@@ -136,7 +137,7 @@ export function OstTrackPickerDialog({
               <EmptyTitle className="text-sm">暂无可选曲目</EmptyTitle>
             </Empty>
           ) : (
-            <div className="space-y-1">
+            <div className="enter-dialog space-y-1">
               {picker.filteredSongs.map((song) => {
                 const checked = picker.selectedIdSet.has(song.id)
                 const album = picker.albumMap.get(song.ostId)
@@ -182,14 +183,7 @@ export function OstTrackPickerDialog({
             disabled={isSubmitting || picker.selectedIds.length === 0}
             onClick={() => void handleConfirm()}
           >
-            {isSubmitting ? (
-              <>
-                <Loader2Icon className="size-4 animate-spin" />
-                添加中...
-              </>
-            ) : (
-              `添加所选（${picker.selectedIds.length}）`
-            )}
+            <BusyLabel busy={isSubmitting}>{`添加所选（${picker.selectedIds.length}）`}</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -3,10 +3,7 @@
 import { SearchIcon } from 'lucide-react'
 import { useMemo } from 'react'
 
-import {
-  EXTERNAL_SOURCE_PROVIDERS,
-  type ExternalSourceRow,
-} from '../../hooks/use-game-basic-info-form'
+import { type ExternalSourceRow } from '../../hooks/use-game-basic-info-form'
 import { useGameExternalSourceSearch } from '../../hooks/use-game-external-source-search'
 import { GameExternalSourceResults } from './game-external-source-results'
 import { Button } from '@/components/ui/button'
@@ -34,13 +31,6 @@ type GameExternalSourceDialogProps = {
   onSelect: (provider: string, externalId: string) => void
 }
 
-const providerConfigMap = new Map<string, { label: string; placeholder: string }>(
-  EXTERNAL_SOURCE_PROVIDERS.map((item) => [
-    item.value,
-    { label: item.label, placeholder: item.placeholder },
-  ]),
-)
-
 function GameExternalSourceDialogBody({
   initialKeyword,
   existingRows,
@@ -62,10 +52,10 @@ function GameExternalSourceDialogBody({
     initialKeyword,
     existingProviders,
   })
-  const currentConfig = providerConfigMap.get(searchState.provider)
+  const currentConfig = searchState.providers.find((item) => item.value === searchState.provider)
   const handleChoose = (externalId: string) => {
     const trimmed = externalId.trim()
-    if (!trimmed) return
+    if (!trimmed || !searchState.provider) return
     onSelect(searchState.provider, trimmed)
     onClose()
   }
@@ -86,7 +76,7 @@ function GameExternalSourceDialogBody({
               <SelectValue placeholder="选择数据源" />
             </SelectTrigger>
             <SelectContent>
-              {EXTERNAL_SOURCE_PROVIDERS.map((item) => (
+              {searchState.providers.map((item) => (
                 <SelectItem key={item.value} value={item.value}>
                   {item.label}
                 </SelectItem>
@@ -107,7 +97,9 @@ function GameExternalSourceDialogBody({
           <Button
             type="button"
             variant="outline"
-            disabled={searchState.results.isFetching || !searchState.keyword.trim()}
+            disabled={
+              !searchState.provider || searchState.results.isFetching || !searchState.keyword.trim()
+            }
             onClick={searchState.search}
           >
             <SearchIcon className="size-4" />
@@ -134,7 +126,7 @@ function GameExternalSourceDialogBody({
           <Button
             type="button"
             variant="outline"
-            disabled={!searchState.manualId.trim()}
+            disabled={!searchState.provider || !searchState.manualId.trim()}
             onClick={() => handleChoose(searchState.manualId)}
           >
             直接添加
@@ -162,7 +154,9 @@ function GameExternalSourceDialogBody({
               type="button"
               variant="outline"
               size="sm"
-              disabled={searchState.results.isFetching || !searchState.hasPrevious}
+              disabled={
+                !searchState.provider || searchState.results.isFetching || !searchState.hasPrevious
+              }
               onClick={() => searchState.changePage(-1)}
             >
               上一页
@@ -171,7 +165,9 @@ function GameExternalSourceDialogBody({
               type="button"
               variant="outline"
               size="sm"
-              disabled={searchState.results.isFetching || !searchState.hasNext}
+              disabled={
+                !searchState.provider || searchState.results.isFetching || !searchState.hasNext
+              }
               onClick={() => searchState.changePage(1)}
             >
               下一页

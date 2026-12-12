@@ -13,6 +13,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from '@/components/ui/input-group'
+import { BusyLabel } from '@/components/ui/loading'
 import { APPEARANCE_IMAGE_TYPES } from '@/lib/settings/appearance-image'
 
 type EmptyStateListEditorProps = {
@@ -77,7 +78,7 @@ export default function EmptyStateListEditor({ itemKey, items }: EmptyStateListE
                 onClick={() => editor.inputRef.current?.click()}
               >
                 <UploadIcon />
-                {editor.isReading ? '正在读取…' : '选择本地图片'}
+                <BusyLabel busy={editor.isReading}>选择本地图片</BusyLabel>
               </Button>
               <FieldDescription>可多选，每张本地图片最大 256 KB。</FieldDescription>
             </>

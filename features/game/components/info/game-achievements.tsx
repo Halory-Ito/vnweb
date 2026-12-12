@@ -8,6 +8,7 @@ import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '@/components/ui/em
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getGuideProgressColor, GUIDE_PROGRESS_BAR_CLASS } from '@/features/guide'
+import { enterCards } from '@/lib/content-entrance'
 import { cn } from '@/lib/utils'
 
 const ACHIEVEMENT_GRID_CLASS =
@@ -148,7 +149,7 @@ export default function GameAchievements({ gameId }: { gameId: number }) {
           </p>
         ) : null}
       </div>
-      <ul aria-label="Steam 成就列表" className={ACHIEVEMENT_GRID_CLASS}>
+      <ul ref={enterCards} aria-label="Steam 成就列表" className={ACHIEVEMENT_GRID_CLASS}>
         {visibleItems.map((achievement) => (
           <SteamAchievementCard key={achievement.id} achievement={achievement} />
         ))}

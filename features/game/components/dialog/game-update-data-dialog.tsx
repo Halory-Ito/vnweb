@@ -13,6 +13,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { BusyLabel, LoadingRows } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -20,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { useMetadataProviders } from '@/hooks/use-metadata-providers'
 type GameUpdateDataDialogProps = {
   gameId: number
   initialKeyword?: string
@@ -28,17 +30,22 @@ type GameUpdateDataDialogProps = {
   onOpenChange: (open: boolean) => void
 }
 
-export default function GameUpdateDataDialog({
+export default function GameUpdateDataDialog(props: GameUpdateDataDialogProps) {
+  const sources = useMetadataProviders()
+  return <UpdateDialog key={sources.activeProvider} {...props} {...sources} />
+}
+
+function UpdateDialog({
+  enabledProviders,
+  activeProvider,
+  setProvider,
   gameId,
   initialKeyword,
   triggerDisabled,
   open,
   onOpenChange,
-}: GameUpdateDataDialogProps) {
+}: GameUpdateDataDialogProps & ReturnType<typeof useMetadataProviders>) {
   const {
-    enabledProviders,
-    activeProvider,
-    setProvider,
     keyword,
     setKeyword,
     results,
@@ -58,7 +65,7 @@ export default function GameUpdateDataDialog({
     selectAllFields,
     invertFields,
     handleApply,
-  } = useGameUpdateData({ gameId, initialKeyword, open, onOpenChange })
+  } = useGameUpdateData({ activeProvider, gameId, initialKeyword, open, onOpenChange })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -77,10 +84,10 @@ export default function GameUpdateDataDialog({
           <div className="grid gap-2 md:grid-cols-[180px_1fr_auto]">
             <Select
               value={activeProvider || undefined}
-              disabled={enabledProviders.length === 0}
+              disabled={isUpdating || enabledProviders.length === 0}
               onValueChange={setProvider}
             >
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue
                   placeholder={enabledProviders.length > 0 ? '选择数据源' : '未开启数据源'}
                 />
@@ -102,20 +109,22 @@ export default function GameUpdateDataDialog({
               type="button"
               variant="outline"
               onClick={() => void handleSearch()}
-              disabled={isSearching || !activeProvider}
+              disabled={isSearching || isFetchingInfo || !activeProvider}
             >
-              {isSearching ? '搜索中...' : '搜索'}
+              <BusyLabel busy={isSearching}>搜索</BusyLabel>
             </Button>
           </div>
 
           <div className="space-y-2 rounded-md border p-2">
-            {results.length === 0 ? (
+            {isSearching ? (
+              <LoadingRows rowClassName="h-14" />
+            ) : results.length === 0 ? (
               <div className="text-muted-foreground p-2 text-sm">暂无搜索结果</div>
             ) : (
               results.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-2 rounded-md border p-2"
+                  className="enter-dialog flex items-center justify-between gap-2 rounded-md border p-2"
                 >
                   <div className="min-w-0">
                     <div className="truncate text-sm">{item.name || '-'}</div>
@@ -182,7 +191,7 @@ export default function GameUpdateDataDialog({
             onClick={() => void handleApply()}
             disabled={isUpdating || isFetchingInfo || !fetchedInfo || selectedCount === 0}
           >
-            {isUpdating ? '更新中...' : '确认更新'}
+            <BusyLabel busy={isUpdating || isFetchingInfo}>确认更新</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

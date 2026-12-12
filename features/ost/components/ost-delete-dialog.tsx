@@ -1,7 +1,5 @@
 'use client'
 
-import { Loader2Icon } from 'lucide-react'
-
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -11,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { BusyLabel } from '@/components/ui/loading'
 
 import type { OstItem } from '../types'
 
@@ -53,14 +52,7 @@ export function OstDeleteDialog({
             取消
           </Button>
           <Button type="button" variant="destructive" onClick={onConfirm} disabled={isSubmitting}>
-            {isSubmitting ? (
-              <>
-                <Loader2Icon className="size-4 animate-spin" />
-                删除中...
-              </>
-            ) : (
-              '删除'
-            )}
+            <BusyLabel busy={isSubmitting}>删除</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -5,6 +5,7 @@ import {
   getBoundThirdPartyAccount,
   getImportedExternalIdSet,
 } from '../../third-party-import/_shared'
+import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
 
 type VndbUlistItem = {
   id?: string
@@ -74,6 +75,9 @@ const fetchVndbUserList = async (accessToken: string) => {
 }
 
 const searchVndbUserList = async () => {
+  if (!(await isPlatformEnabledOnServer('vndb', 'library-import')))
+    return Response.json({ error: '该平台的游戏库导入未启用' }, { status: 403 })
+
   try {
     const account = await getBoundThirdPartyAccount('vndb')
     if (!account?.accessToken) {

@@ -1,6 +1,7 @@
 import { useStatusMappings } from '../hooks/use-status-mappings'
 import { VndbPermissionsButton } from './vndb-permissions-button'
 import { Button } from '@/components/ui/button'
+import { LoadingRows } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -40,11 +41,9 @@ export function PlatformStatusMappings({ provider }: { provider: GameStatusSyncP
           重新加载映射
         </Button>
       ) : names.isPending || query.isPending ? (
-        <p role="status" className="text-muted-foreground text-sm">
-          正在加载映射…
-        </p>
+        <LoadingRows count={5} />
       ) : (
-        <div className="grid gap-x-6 gap-y-2 lg:grid-cols-2">
+        <div className="enter-list grid gap-x-6 gap-y-2 lg:grid-cols-2">
           {options.map(({ value, label }) => (
             <div key={value} className="flex min-w-0 flex-wrap items-center justify-between gap-2">
               <label

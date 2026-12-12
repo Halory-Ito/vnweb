@@ -5,7 +5,6 @@ export type ScannerItem = {
   progress: number
   gameCount: number
   scanMode: number
-  scanLevel: number
   excludeDirs: string
   downloadCharacters: boolean
   isRunning: boolean
@@ -37,27 +36,37 @@ export type SubdirItem = {
 export type SubdirListResponse = {
   directory: string
   scanMode: number
-  scanLevel: number
   subdirs: SubdirItem[]
+}
+
+export type ScanPreviewItem = {
+  id: string
+  directory: string
+  name: string
+  cover: string
+  provider: string
+  externalId: string
+  status: 'matched' | 'existing' | 'failed'
+  error?: string
 }
 
 export type StartScanResult = {
   scannerId: number
-  scannedCount: number
-  totalCount: number
-  matchedCount: number
+  items: ScanPreviewItem[]
+  aborted: boolean
+}
+
+export type ScanImportResult = {
   addedCount: number
   skippedCount: number
   failedCount: number
   characterCount: number
-  aborted: boolean
 }
 
 export type ScannerFormValues = {
   directory: string
   provider: string
   scanMode: number
-  scanLevel: number
   excludeDirs: string
   downloadCharacters: boolean
 }

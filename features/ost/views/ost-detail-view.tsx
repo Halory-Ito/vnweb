@@ -1,7 +1,5 @@
 'use client'
 
-import { motion } from 'motion/react'
-
 import { OstAlbumHero } from '../components/ost-album-hero'
 import { OstLocalAudioDialog } from '../components/ost-local-audio-dialog'
 import { OstTrackPickerDialog } from '../components/ost-track-picker-dialog'
@@ -12,6 +10,7 @@ import { SongManageContent } from '../components/song-manage-content'
 import { SongSearchToolbar } from '../components/song-search-toolbar'
 import { useSongManage } from '../hooks/use-song-manage'
 import { useSongPlayer } from '../hooks/use-song-player'
+import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 
 export function OstDetailView({ ostId }: { ostId: number }) {
   const manage = useSongManage(ostId)
@@ -22,6 +21,7 @@ export function OstDetailView({ ostId }: { ostId: number }) {
       <OstAlbumHero
         ostId={ostId}
         ostItem={manage.ostItem}
+        isLoading={manage.isAlbumLoading}
         songCount={manage.filteredItems.length}
         isPlaying={player.isPlaying && manage.filteredItems.some((item) => item.id === player.id)}
         onPlayAll={() => {
@@ -30,12 +30,7 @@ export function OstDetailView({ ostId }: { ostId: number }) {
         }}
       />
 
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25, delay: 0.08 }}
-        className="space-y-5"
-      >
+      <div className="space-y-5">
         <SongSearchToolbar
           keywordInput={manage.keywordInput}
           onKeywordInputChange={manage.setKeywordInput}
@@ -46,19 +41,21 @@ export function OstDetailView({ ostId }: { ostId: number }) {
           onUploadLocal={() => manage.setLocalUploadOpen(true)}
         />
 
-        <SongManageContent
-          items={manage.filteredItems}
-          isLoading={manage.isLoading}
-          isRefetching={manage.isRefetching}
-          playingSongId={player.id}
-          isPlaying={player.isPlaying}
-          isBuffering={player.isBuffering}
-          onPlay={(item) => void player.playSong(item)}
-          onEdit={manage.openEditDialog}
-          onDelete={manage.setPendingDelete}
-          onPreviewLyric={manage.setLyricPreviewItem}
-        />
-      </motion.div>
+        <SkeletonTransition loading={manage.isLoading} hasEntrance>
+          <SongManageContent
+            items={manage.filteredItems}
+            isLoading={manage.isLoading}
+            isRefetching={manage.isRefetching}
+            playingSongId={player.id}
+            isPlaying={player.isPlaying}
+            isBuffering={player.isBuffering}
+            onPlay={(item) => void player.playSong(item)}
+            onEdit={manage.openEditDialog}
+            onDelete={manage.setPendingDelete}
+            onPreviewLyric={manage.setLyricPreviewItem}
+          />
+        </SkeletonTransition>
+      </div>
 
       <SongFormDialog
         open={manage.dialogOpen}

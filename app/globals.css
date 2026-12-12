@@ -7,6 +7,34 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Match the saved layout until React takes over the panel styles. */
+[data-initial-sidebar-hidden] [data-app-sidebar],
+[data-initial-header-hidden] [data-app-header],
+[data-initial-library='single'] [data-library-panels] > :is(#library-categories, [data-separator]) {
+  display: none !important;
+}
+
+@media (width >= 768px) {
+  [data-initial-library='hybrid'] #library-categories {
+    flex-grow: var(--initial-category-width, 22) !important;
+  }
+  [data-initial-library='hybrid'] #library-content {
+    flex-grow: calc(100 - var(--initial-category-width, 22)) !important;
+  }
+}
+
+@media (width < 768px) {
+  [data-initial-library='hybrid'] [data-library-panels] {
+    flex-direction: column !important;
+  }
+  [data-initial-library='hybrid'] #library-categories {
+    flex: none !important;
+  }
+  [data-initial-library='hybrid'] [data-library-panels] > [data-separator] {
+    display: none !important;
+  }
+}
+
 @layer base {
   @media (hover: hover) {
     :where(
@@ -696,10 +724,10 @@
   );
 }
 
-@keyframes game-info-section-enter {
+@keyframes content-page-enter {
   0% {
     opacity: 0;
-    transform: translate3d(0, 12px, 0);
+    transform: translate3d(0, 6px, 0);
   }
   100% {
     opacity: 1;
@@ -710,7 +738,7 @@
 @keyframes game-info-cover-enter {
   0% {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.96);
+    transform: scale(0.98);
   }
   100% {
     opacity: 1;
@@ -718,18 +746,7 @@
   }
 }
 
-@keyframes game-info-sidebar-enter {
-  0% {
-    opacity: 0;
-    transform: translate3d(-8px, 0, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes game-info-fade-enter {
+@keyframes content-fade-enter {
   0% {
     opacity: 0;
   }
@@ -739,23 +756,19 @@
 }
 
 .game-info-enter-header {
-  animation: game-info-section-enter 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: content-page-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .game-info-enter-cover {
-  animation: game-info-cover-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) 45ms backwards;
+  animation: game-info-cover-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 45ms backwards;
 }
 
 .game-info-enter-stats {
-  animation: game-info-section-enter 300ms cubic-bezier(0.22, 1, 0.36, 1) 60ms backwards;
+  animation: content-page-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) 60ms backwards;
 }
 
 .game-info-enter-tabs {
-  animation: game-info-section-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 110ms backwards;
-}
-
-.game-info-enter-sidebar {
-  animation: game-info-sidebar-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: content-page-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) 110ms backwards;
 }
 
 @keyframes app-skeleton-reveal {
@@ -784,15 +797,15 @@
 }
 
 .game-info-enter-skeleton {
-  animation: game-info-fade-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) 160ms backwards;
+  animation: content-fade-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) 160ms backwards;
 }
 
 .game-info-enter-state {
-  animation: game-info-section-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: content-page-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .game-info-tab-panel[data-state='active'] {
-  animation: game-info-fade-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: content-fade-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -810,14 +823,54 @@
   .game-info-enter-cover,
   .game-info-enter-stats,
   .game-info-enter-tabs,
-  .game-info-enter-sidebar,
   .game-info-enter-state,
   .game-info-tab-panel[data-state='active'] {
-    animation: game-info-fade-enter 160ms ease backwards;
+    animation: none;
   }
 
   [data-slot='skeleton'],
   .game-info-enter-skeleton {
-    animation: app-skeleton-reveal 160ms ease 160ms backwards;
+    animation: none;
+  }
+}
+
+@keyframes content-list-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .enter-page,
+  .enter-list,
+  .enter-dialog,
+  .enter-panels > :not([data-slot='skeleton']) {
+    animation: content-page-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .enter-list {
+    animation-name: content-list-enter;
+    animation-duration: 200ms;
+  }
+  .enter-dialog {
+    animation-name: content-fade-enter;
+    animation-duration: 180ms;
+  }
+  .enter-panels > :not([data-slot='skeleton']) {
+    animation-duration: 220ms;
+    animation-delay: 120ms;
+  }
+  .enter-panels > :nth-child(1) {
+    animation-delay: 0ms;
+  }
+  .enter-panels > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .enter-panels > :nth-child(3) {
+    animation-delay: 80ms;
   }
 }

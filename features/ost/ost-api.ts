@@ -8,7 +8,11 @@ export const NETEASE_PLAYBACK_PATH = '/api/ost/netease/playback'
 export const NETEASE_LYRIC_PATH = '/api/ost/netease/lyric'
 
 export function isInternalLyricApiPath(path: string): boolean {
-  return path.startsWith('/api/ost/meting?') || path.startsWith(`${NETEASE_LYRIC_PATH}?`)
+  return (
+    path.startsWith('/api/ost/songs?lyricId=') ||
+    path.startsWith('/api/ost/meting?') ||
+    path.startsWith(`${NETEASE_LYRIC_PATH}?`)
+  )
 }
 
 export function isLocalAssetLyricPath(path: string): boolean {
@@ -16,8 +20,19 @@ export function isLocalAssetLyricPath(path: string): boolean {
 }
 
 export function resolveSongLyricsPath(
-  song: { url?: string; lyricsPath?: string } | null | undefined,
+  song:
+    | {
+        id?: number
+        hasInlineLyrics?: boolean
+        updatedAt?: string
+        url?: string
+        lyricsPath?: string
+      }
+    | null
+    | undefined,
 ): string {
+  if (song?.id && song.hasInlineLyrics)
+    return '/api/ost/songs?lyricId=' + song.id + '&v=' + encodeURIComponent(song.updatedAt ?? '')
   const explicitPath = song?.lyricsPath?.trim()
   if (explicitPath) {
     return explicitPath
@@ -73,7 +88,7 @@ export type OstAlbumSearchPage = {
 
 export async function searchOstAlbumsPage(
   keyword: string,
-  params?: { page?: number; pageSize?: number },
+  params?: { page?: number; pageSize?: number; service?: 'enhanced' | 'meting' },
   signal?: AbortSignal,
 ): Promise<OstAlbumSearchPage> {
   const response = await api.request<{ data: OstAlbumSearchPage }>({
@@ -81,6 +96,7 @@ export async function searchOstAlbumsPage(
     url: '/ost/albums',
     params: {
       keyword,
+      service: params?.service,
       ...(params?.page !== undefined ? { page: params.page } : {}),
       ...(params?.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
     },
@@ -89,8 +105,11 @@ export async function searchOstAlbumsPage(
   return response.data.data
 }
 
-export async function searchOstAlbums(keyword: string): Promise<UnifiedSearchResult[]> {
-  const result = await searchOstAlbumsPage(keyword)
+export async function searchOstAlbums(
+  keyword: string,
+  service?: 'enhanced' | 'meting',
+): Promise<UnifiedSearchResult[]> {
+  const result = await searchOstAlbumsPage(keyword, { service })
   return result.items
 }
 

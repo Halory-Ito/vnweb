@@ -5,6 +5,7 @@ import { FolderOpenIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import { Switch } from '@/components/ui/switch'
 import { useBackupSettingsContext } from '@/features/backup/context/backup-settings-context'
 
@@ -63,7 +64,7 @@ export function GameSaveSection() {
           disabled={isSavingGameSave}
           onClick={() => void handleSaveGameSaveConfig()}
         >
-          {isSavingGameSave ? '保存中...' : '保存'}
+          <BusyLabel busy={isSavingGameSave}>保存</BusyLabel>
         </Button>
       </div>
     </section>

@@ -194,7 +194,7 @@ export function SongFormDialog({
                 ) : (
                   <SaveIcon className="size-4" />
                 )}
-                {isSubmitting ? '保存中...' : isEditing ? '保存修改' : '确认添加'}
+                {isEditing ? '保存修改' : '确认添加'}
               </Button>
             </DialogFooter>
           </form>

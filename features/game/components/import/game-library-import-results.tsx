@@ -3,6 +3,7 @@ import { useId } from 'react'
 import { GameLibraryImportRow } from './game-library-import-row'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { LoadingRows } from '@/components/ui/loading'
 import { Switch } from '@/components/ui/switch'
 
 import type { useGameLibraryImport } from '../../hooks/use-game-library-import'
@@ -46,8 +47,10 @@ export function GameLibraryImportResults({
           />
         </div>
       </div>
-      {state.visibleItems.length > 0 ? (
-        <div className="space-y-2">
+      {state.isSearching ? (
+        <LoadingRows rowClassName="h-14" />
+      ) : state.visibleItems.length > 0 ? (
+        <div className="enter-dialog space-y-2">
           {state.visibleItems.map((item) => (
             <GameLibraryImportRow
               key={item.id}

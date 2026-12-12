@@ -74,22 +74,26 @@ export const GameOstTable = sqliteTable('game_ost', {
 })
 
 // 游戏 OST 曲目表（包含歌词信息）
-export const GameOstSongsTable = sqliteTable('game_ost_songs', {
-  id: int().primaryKey({ autoIncrement: true }),
-  gameId: int().notNull(),
-  ostId: int().notNull(), // 关联的 OST id
-  name: text().notNull(), // OST 曲目名称
-  url: text().notNull(), // OST 曲目链接地址
-  mediaType: text().default(''), // OST 曲目媒体类型，如 mp3、flac 等
-  lyricsText: text().default(''), // 歌词文本
-  lyricsPath: text().default(''), // 歌词文件路径（如 .lrc 文件本地路径）
-  createdAt: text()
-    .default('')
-    .$defaultFn(() => dayjs().toString()), // 创建时间
-  updatedAt: text()
-    .default('')
-    .$defaultFn(() => dayjs().toString()), // 更新时间
-})
+export const GameOstSongsTable = sqliteTable(
+  'game_ost_songs',
+  {
+    id: int().primaryKey({ autoIncrement: true }),
+    gameId: int().notNull(),
+    ostId: int().notNull(), // 关联的 OST id
+    name: text().notNull(), // OST 曲目名称
+    url: text().notNull(), // OST 曲目链接地址
+    mediaType: text().default(''), // OST 曲目媒体类型，如 mp3、flac 等
+    lyricsText: text().default(''), // 歌词文本
+    lyricsPath: text().default(''), // 歌词文件路径（如 .lrc 文件本地路径）
+    createdAt: text()
+      .default('')
+      .$defaultFn(() => dayjs().toString()), // 创建时间
+    updatedAt: text()
+      .default('')
+      .$defaultFn(() => dayjs().toString()), // 更新时间
+  },
+  (table) => [index('game_ost_songs_ostId_idx').on(table.ostId)],
+)
 
 export const GameStatusTable = sqliteTable('game_status', {
   id: int().primaryKey({ autoIncrement: true }),
@@ -131,33 +135,44 @@ export const GameRatingPushTable = sqliteTable(
   (table) => [primaryKey({ columns: [table.gameId, table.provider] })],
 )
 
-export const GamePlayTable = sqliteTable('game_play', {
-  id: int().primaryKey({ autoIncrement: true }),
-  gameId: int().notNull(),
-  exePath: text().default(''), // 游戏可执行文件路径
-  isRunning: int().default(0), // 是否正在计时，0否1是
-  totalPlayTime: int().default(0), // 游戏游玩时间，单位为秒
-  playCount: int().default(0), // 游戏游玩次数
-  rating: int().default(0), // 游戏评分，0-10分
-  lastLaunchedAt: text().default(''), // 上次游玩时间
-  status: int().default(0), // 游戏状态 ID，-1 表示未知
-  completedAt: text().default(''), // 完成时间（状态转为已完成/多周目时记录）
-  pid: int().default(0), // 游戏进程ID
-  trackingMode: text().default('file'), // 追踪模式：file / directory / process
-  trackingTarget: text().default(''), // 自定义追踪目标（文件/目录/进程名）
-  trackingLastSeenAt: text().default(''),
-  trackingActiveSeconds: int().default(0), // 当前运行会话累计的有效游玩秒数（含窗口激活过滤）
-  magpieConfig: text().default(''), // 分游戏 Magpie 配置（JSON）
-})
+export const GamePlayTable = sqliteTable(
+  'game_play',
+  {
+    id: int().primaryKey({ autoIncrement: true }),
+    gameId: int().notNull(),
+    exePath: text().default(''), // 游戏可执行文件路径
+    isRunning: int().default(0), // 是否正在计时，0否1是
+    totalPlayTime: int().default(0), // 游戏游玩时间，单位为秒
+    playCount: int().default(0), // 游戏游玩次数
+    rating: int().default(0), // 游戏评分，0-10分
+    lastLaunchedAt: text().default(''), // 上次游玩时间
+    status: int().default(0), // 游戏状态 ID，-1 表示未知
+    completedAt: text().default(''), // 完成时间（状态转为已完成/多周目时记录）
+    pid: int().default(0), // 游戏进程ID
+    trackingMode: text().default('file'), // 追踪模式：file / directory / process
+    trackingTarget: text().default(''), // 自定义追踪目标（文件/目录/进程名）
+    trackingLastSeenAt: text().default(''),
+    trackingActiveSeconds: int().default(0), // 当前运行会话累计的有效游玩秒数（含窗口激活过滤）
+    magpieConfig: text().default(''), // 分游戏 Magpie 配置（JSON）
+  },
+  (table) => [index('game_play_gameId_idx').on(table.gameId)],
+)
 
 // 游戏记录表
-export const GameRecordTable = sqliteTable('game_record', {
-  id: int().primaryKey({ autoIncrement: true }),
-  gameId: int().notNull(),
-  playTime: int().default(0), // 游戏游玩时间，单位为秒
-  playDate: text().default(''), // 游戏游玩日期
-  endedAt: text(), // 已知的实际结束时间，与有效游玩秒数分别记录
-})
+export const GameRecordTable = sqliteTable(
+  'game_record',
+  {
+    id: int().primaryKey({ autoIncrement: true }),
+    gameId: int().notNull(),
+    playTime: int().default(0), // 游戏游玩时间，单位为秒
+    playDate: text().default(''), // 游戏游玩日期
+    endedAt: text(), // 已知的实际结束时间，与有效游玩秒数分别记录
+  },
+  (table) => [
+    index('game_record_playDate_idx').on(table.playDate),
+    index('game_record_gameId_playDate_idx').on(table.gameId, table.playDate),
+  ],
+)
 
 export const GameStatusEventTable = sqliteTable(
   'game_status_event',
@@ -279,11 +294,18 @@ export const CollectionTable = sqliteTable('collection', {
 })
 
 // 收藏夹关联游戏表
-export const CollectionGameTable = sqliteTable('collection_game', {
-  id: int().primaryKey({ autoIncrement: true }),
-  collectionId: int().notNull(),
-  gameId: int().notNull(),
-})
+export const CollectionGameTable = sqliteTable(
+  'collection_game',
+  {
+    id: int().primaryKey({ autoIncrement: true }),
+    collectionId: int().notNull(),
+    gameId: int().notNull(),
+  },
+  (table) => [
+    index('collection_game_collectionId_idx').on(table.collectionId),
+    index('collection_game_gameId_idx').on(table.gameId),
+  ],
+)
 
 // 扫描目录列表
 export const ScannerTable = sqliteTable('scanner', {
@@ -355,79 +377,95 @@ export const GameGuideTable = sqliteTable('game_guide', {
 })
 
 // 攻略路线表
-export const GuideRouteTable = sqliteTable('guide_route', {
-  id: int().primaryKey({ autoIncrement: true }),
-  guideId: int().notNull(), // 关联 GameGuideTable
-  name: text().notNull(), // 路线名称
-  finished: int().default(0), // 是否完成，0否1是
-  sortOrder: int().default(0), // 排序顺序
-  createdAt: text()
-    .default('')
-    .$defaultFn(() => dayjs().toString()), // 创建时间
-  updatedAt: text()
-    .default('')
-    .$defaultFn(() => dayjs().toString()), // 更新时间
-})
+export const GuideRouteTable = sqliteTable(
+  'guide_route',
+  {
+    id: int().primaryKey({ autoIncrement: true }),
+    guideId: int().notNull(), // 关联 GameGuideTable
+    name: text().notNull(), // 路线名称
+    finished: int().default(0), // 是否完成，0否1是
+    sortOrder: int().default(0), // 排序顺序
+    createdAt: text()
+      .default('')
+      .$defaultFn(() => dayjs().toString()), // 创建时间
+    updatedAt: text()
+      .default('')
+      .$defaultFn(() => dayjs().toString()), // 更新时间
+  },
+  (table) => [index('guide_route_guideId_idx').on(table.guideId)],
+)
 
 // 攻略结局表
-export const GuideEndingTable = sqliteTable('guide_ending', {
-  id: int().primaryKey({ autoIncrement: true }),
-  routeId: int().notNull(), // 关联 GuideRouteTable
-  name: text().notNull(), // 结局名称
-  type: text().default('normal'), // 结局类型：normal/bad/true
-  cover: text().default(''), // 结局封面图片
-  cg: text().default(''), // 如果有CG则替换封面
-  requirements: text().default(''), // 开启条件
-  finished: int().default(0), // 是否完成，0否1是
-  sortOrder: int().default(0), // 排序顺序
-  createdAt: text()
-    .default('')
-    .$defaultFn(() => dayjs().toString()), // 创建时间
-  updatedAt: text()
-    .default('')
-    .$defaultFn(() => dayjs().toString()), // 更新时间
-})
+export const GuideEndingTable = sqliteTable(
+  'guide_ending',
+  {
+    id: int().primaryKey({ autoIncrement: true }),
+    routeId: int().notNull(), // 关联 GuideRouteTable
+    name: text().notNull(), // 结局名称
+    type: text().default('normal'), // 结局类型：normal/bad/true
+    cover: text().default(''), // 结局封面图片
+    cg: text().default(''), // 如果有CG则替换封面
+    requirements: text().default(''), // 开启条件
+    finished: int().default(0), // 是否完成，0否1是
+    sortOrder: int().default(0), // 排序顺序
+    createdAt: text()
+      .default('')
+      .$defaultFn(() => dayjs().toString()), // 创建时间
+    updatedAt: text()
+      .default('')
+      .$defaultFn(() => dayjs().toString()), // 更新时间
+  },
+  (table) => [index('guide_ending_routeId_idx').on(table.routeId)],
+)
 
 // 攻略步骤表
-export const GuideStepTable = sqliteTable('guide_step', {
-  id: int().primaryKey({ autoIncrement: true }),
-  endingId: int().notNull(), // 关联 GuideEndingTable
-  type: text().default('choice'), // 步骤类型：choice/save/load/note
-  content: text().notNull(), // 步骤内容
-  group: text().default(''), // 日期分组（如"7月25日"）
-  prefix: text().default(''), // 前缀标记（如★）
-  subfix: text().default(''), // 后缀说明
-  finished: int().default(0), // 是否完成，0否1是
-  sortOrder: int().default(0), // 排序顺序
-  createdAt: text()
-    .default('')
-    .$defaultFn(() => dayjs().toString()), // 创建时间
-  updatedAt: text()
-    .default('')
-    .$defaultFn(() => dayjs().toString()), // 更新时间
-})
+export const GuideStepTable = sqliteTable(
+  'guide_step',
+  {
+    id: int().primaryKey({ autoIncrement: true }),
+    endingId: int().notNull(), // 关联 GuideEndingTable
+    type: text().default('choice'), // 步骤类型：choice/save/load/note
+    content: text().notNull(), // 步骤内容
+    group: text().default(''), // 日期分组（如"7月25日"）
+    prefix: text().default(''), // 前缀标记（如★）
+    subfix: text().default(''), // 后缀说明
+    finished: int().default(0), // 是否完成，0否1是
+    sortOrder: int().default(0), // 排序顺序
+    createdAt: text()
+      .default('')
+      .$defaultFn(() => dayjs().toString()), // 创建时间
+    updatedAt: text()
+      .default('')
+      .$defaultFn(() => dayjs().toString()), // 更新时间
+  },
+  (table) => [index('guide_step_endingId_idx').on(table.endingId)],
+)
 
 // 游戏 CG 表
-export const CGTable = sqliteTable('cg', {
-  id: int().primaryKey({ autoIncrement: true }),
-  gameId: int().notNull(), // 关联 GameInfoTable
-  name: text().default(''), // CG名称/标题
-  url: text().notNull(), // CG图片链接
-  thumbnail: text().default(''), // 缩略图链接
-  category: text().default(''), // CG分类：scene/character/event/cg
-  description: text().default(''), // CG描述
-  source: text().default(''), // 来源：游戏内、官网、粉丝制作等
-  width: int(), // 图片宽度
-  height: int(), // 图片高度
-  fileSize: int(), // 文件大小（字节）
-  sortOrder: int().default(0), // 排序顺序
-  createdAt: text()
-    .default('')
-    .$defaultFn(() => dayjs().toString()), // 创建时间
-  updatedAt: text()
-    .default('')
-    .$defaultFn(() => dayjs().toString()), // 更新时间
-})
+export const CGTable = sqliteTable(
+  'cg',
+  {
+    id: int().primaryKey({ autoIncrement: true }),
+    gameId: int().notNull(), // 关联 GameInfoTable
+    name: text().default(''), // CG名称/标题
+    url: text().notNull(), // CG图片链接
+    thumbnail: text().default(''), // 缩略图链接
+    category: text().default(''), // CG分类：scene/character/event/cg
+    description: text().default(''), // CG描述
+    source: text().default(''), // 来源：游戏内、官网、粉丝制作等
+    width: int(), // 图片宽度
+    height: int(), // 图片高度
+    fileSize: int(), // 文件大小（字节）
+    sortOrder: int().default(0), // 排序顺序
+    createdAt: text()
+      .default('')
+      .$defaultFn(() => dayjs().toString()), // 创建时间
+    updatedAt: text()
+      .default('')
+      .$defaultFn(() => dayjs().toString()), // 更新时间
+  },
+  (table) => [index('cg_gameId_idx').on(table.gameId)],
+)
 
 // 最近访问记录表
 // 同一游戏 + 同一入口类型只保留一条，重复访问时更新 href 与 visitedAt

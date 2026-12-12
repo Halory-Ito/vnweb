@@ -17,6 +17,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -158,7 +159,7 @@ export function EditEnding({ endingId, gameId, onSuccess }: EditEndingProps) {
             {isCharactersLoading ? (
               <div className="text-muted-foreground flex items-center gap-2 text-sm">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                加载角色列表...
+                <span className="sr-only">加载角色列表...</span>
               </div>
             ) : characters.length > 0 ? (
               <div className="grid max-h-48 grid-cols-4 gap-2 overflow-y-auto">
@@ -223,14 +224,7 @@ export function EditEnding({ endingId, gameId, onSuccess }: EditEndingProps) {
             onClick={handleSubmit}
             disabled={!name.trim() || isSubmitting || isEndingLoading}
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                保存中...
-              </>
-            ) : (
-              '保存'
-            )}
+            <BusyLabel busy={isSubmitting}>保存</BusyLabel>
           </Button>
         </DialogFooter>
       </DialogContent>

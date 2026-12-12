@@ -13,6 +13,7 @@ import {
   DEFAULT_BACKGROUND_SETTINGS,
   type BackgroundTransitionStyle,
   getCurrentDeviceBackgroundImage,
+  getDefaultBackgroundImage,
   readBackgroundSettings,
 } from '@/lib/settings/background-settings'
 
@@ -39,15 +40,12 @@ export default function AppBackground() {
     pathname.startsWith('/ost') ||
     pathname.startsWith('/guide/') ||
     pathname.startsWith('/record/timeline')
-  const isDynamicBgPageRef = useRef(isDynamicBgPage)
-  isDynamicBgPageRef.current = isDynamicBgPage
-
   useEffect(() => {
     const syncBackgroundSettings = () => {
       const nextSettings = readBackgroundSettings()
       setBackgroundSettings(nextSettings)
-      if (!isDynamicBgPageRef.current) {
-        setBg(nextSettings.lastGameBackgroundImage)
+      if (!isDynamicBgPage) {
+        setBg(getDefaultBackgroundImage(nextSettings))
       }
     }
 
@@ -66,29 +64,10 @@ export default function AppBackground() {
       window.removeEventListener(BACKGROUND_SETTINGS_EVENT, syncBackgroundSettings)
       window.removeEventListener('storage', handleStorage)
     }
-  }, [setBg])
+  }, [isDynamicBgPage, setBg])
 
   // 获取当前设备对应的自定义背景
   const currentDeviceCustomBackground = getCurrentDeviceBackgroundImage(backgroundSettings)
-
-  useEffect(() => {
-    if (isDynamicBgPage) {
-      return
-    }
-
-    if (backgroundSettings.customBackgroundEnabled && currentDeviceCustomBackground) {
-      setBg(currentDeviceCustomBackground)
-      return
-    }
-
-    setBg(backgroundSettings.lastGameBackgroundImage)
-  }, [
-    backgroundSettings.customBackgroundEnabled,
-    currentDeviceCustomBackground,
-    backgroundSettings.lastGameBackgroundImage,
-    isDynamicBgPage,
-    setBg,
-  ])
 
   const defaultBackground = backgroundSettings.customBackgroundEnabled
     ? buildGameImagePreviewUrl(currentDeviceCustomBackground) ||
@@ -118,6 +97,7 @@ export default function AppBackground() {
   }
 
   useEffect(() => {
+    if (!mounted) return
     if (!activeBackground) {
       setDisplayBackground('')
       setPreviousBackground('')
@@ -154,7 +134,7 @@ export default function AppBackground() {
       setIsBgTransitioning(false)
       transitionTimerRef.current = null
     }, transitionDurationMs)
-  }, [activeBackground, displayBackground, transitionDurationMs, transitionStyle])
+  }, [mounted, activeBackground, displayBackground, transitionDurationMs, transitionStyle])
 
   useEffect(() => {
     return () => {
@@ -166,7 +146,7 @@ export default function AppBackground() {
 
   return (
     <>
-      {mounted && resolvedTheme === 'dark' ? (
+      {mounted && resolvedTheme === 'dark' && displayBackground ? (
         <>
           {previousBackground && isBgTransitioning ? (
             <div
@@ -187,12 +167,9 @@ export default function AppBackground() {
             }}
           />
         </>
-      ) : (
-        <div
-          className="app-bg-image-layer pointer-events-none absolute inset-0 z-0"
-          style={{ backgroundImage: 'none' }}
-        />
-      )}
+      ) : !mounted || !resolvedTheme || activeBackground ? (
+        <div className="app-bg-image-layer pointer-events-none absolute inset-0 z-0 dark:bg-(image:--initial-app-bg)" />
+      ) : null}
 
       <div className="app-glass-overlay pointer-events-none absolute inset-0 z-10" />
     </>

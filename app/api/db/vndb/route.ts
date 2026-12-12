@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { checkGameLookup } from '@/lib/server/platform-visibility'
 import { VNDBClient } from '@/lib/vndb-client'
 
 const normalizeVnId = (value: string) => {
@@ -20,6 +21,9 @@ const normalizeVnId = (value: string) => {
 }
 
 const searchVndb = async (req: NextRequest) => {
+  const denied = await checkGameLookup(req, 'vndb')
+  if (denied) return denied
+
   const body = (await req.json().catch(() => ({}))) as {
     keyword?: string
   }
@@ -48,6 +52,9 @@ const searchVndb = async (req: NextRequest) => {
 }
 
 const getVndbById = async (req: NextRequest) => {
+  const denied = await checkGameLookup(req, 'vndb')
+  if (denied) return denied
+
   const rawId = req.nextUrl.searchParams.get('id') || ''
   const vnId = normalizeVnId(rawId)
 

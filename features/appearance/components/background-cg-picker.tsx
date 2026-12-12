@@ -5,6 +5,7 @@ import { BackgroundCgOption } from './background-cg-option'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Empty, EmptyTitle } from '@/components/ui/empty'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectContent,
@@ -59,7 +60,7 @@ export function BackgroundCgPicker({
       {activeQuery.isLoading ? (
         <div role="status" className="text-muted-foreground flex items-center gap-2 py-5 text-sm">
           <Loader2Icon aria-hidden="true" className="size-4 motion-safe:animate-spin" />
-          正在加载 CG…
+          <span className="sr-only">正在加载 CG…</span>
         </div>
       ) : activeQuery.isError ? (
         <div className="flex flex-wrap items-center gap-2 py-2">
@@ -115,7 +116,7 @@ export function BackgroundCgPicker({
           disabled={!selectedUrl || isSaving}
           onClick={() => selectedUrl && onSave(selectedUrl)}
         >
-          {isSaving ? '保存中…' : '设为背景'}
+          <BusyLabel busy={isSaving}>设为背景</BusyLabel>
         </Button>
       </DialogFooter>
     </>

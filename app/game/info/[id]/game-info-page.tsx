@@ -9,6 +9,7 @@ import { useEffect } from 'react'
 import { getGameById } from '@/api'
 import { bgAtom } from '@/atom/global'
 import { Button } from '@/components/ui/button'
+import { BusyLabel } from '@/components/ui/loading'
 import { GameInfoSkeleton } from '@/features/game'
 import { armLibraryScrollRestore } from '@/features/game'
 import { GameInfo } from '@/features/game'
@@ -93,7 +94,7 @@ export default function GameInfoPage({
           disabled={isRefetching}
           onClick={() => void refetch()}
         >
-          {isRefetching ? '重试中...' : '重新加载'}
+          <BusyLabel busy={isRefetching}>重新加载</BusyLabel>
         </Button>
         <Button asChild>
           <Link href="/game/home">返回游戏列表</Link>

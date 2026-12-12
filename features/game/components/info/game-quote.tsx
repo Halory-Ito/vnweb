@@ -6,6 +6,7 @@ import { QuoteIcon } from 'lucide-react'
 
 import { getGameQuotesByGameId } from '@/api'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
+import { LoadingRows } from '@/components/ui/loading'
 
 import type { QuoteManageItem } from '@/types'
 
@@ -25,7 +26,7 @@ export default function GameQuote({ gameId }: GameQuoteProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="text-muted-foreground text-sm">加载中...</div>
+        <LoadingRows />
       </div>
     )
   }
@@ -43,7 +44,7 @@ export default function GameQuote({ gameId }: GameQuoteProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="enter-list grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item) => (
         <QuoteCard key={item.id} item={item} />
       ))}

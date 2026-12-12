@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { BusyLabel } from '@/components/ui/loading'
 
 import type { PvItem } from '../types'
 
@@ -45,7 +46,7 @@ export function PvDeleteDialog({
               onConfirm()
             }}
           >
-            {isSubmitting ? '删除中...' : '确认删除'}
+            <BusyLabel busy={isSubmitting}>确认删除</BusyLabel>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

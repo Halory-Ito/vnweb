@@ -34,32 +34,30 @@ export function useCgFolders() {
   const [clearTarget, setClearTarget] = useState<CgGameFolder | null>(null)
   const [isClearing, setIsClearing] = useState(false)
 
+  const rawPage = pageState.key === currentFilterKey ? pageState.page : 1
   const foldersQuery = useQuery({
-    queryKey: ['cg-folders', showNsfw, debouncedKeyword, sort],
-    queryFn: () =>
+    queryKey: ['cg-folders', showNsfw, debouncedKeyword, sort, rawPage, pageSize],
+    queryFn: ({ signal }) =>
       getCgFoldersApi({
+        page: rawPage,
+        pageSize,
+        signal,
         includeNsfw: showNsfw,
         keyword: debouncedKeyword || undefined,
         sort,
       }),
   })
 
-  const allFolders = useMemo(() => foldersQuery.data?.items ?? [], [foldersQuery.data])
+  const pagedItems = useMemo(() => foldersQuery.data?.items ?? [], [foldersQuery.data])
   const summary = foldersQuery.data?.summary ?? {
     totalGames: 0,
     gamesWithCgs: 0,
     totalCgs: 0,
   }
 
-  const total = allFolders.length
+  const total = foldersQuery.data?.total ?? pagedItems.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const rawPage = pageState.key === currentFilterKey ? pageState.page : 1
   const currentPage = Math.min(rawPage, totalPages)
-
-  const pagedItems = useMemo(() => {
-    const start = (currentPage - 1) * pageSize
-    return allFolders.slice(start, start + pageSize)
-  }, [allFolders, currentPage, pageSize])
 
   const setPage = useCallback(
     (nextPage: number) => {

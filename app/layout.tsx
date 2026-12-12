@@ -3,8 +3,6 @@ import { Metadata } from 'next'
 import { ThemeProvider } from 'next-themes'
 
 import '@/app/globals.css'
-import Script from 'next/script'
-
 import { GlobalCommandPalette } from '@/features/command-palette'
 import { GlobalSongPlayer } from '@/features/ost'
 import 'dayjs/locale/zh-cn' // 导入本地化语言
@@ -19,7 +17,8 @@ import { SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { APP_NAME_MAX_LENGTH, APP_SETTINGS_STORAGE_KEY } from '@/lib/settings/app-settings'
-import { BORDERLESS_STORAGE_KEY, DEFAULT_LAYOUT_SETTINGS } from '@/lib/settings/layout-settings'
+import { initialAppearanceScript } from '@/lib/settings/initial-appearance'
+import { DEFAULT_LAYOUT_SETTINGS } from '@/lib/settings/layout-settings'
 import {
   DEFAULT_CUSTOM_SURFACE_OPACITY,
   MAX_SURFACE_BLUR,
@@ -38,16 +37,6 @@ export const metadata: Metadata = {
   },
   description: '网站描述',
 }
-
-const borderlessScript = `
-  try {
-    const stored = localStorage.getItem(${JSON.stringify(BORDERLESS_STORAGE_KEY)});
-    const value = JSON.parse(stored);
-    if (typeof value === 'boolean') {
-      document.documentElement.toggleAttribute('data-borderless', value);
-    }
-  } catch {}
-`
 
 const surfaceInitScript = `
   try {
@@ -156,27 +145,25 @@ const appBrandingScript = `
   } catch {}
 `
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="zh"
       data-borderless={DEFAULT_LAYOUT_SETTINGS.borderless ? '' : undefined}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          id="vnweb-initial-appearance"
+          dangerouslySetInnerHTML={{ __html: initialAppearanceScript }}
+        />
+        <script id="vnweb-surface-init" dangerouslySetInnerHTML={{ __html: surfaceInitScript }} />
+      </head>
       <body>
-        <Script id="vnweb-borderless-init" strategy="beforeInteractive">
-          {borderlessScript}
-        </Script>
-        <Script id="vnweb-surface-init" strategy="beforeInteractive">
-          {surfaceInitScript}
-        </Script>
-        <Script id="vnweb-app-branding-init" strategy="beforeInteractive">
-          {appBrandingScript}
-        </Script>
+        <script
+          id="vnweb-app-branding-init"
+          dangerouslySetInnerHTML={{ __html: appBrandingScript }}
+        />
         <TanStackProvider>
           <JotaiProvider>
             <ThemeProvider
