@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tsc *)",
+      "Bash(npm run *)",
+      "Bash(mkdir -p *)",
+      "WebSearch",
+      "WebFetch(domain:www.ymgal.com)",
+      "WebFetch(domain:ymgal.com)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:www.ymgal.games)",
+      "WebFetch(domain:api.ymgal.games)",
+      "Bash(curl -s *)",
+      "Bash(mkdir -p \"d:/Program/Code/Project/vnweb/app/guide/[gameId]/[routeId]/[endingId]\")",
+      "Bash(mkdir -p \"d:/Program/Code/Project/vnweb/app/api/guide/route/[routeId]/endings\" \"d:/Program/Code/Project/vnweb/app/api/guide/ending/[endingId]/steps\")",
+      "Bash(mkdir -p \"d:/Program/Code/Project/vnweb/app/api/guide/step/[stepId]\")",
+      "Bash(npx oxlint *)",
+      "Bash(npx oxfmt *)"
+    ],
+    "additionalDirectories": [
+      "d:\\Program\\Code\\Project\\vnweb\\app\\guide\\[gameId]\\[routeId]",
+      "d:\\Program\\Code\\Project\\vnweb\\app\\api\\guide\\route\\[routeId]",
+      "d:\\Program\\Code\\Project\\vnweb\\app\\api\\guide\\step"
+    ]
+  }
+}

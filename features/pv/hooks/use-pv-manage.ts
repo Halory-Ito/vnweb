@@ -78,7 +78,10 @@ export function usePvManage() {
     }
     return { total: searched.length, uncategorized, byCategory }
   }, [searched])
-  const activeFilterCount = useMemo(() => Object.values(filters).filter(Boolean).length, [filters])
+  const activeFilterCount = useMemo(
+    () => Object.values(filters).filter(Boolean).length + (activeCategory !== null ? 1 : 0),
+    [filters, activeCategory],
+  )
   const filterOptions = useMemo(
     () =>
       Object.fromEntries(
@@ -118,6 +121,7 @@ export function usePvManage() {
   }
 
   function resetFilters() {
+    setCategory(null)
     setFilters(EMPTY_PV_FILTERS)
     setVisibleCount(PAGE_SIZE)
   }

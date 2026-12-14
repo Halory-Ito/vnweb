@@ -1,6 +1,6 @@
 {
   "name": "vnweb",
-  "version": "0.2.14",
+  "version": "0.2.15",
   "private": true,
   "license": "AGPL-3.0-only",
   "scripts": {
@@ -58,12 +58,12 @@
     "exceljs": "^4.4.0",
     "highlight.js": "^11.11.1",
     "hls.js": "^1.6.15",
-    "html2canvas": "^1.4.1",
     "image-size": "~2.1.0",
     "input-otp": "^1.4.2",
     "jotai": "^2.18.0",
     "lucide-react": "^0.575.0",
     "mermaid": "^11.15.0",
+    "modern-screenshot": "^4.7.0",
     "motion": "^12.42.2",
     "next": "^16.4.5",
     "next-mdx-remote": "^6.0.0",

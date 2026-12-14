@@ -40,10 +40,12 @@ export function PvManageContent({
     return (
       <div className={layout} aria-label="正在加载 PV">
         {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton key={index} className="overflow-hidden rounded-xl border-2 border-transparent">
-            <div className="h-[calc(0.75rem+1lh+1px)] text-[11px]" />
+          <Skeleton key={index} className="overflow-hidden rounded-xl border border-transparent">
             <div className="aspect-video" />
-            <div className="h-[calc(1.125rem+1px)]" />
+            <div className="space-y-2 p-3">
+              <div className="h-4 w-3/4 rounded" />
+              <div className="h-3 w-1/2 rounded" />
+            </div>
           </Skeleton>
         ))}
       </div>
@@ -70,11 +72,10 @@ export function PvManageContent({
   return (
     <section aria-label="PV 列表" className="flex min-w-0 flex-col gap-4">
       <ul ref={enterCards} className={layout}>
-        {items.map((item, index) => (
+        {items.map((item) => (
           <li key={item.id} className="min-w-0">
             <PvGridCard
               item={item}
-              index={index}
               activeCategory={activeCategory}
               onSelect={onSelect}
               onEdit={onEdit}

@@ -34,6 +34,7 @@ export const FONT_SETTINGS_STORAGE_KEY = 'vnweb:font-settings'
 export const FONT_SETTINGS_EVENT = 'vnweb:font-settings-changed'
 
 const APP_FONT_FAMILY_NAME = 'VNWebCustomFont'
+const APP_FONT_STYLE_ID = 'vnweb-custom-font-face'
 
 /**
  * 以 `system:` 开头的 fontPath 表示不加载字体文件，
@@ -165,6 +166,29 @@ export function notifyFontSettingsChanged() {
   window.dispatchEvent(new Event(FONT_SETTINGS_EVENT))
 }
 
+function syncRuntimeFontStyleElement(fontPath: string) {
+  if (typeof document === 'undefined' || !fontPath) {
+    return
+  }
+
+  const safePath = fontPath.replace(/"/g, '')
+  let resolvedUrl = safePath
+  try {
+    resolvedUrl = new URL(safePath, window.location.href).href
+  } catch {
+    // 保留原始路径
+  }
+
+  let styleEl = document.getElementById(APP_FONT_STYLE_ID) as HTMLStyleElement | null
+  if (!styleEl) {
+    styleEl = document.createElement('style')
+    styleEl.id = APP_FONT_STYLE_ID
+    document.head.appendChild(styleEl)
+  }
+
+  styleEl.textContent = `@font-face { font-family: "${APP_FONT_FAMILY_NAME}"; src: url(${JSON.stringify(resolvedUrl)}); }`
+}
+
 function removeRuntimeFontFaces() {
   if (typeof document === 'undefined') {
     return
@@ -176,6 +200,7 @@ function removeRuntimeFontFaces() {
     }
   }
 
+  document.getElementById(APP_FONT_STYLE_ID)?.remove()
   loadedFontPath = ''
   delete window.__VNWEB_INITIAL_FONT__
 }
@@ -191,12 +216,14 @@ async function ensureFontFaceLoaded(fontPath: string) {
   }
 
   if (loadedFontPath === fontPath) {
+    syncRuntimeFontStyleElement(fontPath)
     return
   }
 
   const initial = window.__VNWEB_INITIAL_FONT__
   if (initial?.path === fontPath && document.fonts.has(initial.face)) {
     await initial.face.loaded
+    syncRuntimeFontStyleElement(fontPath)
     loadedFontPath = fontPath
     delete window.__VNWEB_INITIAL_FONT__
     return
@@ -207,6 +234,7 @@ async function ensureFontFaceLoaded(fontPath: string) {
 
   removeRuntimeFontFaces()
   document.fonts.add(loaded)
+  syncRuntimeFontStyleElement(fontPath)
   loadedFontPath = fontPath
 }
 

@@ -136,6 +136,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             file_dialogs::save_export,
             file_dialogs::pick_game_path,
+            file_dialogs::open_exported_file,
             sync_app_branding,
             get_desktop_runtime_info,
             restart_desktop_server

@@ -12,7 +12,7 @@ import {
 } from '../lib/pilgrimage-point-details'
 import { getBangumiSubjectIds, parseExternalSourceIds } from '@/lib/external-source-ids'
 
-const showPilgrimageMapAtom = atomWithStorage('vnweb.pilgrimage.show-map', true, undefined, {
+const showPilgrimageMapAtom = atomWithStorage('vnweb.pilgrimage.show-map', false, undefined, {
   getOnInit: true,
 })
 const pilgrimageNamePreferenceAtom = atomWithStorage<PilgrimageNamePreference>(

@@ -9,6 +9,7 @@
   "permissions": [
     "allow-save-export",
     "allow-pick-game-path",
+    "allow-open-exported-file",
     "allow-sync-app-branding",
     "allow-get-desktop-runtime-info",
     "allow-restart-desktop-server",

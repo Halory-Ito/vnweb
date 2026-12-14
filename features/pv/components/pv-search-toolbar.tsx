@@ -17,15 +17,19 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 
-import type { PvFilterKey, PvFilters } from '../lib/pv-library'
+import type { PvCategoryFilter, PvFilterKey, PvFilters } from '../lib/pv-library'
 
 type Props = {
   keyword: string
+  categories: string[]
+  category: PvCategoryFilter
+  uncategorizedCount: number
   filters: PvFilters
   activeFilterCount: number
   options: Record<PvFilterKey, string[]>
   total: number | null | undefined
   onSearch: (keyword: string) => void
+  onCategoryChange: (category: PvCategoryFilter) => void
   onFilter: (key: PvFilterKey, value: string) => void
   onResetFilters: () => void
   onCreate: () => void
@@ -33,18 +37,27 @@ type Props = {
 
 export function PvSearchToolbar({
   keyword,
+  categories,
+  category,
+  uncategorizedCount,
   filters,
   activeFilterCount,
   options,
   total,
   onSearch,
+  onCategoryChange,
   onFilter,
   onResetFilters,
   onCreate,
 }: Props) {
+  const hasCategoryFilter = categories.length > 0 || category !== null
   const availableFilters = PV_LIBRARY_FILTERS.filter(
     ({ key }) => options[key].length > 0 || Boolean(filters[key]),
   )
+  const categorySelectValue =
+    category === null ? 'all' : category === '' ? 'uncategorized' : `category:${category}`
+  const categoryDisplayLabel =
+    category === null ? '全部分类' : category === '' ? '未分类' : category
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -74,7 +87,7 @@ export function PvSearchToolbar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {availableFilters.length > 0 && (
+        {(hasCategoryFilter || availableFilters.length > 0) && (
           <Popover>
             <PopoverTrigger asChild>
               <Button type="button" variant="outline">
@@ -104,6 +117,36 @@ export function PvSearchToolbar({
                 )}
               </div>
               <div className="grid gap-2.5">
+                {hasCategoryFilter && (
+                  <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-2">
+                    <span className="text-muted-foreground text-xs">分类</span>
+                    <Select
+                      value={categorySelectValue}
+                      onValueChange={(value) => {
+                        if (value === 'all') onCategoryChange(null)
+                        else if (value === 'uncategorized') onCategoryChange('')
+                        else onCategoryChange(value.slice(9))
+                      }}
+                    >
+                      <SelectTrigger aria-label="筛选分类" className="h-8 w-full">
+                        <SelectValue>{categoryDisplayLabel}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="all">全部分类</SelectItem>
+                          {categories.map((name) => (
+                            <SelectItem key={name} value={`category:${name}`}>
+                              {name}
+                            </SelectItem>
+                          ))}
+                          {(uncategorizedCount > 0 || category === '') && (
+                            <SelectItem value="uncategorized">未分类</SelectItem>
+                          )}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
                 {availableFilters.map(({ key, label }) => (
                   <div
                     key={key}

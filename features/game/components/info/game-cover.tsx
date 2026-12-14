@@ -3,6 +3,7 @@
 import 'atropos/css'
 import Atropos from 'atropos/react'
 import { motion, useReducedMotion } from 'motion/react'
+import { useState, type KeyboardEvent } from 'react'
 
 import { useGameCoverArtwork } from '../../hooks/use-game-cover-artwork'
 import { useGameCoverHover } from '../../hooks/use-game-cover-hover'
@@ -10,6 +11,7 @@ import {
   GAME_COVER_SPRING_TRANSITION,
   getActiveGameCoverTransition,
 } from '../../lib/game-cover-transition'
+import { GameCoverPreviewDialog } from './game-cover-preview-dialog'
 import { cn } from '@/lib/utils'
 
 const BOX_SIZE_CLASS = 'w-32 md:w-40'
@@ -39,12 +41,14 @@ export default function GameCover({
 }: GameCoverProps) {
   const hasHoverEffect = useGameCoverHover()
   const reduceMotion = useReducedMotion()
+  const [previewOpen, setPreviewOpen] = useState(false)
   const activeTransition = reduceMotion ? null : getActiveGameCoverTransition(gameId)
   const sharedLayoutId = activeTransition?.layoutId
   const {
     artwork,
     isParallax,
     isLandscape,
+    naturalSize,
     foreground,
     measureArtwork,
     onArtworkLoad,
@@ -76,11 +80,11 @@ export default function GameCover({
     <>
       <img
         key={artwork}
-        ref={isParallax ? measureArtwork : undefined}
+        ref={measureArtwork}
         src={artwork}
         alt={title ? `${title}封面` : '游戏封面'}
         draggable={false}
-        onLoad={isParallax ? onArtworkLoad : undefined}
+        onLoad={onArtworkLoad}
         onError={() => markFailed(artwork)}
         data-atropos-offset={isParallax ? -5 : undefined}
         className={cn(
@@ -107,39 +111,69 @@ export default function GameCover({
     </>
   )
   const size = isLandscape ? 'w-full max-w-88 md:w-[42%]' : BOX_SIZE_CLASS
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      setPreviewOpen(true)
+    }
+  }
 
   return (
-    <motion.div
-      data-slot="game-cover"
-      layoutId={sharedLayoutId}
-      transition={GAME_COVER_SPRING_TRANSITION}
-      className={cn('my-2 shrink-0 md:my-0', size, !sharedLayoutId && className)}
-    >
-      {hasHoverEffect ? (
-        <Atropos
-          key={isParallax ? 'parallax' : 'box'}
-          activeOffset={isParallax ? 18 : 24}
-          rotateXMax={isParallax ? 10 : 16}
-          rotateYMax={isParallax ? 12 : 20}
-          rotateTouch={false}
-          shadowOffset={28}
-          innerClassName={surface}
-          rotateChildren={
-            !isParallax &&
-            BOX_FACES.map((face) => (
-              <span
-                key={face}
-                aria-hidden="true"
-                className={cn('pointer-events-none absolute backface-hidden', face)}
-              />
-            ))
-          }
-        >
-          {artworkLayers}
-        </Atropos>
-      ) : (
-        <div className={surface}>{artworkLayers}</div>
-      )}
-    </motion.div>
+    <>
+      <motion.div
+        data-slot="game-cover"
+        layoutId={sharedLayoutId}
+        transition={GAME_COVER_SPRING_TRANSITION}
+        role="button"
+        tabIndex={0}
+        aria-label={title ? `查看${title}封面大图` : '查看游戏封面大图'}
+        onClick={() => setPreviewOpen(true)}
+        onKeyDown={handleKeyDown}
+        className={cn(
+          'focus-visible:ring-ring my-2 shrink-0 cursor-zoom-in rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-offset-2 md:my-0',
+          size,
+          !sharedLayoutId && className,
+        )}
+      >
+        {hasHoverEffect ? (
+          <Atropos
+            key={isParallax ? 'parallax' : 'box'}
+            activeOffset={isParallax ? 18 : 24}
+            rotateXMax={isParallax ? 10 : 16}
+            rotateYMax={isParallax ? 12 : 20}
+            rotateTouch={false}
+            shadowOffset={28}
+            innerClassName={surface}
+            rotateChildren={
+              !isParallax &&
+              BOX_FACES.map((face) => (
+                <span
+                  key={face}
+                  aria-hidden="true"
+                  className={cn('pointer-events-none absolute backface-hidden', face)}
+                />
+              ))
+            }
+          >
+            {artworkLayers}
+          </Atropos>
+        ) : (
+          <div className={surface}>{artworkLayers}</div>
+        )}
+      </motion.div>
+
+      <GameCoverPreviewDialog
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        artwork={artwork}
+        foreground={foreground}
+        title={title}
+        isParallax={isParallax}
+        isLandscape={isLandscape}
+        hasHoverEffect={hasHoverEffect}
+        naturalSize={naturalSize}
+        onImageError={markFailed}
+      />
+    </>
   )
 }

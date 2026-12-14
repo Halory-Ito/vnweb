@@ -1,11 +1,21 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { DownloadIcon, RotateCcwIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { DownloadIcon, EyeIcon, RotateCcwIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
-import { TEMPLATES, type TemplateProps } from '../templates'
+import {
+  DEFAULT_TEMPLATE_STYLE_OPTIONS,
+  POSTER_ASPECT_RATIOS,
+  TEMPLATE_PRESETS,
+  TEMPLATES,
+  type PosterAspectRatio,
+  type TemplateProps,
+  type TemplateStyleOptionsMap,
+} from '../templates'
+import { PosterPreviewDialog } from './poster-preview-dialog'
+import { TemplateStyleCard } from './template-style-card'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -19,18 +29,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Slider } from '@/components/ui/slider'
 import { api } from '@/lib/request-utils'
-import { saveExport } from '@/lib/save-export'
-
-// 模板元数据
-const TEMPLATE_META = [
-  { id: 'classic', name: '经典风格', description: '简洁大方的经典布局' },
-  { id: 'modern', name: '现代风格', description: '渐变背景，时尚感强' },
-  { id: 'minimal', name: '极简风格', description: '以内容为主，极简设计' },
-  { id: 'gaming', name: '游戏风格', description: '适合游戏玩家的炫酷风格' },
-] as const
+import { openExportedFile, saveExport } from '@/lib/save-export'
 
 // 可导出的游戏信息选项
 const GAME_INFO_OPTIONS = [
@@ -44,18 +45,30 @@ const GAME_INFO_OPTIONS = [
 type ExportConfig = {
   backgroundColor: string
   titleColor: string
+  customEyebrow: string
+  customTitle: string
+  customSubtitle: string
+  aspectRatio: PosterAspectRatio
+  cardRadius: number
   selectedGameInfo: string[]
   gameCount: number
   templateId: keyof typeof TEMPLATES
+  templateStyles: TemplateStyleOptionsMap
 }
 
 // 默认配置
 const DEFAULT_CONFIG: ExportConfig = {
-  backgroundColor: '#1a1a2e',
-  titleColor: '#ffffff',
+  backgroundColor: '#12100e',
+  titleColor: '#f8f3e6',
+  customEyebrow: '',
+  customTitle: '',
+  customSubtitle: '',
+  aspectRatio: 'auto',
+  cardRadius: 10,
   selectedGameInfo: ['playtime', 'rating', 'lastPlayed', 'totalPlayCount', 'cover'],
   gameCount: 10,
   templateId: 'classic',
+  templateStyles: DEFAULT_TEMPLATE_STYLE_OPTIONS,
 }
 
 // 导出数据接口
@@ -76,85 +89,14 @@ interface ExportData {
     id: string
     title: string
     cover: string
+    tags?: string[]
     totalPlayHours: number
+    ratio?: number
     rating: number | null
+    playCount?: number
+    developer?: string
     lastPlayAt: string
   }>
-}
-
-// 辅助函数：将 lab/oklch/lch/oklab 颜色转换为 hex
-function convertLabToHex(colorStr: string): string {
-  // 如果是 oklab() 格式
-  const oklabMatch = colorStr.match(/oklab\(\s*([\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\)/)
-  if (oklabMatch) {
-    const L = parseFloat(oklabMatch[1])
-    const a = parseFloat(oklabMatch[2])
-    const b = parseFloat(oklabMatch[3])
-
-    // 简化的 oklab 到 rgb 转换
-    let r = L + a * 1.5
-    let g = L - a * 0.5 + b * 0.5
-    let blue = L - b * 0.5
-
-    r = Math.max(0, Math.min(255, Math.round(r * 255)))
-    g = Math.max(0, Math.min(255, Math.round(g * 255)))
-    blue = Math.max(0, Math.min(255, Math.round(blue * 255)))
-
-    return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${blue.toString(16).padStart(2, '0')}`
-  }
-
-  // 如果是 lab() 格式
-  const labMatch = colorStr.match(/lab\(\s*([\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\)/)
-  if (labMatch) {
-    // 简化的 lab 到 rgb 转换
-    const L = parseFloat(labMatch[1]) / 100
-    const a = parseFloat(labMatch[2]) / 100
-    const b = parseFloat(labMatch[3]) / 100
-
-    // 简化的转换
-    let r = L + a * 1.5
-    let g = L - a * 0.5 + b * 0.5
-    let blue = L - b * 0.5
-
-    r = Math.max(0, Math.min(255, Math.round(r * 255)))
-    g = Math.max(0, Math.min(255, Math.round(g * 255)))
-    blue = Math.max(0, Math.min(255, Math.round(blue * 255)))
-
-    return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${blue.toString(16).padStart(2, '0')}`
-  }
-
-  // 如果是 oklch() 或 lch() 格式
-  const lchMatch = colorStr.match(/(?:oklch|lch)\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/)
-  if (lchMatch) {
-    const L = parseFloat(lchMatch[1])
-    const C = parseFloat(lchMatch[2])
-    const H = parseFloat(lchMatch[3])
-
-    const hRad = (H * Math.PI) / 180
-    const r = L + C * Math.cos(hRad)
-    const g = L - C * Math.sin(hRad)
-    const blue = L - C * Math.cos(hRad)
-
-    return `#${Math.max(0, Math.min(255, Math.round(r * 255)))
-      .toString(16)
-      .padStart(2, '0')}${Math.max(0, Math.min(255, Math.round(g * 255)))
-      .toString(16)
-      .padStart(2, '0')}${Math.max(0, Math.min(255, Math.round(blue * 255)))
-      .toString(16)
-      .padStart(2, '0')}`
-  }
-
-  return '#ffffff'
-}
-
-// 清理不支持的颜色函数
-function cleanColorValue(colorValue: string): string {
-  // 处理 lab(), oklch(), lch(), oklab() 等格式
-  const processedColor = colorValue.replace(
-    /lab\([^)]+\)|oklch\([^)]+\)|lch\([^)]+\)|oklab\([^)]+\)/g,
-    (match) => convertLabToHex(match),
-  )
-  return processedColor
 }
 
 // 生成年份选项
@@ -170,8 +112,18 @@ function generateYearOptions(): number[] {
 export default function RecordExportPanel() {
   const [config, setConfig] = useState<ExportConfig>(DEFAULT_CONFIG)
   const [isExporting, setIsExporting] = useState(false)
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [selectedYear, setSelectedYear] = useState<number | null>(new Date().getFullYear())
   const previewRef = useRef<HTMLDivElement>(null)
+  const exportedImageUrlRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (exportedImageUrlRef.current) {
+        URL.revokeObjectURL(exportedImageUrlRef.current)
+      }
+    }
+  }, [])
 
   // 获取导出数据
   const { data: exportData, isLoading: isLoadingData } = useQuery({
@@ -198,6 +150,13 @@ export default function RecordExportPanel() {
     setConfig((prev) => ({ ...prev, titleColor: color }))
   }
 
+  const handleCustomTextChange = (
+    field: 'customEyebrow' | 'customTitle' | 'customSubtitle',
+    value: string,
+  ) => {
+    setConfig((prev) => ({ ...prev, [field]: value }))
+  }
+
   const handleGameInfoToggle = (infoId: string, checked: boolean | 'indeterminate') => {
     if (checked === true) {
       setConfig((prev) => ({
@@ -216,11 +175,38 @@ export default function RecordExportPanel() {
     setConfig((prev) => ({ ...prev, gameCount: value[0] }))
   }
 
+  const handleAspectRatioChange = (ratio: string) => {
+    setConfig((prev) => ({ ...prev, aspectRatio: ratio as PosterAspectRatio }))
+  }
+
+  const handleCardRadiusChange = (value: number[]) => {
+    setConfig((prev) => ({ ...prev, cardRadius: value[0] }))
+  }
+
   const handleTemplateChange = (templateId: string) => {
+    const preset = TEMPLATE_PRESETS.find((item) => item.id === templateId)
     setConfig((prev) => ({
       ...prev,
       templateId: templateId as keyof typeof TEMPLATES,
+      backgroundColor: preset ? preset.defaultBg : prev.backgroundColor,
+      titleColor: preset ? preset.defaultTitle : prev.titleColor,
     }))
+  }
+
+  const handleTemplateStyleChange = (key: string, value: string | boolean) => {
+    setConfig((prev) => {
+      const id = prev.templateId
+      return {
+        ...prev,
+        templateStyles: {
+          ...prev.templateStyles,
+          [id]: {
+            ...prev.templateStyles[id],
+            [key]: value,
+          },
+        },
+      }
+    })
   }
 
   const handleReset = () => {
@@ -235,66 +221,56 @@ export default function RecordExportPanel() {
     setIsExporting(true)
 
     try {
-      // 等待下一个渲染周期确保 DOM 完全更新
-      await new Promise((resolve) => setTimeout(resolve, 100))
-
-      const { default: html2canvas } = await import('html2canvas')
+      // 等待字体与图片加载完成，确保离屏 DOM 已完整渲染
+      await document.fonts?.ready
+      const { domToBlob, waitUntilLoad } = await import('modern-screenshot')
       if (!previewRef.current) return
-      const canvas = await html2canvas(previewRef.current, {
+      await waitUntilLoad(previewRef.current)
+
+      const blob = await domToBlob(previewRef.current, {
         scale: 2, // 高清导出
-        useCORS: true,
-        backgroundColor: config.backgroundColor,
-        logging: false,
-        onclone: (_, root) => {
-          const allElements = [root, ...root.querySelectorAll('*')]
-          allElements.forEach((el) => {
-            const htmlEl = el as HTMLElement
-            const computedStyle = window.getComputedStyle(htmlEl)
-
-            // 检查并替换 color 属性中的 lab 颜色
-            const colorValue = computedStyle.color
-            if (
-              colorValue.includes('lab') ||
-              colorValue.includes('oklch') ||
-              colorValue.includes('oklab') ||
-              colorValue.includes('lch')
-            ) {
-              htmlEl.style.color = cleanColorValue(colorValue)
-            }
-
-            // 检查并替换 backgroundColor 属性中的 lab 颜色
-            const bgColorValue = computedStyle.backgroundColor
-            if (
-              bgColorValue.includes('lab') ||
-              bgColorValue.includes('oklch') ||
-              bgColorValue.includes('oklab') ||
-              bgColorValue.includes('lch')
-            ) {
-              htmlEl.style.backgroundColor = cleanColorValue(bgColorValue)
-            }
-
-            // 检查并替换 borderColor 属性中的 lab 颜色
-            const borderColorValue = computedStyle.borderColor
-            if (
-              borderColorValue.includes('lab') ||
-              borderColorValue.includes('oklch') ||
-              borderColorValue.includes('oklab') ||
-              borderColorValue.includes('lch')
-            ) {
-              htmlEl.style.borderColor = cleanColorValue(borderColorValue)
-            }
-          })
-        },
+        type: 'image/png',
+        backgroundColor: null,
       })
-
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
       if (!blob) throw new Error('无法生成 PNG 图像')
 
       const saved = await saveExport(
         blob,
         `游戏报告海报_${selectedYear || '全部'}_${Date.now()}.png`,
       )
-      if (saved?.path) toast.success('报告海报导出成功', { description: saved.path })
+      if (saved) {
+        const savedPath = saved.path
+        let previewUrl: string | null = null
+        if (!savedPath) {
+          if (exportedImageUrlRef.current) {
+            URL.revokeObjectURL(exportedImageUrlRef.current)
+          }
+          previewUrl = URL.createObjectURL(blob)
+          exportedImageUrlRef.current = previewUrl
+        }
+
+        toast.success('报告海报导出成功', {
+          action: {
+            label: '查看图片',
+            onClick: () => {
+              if (savedPath) {
+                void openExportedFile(savedPath).catch((openError) => {
+                  toast.error('打开图片失败', {
+                    description:
+                      openError instanceof Error
+                        ? openError.message
+                        : typeof openError === 'string'
+                          ? openError
+                          : undefined,
+                  })
+                })
+              } else if (previewUrl) {
+                window.open(previewUrl, '_blank', 'noopener,noreferrer')
+              }
+            },
+          },
+        })
+      }
     } catch (error) {
       console.error('导出失败:', error)
       toast.error('导出海报失败', {
@@ -306,28 +282,61 @@ export default function RecordExportPanel() {
     }
   }
 
-  // 准备模板数据
+  // 准备模板数据（优先合并 entries 中的占比、开发商、标签等富信息）
+  const entryByTitle = new Map((exportData?.entries || []).map((item) => [item.title, item]))
   const templateData = exportData
     ? {
         totalHours: exportData.totalPlayHours,
         totalPlayCount: exportData.totalPlayCount,
         averageRating: exportData.averageRating,
         lastPlayedDate: exportData.lastPlayedDate,
-        topGames: exportData.topGames.slice(0, config.gameCount),
+        topGames: exportData.topGames.slice(0, config.gameCount).map((game) => {
+          const matched = entryByTitle.get(game.title)
+          return {
+            ...game,
+            ratio: matched?.ratio,
+            rating: matched?.rating,
+            playCount: matched?.playCount,
+            developer: matched?.developer,
+            tags: matched?.tags,
+          }
+        }),
       }
     : undefined
 
   const yearOptions = generateYearOptions()
 
+  const TemplateComponent = TEMPLATES[config.templateId] as React.ComponentType<
+    TemplateProps<typeof config.templateId>
+  >
+  const templateProps: TemplateProps<typeof config.templateId> = {
+    backgroundColor: config.backgroundColor,
+    titleColor: config.titleColor,
+    customEyebrow: config.customEyebrow,
+    customTitle: config.customTitle,
+    customSubtitle: config.customSubtitle,
+    aspectRatio: config.aspectRatio,
+    cardRadius: config.cardRadius,
+    selectedGameInfo: config.selectedGameInfo,
+    gameCount: config.gameCount,
+    year: selectedYear || undefined,
+    data: templateData,
+    styleOptions: config.templateStyles[config.templateId],
+  }
+
   return (
     <div className="flex h-full w-full flex-col gap-6 p-6">
       {/* 顶部操作区域 */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">导出游戏报告海报</h1>
         <div className="flex items-center gap-3">
           <Button variant="outline" onClick={handleReset}>
             <RotateCcwIcon className="size-4" />
             重置配置项
+          </Button>
+          <Button variant="outline" onClick={() => setIsPreviewOpen(true)} disabled={isLoadingData}>
+            <EyeIcon className="size-4" />
+            预览海报
           </Button>
           <Button onClick={handleGenerate} disabled={isExporting || isLoadingData}>
             <DownloadIcon className="size-4" />
@@ -336,9 +345,9 @@ export default function RecordExportPanel() {
         </div>
       </div>
 
-      {/* 主内容区域 */}
-      <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* 左侧：配置项 */}
+      {/* 配置项两栏布局 */}
+      <div className="grid flex-1 grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        {/* 左栏：基础与配色 */}
         <div className="space-y-6">
           {/* 年份选择 */}
           <Card variant="outline">
@@ -372,6 +381,45 @@ export default function RecordExportPanel() {
                   当前数据：{exportData.yearLabel}，共 {exportData.totalPlayHours} 小时游戏时长
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* 海报文案 */}
+          <Card variant="outline">
+            <CardHeader>
+              <CardTitle>海报文案</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="space-y-2">
+                <Label htmlFor="poster-eyebrow">顶部眉题</Label>
+                <Input
+                  id="poster-eyebrow"
+                  value={config.customEyebrow}
+                  onChange={(e) => handleCustomTextChange('customEyebrow', e.target.value)}
+                  placeholder="留空则使用模板默认眉题"
+                  maxLength={48}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="poster-title">主标题</Label>
+                <Input
+                  id="poster-title"
+                  value={config.customTitle}
+                  onChange={(e) => handleCustomTextChange('customTitle', e.target.value)}
+                  placeholder="留空则使用模板默认标题"
+                  maxLength={40}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="poster-subtitle">副标题 / 称号</Label>
+                <Input
+                  id="poster-subtitle"
+                  value={config.customSubtitle}
+                  onChange={(e) => handleCustomTextChange('customSubtitle', e.target.value)}
+                  placeholder="留空则自动生成或使用默认"
+                  maxLength={48}
+                />
+              </div>
             </CardContent>
           </Card>
 
@@ -420,6 +468,10 @@ export default function RecordExportPanel() {
           </Card>
 
           {/* 导出内容配置 */}
+        </div>
+
+        {/* 右栏：内容、布局与模板 */}
+        <div className="space-y-6">
           <Card variant="outline">
             <CardHeader>
               <CardTitle>导出内容</CardTitle>
@@ -471,6 +523,45 @@ export default function RecordExportPanel() {
             </CardContent>
           </Card>
 
+          {/* 布局与比例 */}
+          <Card variant="outline">
+            <CardHeader>
+              <CardTitle>布局与比例</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="aspect-ratio-select">海报比例</Label>
+                <Select value={config.aspectRatio} onValueChange={handleAspectRatioChange}>
+                  <SelectTrigger id="aspect-ratio-select">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {POSTER_ASPECT_RATIOS.map((ratio) => (
+                      <SelectItem key={ratio.value} value={ratio.value}>
+                        {ratio.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label>卡片圆角</Label>
+                  <span className="text-sm font-medium">{config.cardRadius}px</span>
+                </div>
+                <Slider
+                  value={[config.cardRadius]}
+                  onValueChange={handleCardRadiusChange}
+                  min={0}
+                  max={24}
+                  step={2}
+                  className="py-2"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
           {/* 模板选择 */}
           <Card variant="outline">
             <CardHeader>
@@ -482,7 +573,7 @@ export default function RecordExportPanel() {
                   <SelectValue placeholder="选择导出模板" />
                 </SelectTrigger>
                 <SelectContent>
-                  {TEMPLATE_META.map((template) => (
+                  {TEMPLATE_PRESETS.map((template) => (
                     <SelectItem key={template.id} value={template.id}>
                       {template.name}
                     </SelectItem>
@@ -491,42 +582,35 @@ export default function RecordExportPanel() {
               </Select>
             </CardContent>
           </Card>
-        </div>
 
-        {/* 右侧：海报预览 */}
-        <div className="flex flex-col">
-          <Card variant="outline" className="flex flex-1 flex-col">
-            <CardHeader>
-              <CardTitle>海报预览</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-1 items-center justify-center p-6">
-              {isLoadingData ? (
-                <Skeleton
-                  role="status"
-                  aria-label="加载预览中"
-                  className="aspect-3/4 w-full max-w-md"
-                />
-              ) : (
-                /* 动态渲染模板 */
-                <div ref={previewRef} className="enter-page w-full max-w-md">
-                  {(() => {
-                    const TemplateComponent = TEMPLATES[config.templateId]
-                    const templateProps: TemplateProps = {
-                      backgroundColor: config.backgroundColor,
-                      titleColor: config.titleColor,
-                      selectedGameInfo: config.selectedGameInfo,
-                      gameCount: config.gameCount,
-                      year: selectedYear || undefined,
-                      data: templateData,
-                    }
-                    return <TemplateComponent {...templateProps} />
-                  })()}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          {/* 当前模板专属样式 */}
+          <TemplateStyleCard
+            templateId={config.templateId}
+            values={config.templateStyles[config.templateId]}
+            onChange={handleTemplateStyleChange}
+          />
         </div>
       </div>
+
+      {/* 屏幕外专用导出节点，确保未打开预览弹窗时也可直接导出 */}
+      {!isLoadingData && (
+        <div aria-hidden="true" className="pointer-events-none fixed top-0 -left-[9999px]">
+          <div ref={previewRef} className="w-fit">
+            <TemplateComponent {...templateProps} />
+          </div>
+        </div>
+      )}
+
+      {/* 海报预览弹窗 */}
+      <PosterPreviewDialog
+        open={isPreviewOpen}
+        onOpenChange={setIsPreviewOpen}
+        isLoading={isLoadingData}
+        isExporting={isExporting}
+        onGenerate={handleGenerate}
+      >
+        <TemplateComponent {...templateProps} />
+      </PosterPreviewDialog>
     </div>
   )
 }

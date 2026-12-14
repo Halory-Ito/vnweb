@@ -21,3 +21,11 @@ export async function saveExport(blob: Blob, fileName: string): Promise<{ path?:
   URL.revokeObjectURL(url)
   return {}
 }
+
+export async function openExportedFile(path: string): Promise<void> {
+  if (!isDesktopRuntime()) return
+  const core = window.__TAURI__?.core
+  if (!core) throw new Error('桌面打开文件接口不可用')
+
+  await core.invoke('open_exported_file', { path })
+}

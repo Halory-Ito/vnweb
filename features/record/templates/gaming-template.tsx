@@ -1,289 +1,350 @@
-import type { TemplateProps } from './classic-template'
+import { PosterContentFit } from './poster-content-fit'
+import { CoverImage } from './template-decorations'
+import { DEFAULT_TEMPLATE_STYLE_OPTIONS } from './template-options'
+import {
+  adjustBrightness,
+  formatRank,
+  getAnnualRankTitle,
+  getPosterLayoutMeta,
+  isLightColor,
+  normalizeTemplateData,
+  resolveCardRadius,
+  resolvePosterText,
+  rgba,
+  type TemplateProps,
+} from './template-utils'
 
 export function GamingTemplate({
   backgroundColor,
   titleColor,
+  customEyebrow,
+  customTitle,
+  customSubtitle,
+  aspectRatio = 'auto',
+  cardRadius = 8,
   selectedGameInfo,
   gameCount,
   year,
   data,
-}: TemplateProps) {
-  const displayData = data || {
-    totalHours: 42,
-    totalPlayCount: 128,
-    averageRating: 8.5,
-    lastPlayedDate: '2024-12-15',
-    topGames: [
-      { title: '游戏1', cover: '', playtime: 20 },
-      { title: '游戏2', cover: '', playtime: 15 },
-      { title: '游戏3', cover: '', playtime: 10 },
-    ],
-  }
-
+  styleOptions,
+}: TemplateProps<'gaming'>) {
+  const opts = { ...DEFAULT_TEMPLATE_STYLE_OPTIONS.gaming, ...styleOptions }
+  const layout = getPosterLayoutMeta(aspectRatio)
+  const radius = resolveCardRadius(cardRadius)
+  const { displayData, displayGames } = normalizeTemplateData(data, gameCount)
   const displayYear = year || new Date().getFullYear()
-  const displayGames = displayData.topGames.slice(0, gameCount)
+  const isLight = isLightColor(backgroundColor)
+  const cyan = opts.hudPrimary
+  const amber = opts.hudSecondary
+  const rose = isLight ? '#e11d48' : '#fb7185'
+  const panelBg = isLight ? rgba('#0f172a', 0.05) : rgba('#090d16', 0.62)
+  const heroGame = displayGames[0]
+  const restGames = displayGames.slice(1)
+  const rankTitle = getAnnualRankTitle(displayData.totalHours)
+  const activeSegments = Math.max(1, Math.min(10, Math.round(displayData.averageRating)))
 
-  // Gaming accent colors
-  const neonCyan = '#00f5ff'
-  const neonPink = '#ff00ff'
+  const leftPanel = (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between text-[10px] font-semibold tracking-[0.18em] uppercase">
+        <div className="flex items-center gap-1.5">
+          <span
+            className="inline-block h-2 w-2 rounded-full"
+            style={{ backgroundColor: cyan, boxShadow: `0 0 8px ${cyan}` }}
+          />
+          <span style={{ color: cyan }}>SYS.LOG // {displayYear}</span>
+        </div>
+        <span
+          className="px-1.5 py-0.5 text-[9px]"
+          style={{
+            backgroundColor: rgba(amber, 0.16),
+            color: amber,
+            border: `1px solid ${rgba(amber, 0.4)}`,
+            borderRadius: radius.small,
+          }}
+        >
+          {resolvePosterText(customSubtitle, rankTitle.en)}
+        </span>
+      </div>
 
-  return (
-    <div
-      className="relative mx-auto w-full overflow-hidden rounded-xl p-6 shadow-2xl"
-      style={{
-        backgroundColor,
-        minHeight: '450px',
-        maxWidth: '400px',
-      }}
-    >
-      {/* 霓虹边框效果 */}
       <div
-        className="absolute inset-0 rounded-xl"
+        className="p-3"
         style={{
-          border: '2px solid',
-          borderColor: `${neonCyan}40`,
-          boxShadow: `inset 0 0 20px ${neonCyan}20`,
+          backgroundColor: panelBg,
+          border: `1px solid ${rgba(cyan, 0.28)}`,
+          boxShadow: `inset 0 0 18px ${rgba(cyan, 0.08)}`,
+          borderRadius: radius.card,
         }}
-      />
-
-      {/* 装饰性网格线 */}
-      <div
-        className="absolute inset-0"
-        style={{
-          opacity: 0.1,
-          backgroundImage: `
-            linear-gradient(${neonCyan}20 1px, transparent 1px),
-            linear-gradient(90deg, ${neonCyan}20 1px, transparent 1px)
-          `,
-          backgroundSize: '20px 20px',
-        }}
-      />
-
-      {/* 角落装饰 - 左上角 */}
-      <div className="absolute" style={{ top: '12px', left: '12px' }}>
-        <div
-          className="h-6 w-6"
-          style={{
-            borderTop: '2px solid',
-            borderLeft: '2px solid',
-            borderColor: neonCyan,
-          }}
-        />
-      </div>
-      <div className="absolute" style={{ top: '18px', left: '18px' }}>
-        <div
-          className="h-3 w-3"
-          style={{
-            borderTop: '1px solid',
-            borderLeft: '1px solid',
-            borderColor: neonPink,
-          }}
-        />
-      </div>
-
-      {/* 角落装饰 - 右下角 */}
-      <div className="absolute" style={{ right: '12px', bottom: '12px' }}>
-        <div
-          className="h-6 w-6"
-          style={{
-            borderBottom: '2px solid',
-            borderRight: '2px solid',
-            borderColor: neonCyan,
-          }}
-        />
-      </div>
-      <div className="absolute" style={{ right: '18px', bottom: '18px' }}>
-        <div
-          className="h-3 w-3"
-          style={{
-            borderBottom: '1px solid',
-            borderRight: '1px solid',
-            borderColor: neonPink,
-          }}
-        />
-      </div>
-
-      {/* 主要内容 */}
-      <div className="relative space-y-4">
-        {/* 标题区域 */}
-        <div className="text-center">
-          <div className="inline-block">
+      >
+        <div className="flex items-end justify-between gap-2">
+          <div>
+            <p
+              className="text-[10px] tracking-[0.2em] uppercase"
+              style={{ color: rgba(titleColor, 0.6) }}
+            >
+              {resolvePosterText(customEyebrow, 'ANNUAL TELEMETRY')}
+            </p>
+            <h2 className="text-xl font-extrabold tracking-wide" style={{ color: titleColor }}>
+              {resolvePosterText(customTitle, '年度游玩战绩简报')}
+            </h2>
+          </div>
+          <div className="shrink-0 text-right">
             <span
-              className="text-xs font-medium tracking-widest uppercase"
-              style={{ color: neonCyan }}
+              className="text-2xl font-black tracking-tight"
+              style={{ color: cyan, textShadow: `0 0 14px ${rgba(cyan, 0.35)}` }}
             >
-              Gaming Report
-            </span>
-          </div>
-          <h2
-            className="mt-1 text-2xl font-bold tracking-tight"
-            style={{
-              color: titleColor,
-              textShadow: `0 0 10px ${neonCyan}40`,
-            }}
-          >
-            我的游戏年度报告
-          </h2>
-          <div className="mt-2 flex items-center justify-center gap-2">
-            <div className="h-px" style={{ width: '32px', backgroundColor: neonCyan }} />
-            <span className="text-sm" style={{ color: titleColor, opacity: 0.6 }}>
-              {displayYear}
-            </span>
-            <div className="h-px" style={{ width: '32px', backgroundColor: neonCyan }} />
-          </div>
-        </div>
-
-        {/* 统计数据 */}
-        <div className="grid grid-cols-3 gap-2">
-          <div
-            className="rounded-lg p-3 text-center"
-            style={{
-              backgroundColor: 'rgba(0,245,255,0.1)',
-              border: `1px solid ${neonCyan}30`,
-            }}
-          >
-            <p className="text-xl font-bold" style={{ color: neonCyan }}>
               {displayData.totalHours}
-            </p>
-            <p className="mt-0.5 text-xs" style={{ color: titleColor, opacity: 0.7 }}>
-              游戏时长(h)
-            </p>
-          </div>
-          <div
-            className="rounded-lg p-3 text-center"
-            style={{
-              backgroundColor: 'rgba(255,0,255,0.1)',
-              border: `1px solid ${neonPink}30`,
-            }}
-          >
-            <p className="text-xl font-bold" style={{ color: neonPink }}>
-              {displayData.totalPlayCount}
-            </p>
-            <p className="mt-0.5 text-xs" style={{ color: titleColor, opacity: 0.7 }}>
-              游玩次数
-            </p>
-          </div>
-          <div
-            className="rounded-lg p-3 text-center"
-            style={{
-              backgroundColor: 'rgba(0,245,255,0.1)',
-              border: `1px solid ${neonCyan}30`,
-            }}
-          >
-            <p className="text-xl font-bold" style={{ color: neonCyan }}>
-              {displayData.averageRating}
-            </p>
-            <p className="mt-0.5 text-xs" style={{ color: titleColor, opacity: 0.7 }}>
-              平均评分
-            </p>
+            </span>
+            <span className="ml-1 text-[10px] font-bold" style={{ color: amber }}>
+              HRS
+            </span>
           </div>
         </div>
 
-        {/* 游戏封面 - Grid布局 */}
-        {selectedGameInfo.includes('cover') && displayGames.length > 0 && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span
-                className="text-xs font-medium tracking-wider uppercase"
-                style={{ color: neonCyan }}
-              >
-                Top {displayGames.length}
-              </span>
-              <div className="h-px flex-1" style={{ backgroundColor: `${neonCyan}40` }} />
-            </div>
-            <div
-              className="grid gap-2"
-              style={{
-                gridTemplateColumns: `repeat(${Math.min(3, displayGames.length)}, 1fr)`,
-              }}
+        {opts.showLedMeter && (
+          <div className="mt-2.5 flex items-center justify-between gap-2">
+            <span
+              className="text-[10px] tracking-wider uppercase"
+              style={{ color: rgba(titleColor, 0.65) }}
             >
-              {displayGames.map((game, i) => (
+              SYNC {displayData.averageRating}/10
+            </span>
+            <div className="flex gap-1">
+              {Array.from({ length: 10 }).map((_, idx) => (
                 <div
-                  key={i}
-                  className="relative overflow-hidden rounded"
+                  key={idx}
+                  className="h-2 w-2.5 rounded-[1px]"
                   style={{
-                    aspectRatio: '3/4',
-                    backgroundColor: 'rgba(255,255,255,0.1)',
-                    border: '1px solid rgba(255,255,255,0.2)',
+                    backgroundColor:
+                      idx < activeSegments ? (idx >= 7 ? amber : cyan) : rgba(titleColor, 0.14),
                   }}
-                  title={game.title}
-                >
-                  {game.cover ? (
-                    <img src={game.cover} alt={game.title} className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center">
-                      <span
-                        className="text-xs font-bold"
-                        style={{ color: titleColor, opacity: 0.8 }}
-                      >
-                        {game.title.substring(0, 2)}
-                      </span>
-                    </div>
-                  )}
-                  <div
-                    className="absolute right-0 bottom-0 left-0 p-1 text-center"
-                    style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
-                  >
-                    <span className="text-xs font-bold" style={{ color: neonCyan }}>
-                      {game.playtime}h
-                    </span>
-                  </div>
-                </div>
+                />
               ))}
             </div>
           </div>
         )}
-
-        {/* 详细信息 */}
-        <div
-          className="flex flex-wrap justify-center gap-3 rounded-lg p-3"
-          style={{ backgroundColor: 'rgba(0,0,0,0.2)' }}
-        >
-          {selectedGameInfo.includes('playtime') && (
-            <div className="text-center">
-              <p className="text-xs" style={{ color: titleColor, opacity: 0.5 }}>
-                游戏时长
-              </p>
-              <p className="font-bold" style={{ color: neonCyan }}>
-                {displayData.totalHours}h
-              </p>
-            </div>
-          )}
-
-          {selectedGameInfo.includes('lastPlayed') && (
-            <div className="text-center">
-              <p className="text-xs" style={{ color: titleColor, opacity: 0.5 }}>
-                最近游玩
-              </p>
-              <p className="font-bold" style={{ color: titleColor }}>
-                {displayData.lastPlayedDate}
-              </p>
-            </div>
-          )}
-
-          {selectedGameInfo.includes('rating') && (
-            <div className="text-center">
-              <p className="text-xs" style={{ color: titleColor, opacity: 0.5 }}>
-                评分
-              </p>
-              <p className="font-bold" style={{ color: neonPink }}>
-                ⭐ {displayData.averageRating}
-              </p>
-            </div>
-          )}
-
-          {selectedGameInfo.includes('totalPlayCount') && (
-            <div className="text-center">
-              <p className="text-xs" style={{ color: titleColor, opacity: 0.5 }}>
-                游玩次数
-              </p>
-              <p className="font-bold" style={{ color: titleColor }}>
-                {displayData.totalPlayCount}次
-              </p>
-            </div>
-          )}
-        </div>
       </div>
+
+      {selectedGameInfo.includes('cover') && heroGame && (
+        <div
+          className="flex gap-3 p-2.5"
+          style={{
+            background: `linear-gradient(135deg, ${rgba(cyan, 0.14)} 0%, ${panelBg} 75%)`,
+            border: `1px solid ${rgba(cyan, 0.42)}`,
+            borderRadius: radius.card,
+          }}
+        >
+          <div
+            className="relative shrink-0 overflow-hidden"
+            style={{
+              width: layout.isLandscape ? '60px' : '68px',
+              aspectRatio: '3/4',
+              border: `1px solid ${cyan}`,
+              borderRadius: radius.cover,
+            }}
+          >
+            <CoverImage
+              cover={heroGame.cover}
+              title={heroGame.title}
+              fallbackColor={titleColor}
+              fallbackBg={adjustBrightness(backgroundColor, 8)}
+            />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between text-[9px] font-bold tracking-widest uppercase">
+                <span style={{ color: amber }}>▸ PRIMARY TARGET</span>
+                <span style={{ color: cyan }}>#01</span>
+              </div>
+              <p
+                className="mt-1 line-clamp-2 text-sm leading-snug font-bold"
+                style={{ color: titleColor }}
+              >
+                {heroGame.title}
+              </p>
+            </div>
+            <div className="space-y-1">
+              <div className="flex justify-between text-[10px]">
+                <span style={{ color: cyan }}>{heroGame.playtime} HRS</span>
+                <span style={{ color: rgba(titleColor, 0.7) }}>SHARE {heroGame.ratio}%</span>
+              </div>
+              <div
+                className="h-1.5 w-full overflow-hidden rounded-xs"
+                style={{ backgroundColor: rgba(titleColor, 0.14) }}
+              >
+                <div
+                  className="h-full"
+                  style={{
+                    width: `${Math.max(12, heroGame.ratio || 0)}%`,
+                    background: `linear-gradient(90deg, ${cyan}, ${amber})`,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+
+  const rightPanel = (
+    <div className="flex flex-1 flex-col justify-between gap-2.5">
+      {selectedGameInfo.includes('cover') && restGames.length > 0 && (
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] uppercase">
+            <span style={{ color: cyan }}>ARCHIVE UNITS // TOP {displayGames.length}</span>
+            <div className="h-px flex-1" style={{ backgroundColor: rgba(cyan, 0.3) }} />
+          </div>
+          <div
+            className="grid gap-2"
+            style={{
+              gridTemplateColumns: `repeat(${layout.galleryColumns(restGames.length)}, 1fr)`,
+            }}
+          >
+            {restGames.map((game, i) => (
+              <div
+                key={`${game.title}-hud-${i}`}
+                className="relative overflow-hidden"
+                style={{
+                  aspectRatio: '3/4',
+                  border: `1px solid ${rgba(cyan, 0.3)}`,
+                  borderRadius: radius.cover,
+                }}
+              >
+                <CoverImage
+                  cover={game.cover}
+                  title={game.title}
+                  fallbackColor={titleColor}
+                  fallbackBg={panelBg}
+                />
+                <div
+                  className="absolute top-1 right-1 px-1 py-0.5 text-[9px] font-bold"
+                  style={{
+                    backgroundColor: rgba('#090d16', 0.85),
+                    color: amber,
+                    borderRadius: radius.small,
+                  }}
+                >
+                  #{formatRank(i + 1)}
+                </div>
+                <div
+                  className="absolute inset-x-0 bottom-0 px-1.5 pt-4 pb-1"
+                  style={{
+                    background: 'linear-gradient(180deg, transparent, rgba(5,8,15,0.92))',
+                  }}
+                >
+                  <p className="truncate text-[10px] font-medium text-white">{game.title}</p>
+                  {selectedGameInfo.includes('playtime') && (
+                    <p className="text-[9px] font-bold" style={{ color: cyan }}>
+                      {game.playtime}h
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div
+        className="grid grid-cols-3 gap-1.5 px-2.5 py-2 text-center text-[10px]"
+        style={{
+          backgroundColor: panelBg,
+          border: `1px solid ${rgba(cyan, 0.25)}`,
+          borderRadius: radius.card,
+        }}
+      >
+        {selectedGameInfo.includes('totalPlayCount') && (
+          <div>
+            <p style={{ color: rgba(titleColor, 0.55) }}>RUNS</p>
+            <p className="font-bold" style={{ color: cyan }}>
+              {displayData.totalPlayCount}
+            </p>
+          </div>
+        )}
+        {selectedGameInfo.includes('rating') && (
+          <div>
+            <p style={{ color: rgba(titleColor, 0.55) }}>SCORE</p>
+            <p className="font-bold" style={{ color: rose }}>
+              {displayData.averageRating}
+            </p>
+          </div>
+        )}
+        {selectedGameInfo.includes('lastPlayed') && (
+          <div>
+            <p style={{ color: rgba(titleColor, 0.55) }}>LAST SYNC</p>
+            <p className="truncate font-bold" style={{ color: titleColor }}>
+              {displayData.lastPlayedDate || '-'}
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+
+  return (
+    <div
+      className="relative mx-auto flex flex-col overflow-hidden rounded-xl p-5 shadow-2xl"
+      style={{
+        ...layout.containerStyle,
+        backgroundColor,
+        border: `1.5px solid ${rgba(cyan, 0.45)}`,
+        backgroundImage: `
+          radial-gradient(circle at 100% 0%, ${rgba(cyan, isLight ? 0.14 : 0.2)}, transparent 45%),
+          radial-gradient(circle at 0% 100%, ${rgba(rose, isLight ? 0.1 : 0.16)}, transparent 45%),
+          linear-gradient(${rgba(cyan, 0.07)} 1px, transparent 1px),
+          linear-gradient(90deg, ${rgba(cyan, 0.07)} 1px, transparent 1px)
+        `,
+        backgroundSize: '100% 100%, 100% 100%, 22px 22px, 22px 22px',
+      }}
+    >
+      {opts.showHazardBar && (
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-1.5"
+          style={{
+            backgroundImage: `repeating-linear-gradient(-45deg, ${cyan} 0px, ${cyan} 8px, transparent 8px, transparent 14px)`,
+            opacity: 0.75,
+          }}
+        />
+      )}
+
+      <div
+        className="pointer-events-none absolute top-3 left-3 h-4 w-4"
+        style={{ borderTop: `2px solid ${cyan}`, borderLeft: `2px solid ${cyan}` }}
+      />
+      <div
+        className="pointer-events-none absolute top-3 right-3 h-4 w-4"
+        style={{ borderTop: `2px solid ${amber}`, borderRight: `2px solid ${amber}` }}
+      />
+      <div
+        className="pointer-events-none absolute bottom-3 left-3 h-4 w-4"
+        style={{ borderBottom: `2px solid ${amber}`, borderLeft: `2px solid ${amber}` }}
+      />
+      <div
+        className="pointer-events-none absolute right-3 bottom-3 h-4 w-4"
+        style={{ borderBottom: `2px solid ${cyan}`, borderRight: `2px solid ${cyan}` }}
+      />
+
+      <PosterContentFit
+        isFixedRatio={layout.isFixedRatio}
+        className={
+          layout.isLandscape
+            ? 'relative grid flex-1 grid-cols-12 gap-5 pt-1'
+            : 'relative flex flex-1 flex-col justify-between gap-3.5 pt-1'
+        }
+      >
+        <div className={layout.isLandscape ? 'col-span-5 flex flex-col justify-between' : ''}>
+          {leftPanel}
+        </div>
+        <div
+          className={
+            layout.isLandscape
+              ? 'col-span-7 flex flex-col justify-between'
+              : 'flex flex-1 flex-col justify-between'
+          }
+        >
+          {rightPanel}
+        </div>
+      </PosterContentFit>
     </div>
   )
 }

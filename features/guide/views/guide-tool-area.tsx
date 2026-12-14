@@ -5,9 +5,6 @@ import { useReducedMotion, motion } from 'motion/react'
 import { useState } from 'react'
 
 import { Input } from '@/components/ui/input'
-import AddEnding from '@/features/guide/components/add-ending'
-import AddRoute from '@/features/guide/components/add-route'
-import AddStep from '@/features/guide/components/add-step'
 import ImportGuide from '@/features/guide/components/import-guide'
 import { containerVariants, itemVariants } from '@/features/guide/data/motion'
 
@@ -51,13 +48,7 @@ export default function GuideToolArea({ onSearch }: GuideToolAreaProps) {
         </motion.div>
 
         {/* 操作按钮 */}
-        <motion.div
-          className="grid grid-cols-2 gap-2 @md:grid-cols-4 @3xl:flex @3xl:shrink-0 @3xl:items-center"
-          variants={itemVariants}
-        >
-          <AddRoute />
-          <AddEnding />
-          <AddStep />
+        <motion.div className="flex shrink-0 items-center" variants={itemVariants}>
           <ImportGuide />
         </motion.div>
       </motion.div>
