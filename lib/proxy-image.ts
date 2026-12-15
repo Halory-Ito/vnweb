@@ -12,8 +12,10 @@ export function getProxyImageUrl(url: string): string {
     // 只代理特定域名的图片
     const allowedDomains = [
       'store.ymgal.games',
+      'cdn.ymgal.games',
       'avatars.steamstatic.com',
       'cdn.akamai.steamstatic.com',
+      'shared.fastly.steamstatic.com',
       'bgm.tv',
       'lain.bgm.tv',
     ]

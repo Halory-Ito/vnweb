@@ -22,7 +22,7 @@ export function CharacterFoldersView() {
     : undefined
 
   return (
-    <div className="max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 sm:p-5">
+    <div className="max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 pt-3 sm:p-5 sm:pt-4">
       <CharacterFoldersToolbar
         keywordInput={folders.keywordInput}
         sort={folders.sort}

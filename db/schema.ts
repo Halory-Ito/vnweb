@@ -1,4 +1,5 @@
 import dayjs from 'dayjs'
+import { sql } from 'drizzle-orm'
 import { index, int, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 import type { PvMetadata } from '@/types/pv'
@@ -200,6 +201,10 @@ export const GameIdMapTable = sqliteTable(
     externalId: text().notNull(), // 外部数据源的游戏 id
   },
   (table) => [
+    index('game_id_map_provider_external_idx').on(
+      table.provider,
+      sql`lower(trim(${table.externalId}))`,
+    ),
     uniqueIndex('game_id_map_game_provider_external_unique').on(
       table.gameId,
       table.provider,

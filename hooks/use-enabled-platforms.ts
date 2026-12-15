@@ -57,6 +57,8 @@ export function useEnabledPlatforms() {
 
   return {
     isPlatformEnabled,
+    hasPlatformLoadError: visibilityQuery.isLoadingError || accountsQuery.isLoadingError,
+    retryPlatformLoad: () => Promise.all([visibilityQuery.refetch(), accountsQuery.refetch()]),
     isLoading: !hydrated || isLoadingVisibility || isLoadingAccounts,
     isRefreshingVisibility: visibilityQuery.isFetching,
     isVisibilityReady: hydrated && visibilityQuery.isSuccess && !visibilityQuery.isFetching,

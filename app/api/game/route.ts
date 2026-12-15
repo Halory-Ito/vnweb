@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { fetchSteamAppDetails } from './steam-import/_shared'
 import { GameIdMapTable, GameInfoTable, GamePvTable, relateWebsiteTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { checkGameBinding, GameBindingConflict } from '@/lib/server/game-binding'
 import { syncVndbCharactersByGameId } from '@/lib/server/vndb-character-sync'
 import { GameInfo } from '@/types/game'
 
@@ -122,51 +123,47 @@ const createGame = async (req: NextRequest) => {
 
     const now = dayjs().toISOString()
 
-    const inserted = await db
-      .insert(GameInfoTable)
-      .values({
-        date: gameInfo.date,
-        cover: gameInfo.cover,
-        icon: '',
-        logo: '',
-        bg: '',
-        summary: gameInfo.summary,
-        name: gameInfo.name,
-        nameCn: gameInfo.nameCn,
-        tags: gameInfo.tags.join(','),
-        nsfw: gameInfo.nsfw ? 1 : 0,
-        ailases: gameInfo.ailases.join(','),
-        platforms: gameInfo.platforms.join(','),
-        gameType: gameInfo.gameType,
-        gameEngine: gameInfo.gameEngine,
-        music: gameInfo.music,
-        script: gameInfo.script,
-        graphic: gameInfo.graphic,
-        originalPainter: gameInfo.originalPainter,
-        animationProduction: gameInfo.animationProduction,
-        developer: gameInfo.developer,
-        publisher: gameInfo.publisher,
-        programmer: gameInfo.programmer,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .returning({ id: GameInfoTable.id })
+    const gameId = await db.transaction(async (tx) => {
+      if (sourceMap) await checkGameBinding(tx, sourceMap)
+      const inserted = await tx
+        .insert(GameInfoTable)
+        .values({
+          date: gameInfo.date,
+          cover: gameInfo.cover,
+          icon: '',
+          logo: '',
+          bg: '',
+          summary: gameInfo.summary,
+          name: gameInfo.name,
+          nameCn: gameInfo.nameCn,
+          tags: gameInfo.tags.join(','),
+          nsfw: gameInfo.nsfw ? 1 : 0,
+          ailases: gameInfo.ailases.join(','),
+          platforms: gameInfo.platforms.join(','),
+          gameType: gameInfo.gameType,
+          gameEngine: gameInfo.gameEngine,
+          music: gameInfo.music,
+          script: gameInfo.script,
+          graphic: gameInfo.graphic,
+          originalPainter: gameInfo.originalPainter,
+          animationProduction: gameInfo.animationProduction,
+          developer: gameInfo.developer,
+          publisher: gameInfo.publisher,
+          programmer: gameInfo.programmer,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning({ id: GameInfoTable.id })
 
-    const gameId = inserted[0]?.id
+      const gameId = inserted[0]?.id
+
+      if (!gameId) throw new Error('Failed to create game')
+      if (sourceMap) await tx.insert(GameIdMapTable).values({ gameId, ...sourceMap })
+      return gameId
+    })
 
     if (gameId) {
       if (sourceMap) {
-        await db
-          .insert(GameIdMapTable)
-          .values({
-            gameId,
-            provider: sourceMap.provider,
-            externalId: sourceMap.externalId,
-          })
-          .onConflictDoNothing({
-            target: [GameIdMapTable.gameId, GameIdMapTable.provider, GameIdMapTable.externalId],
-          })
-
         if (sourceMap.provider.trim().toLowerCase() === 'vndb') {
           void syncVndbCharactersByGameId(gameId).catch((error) => {
             console.error('Auto sync VNDB characters failed:', error)
@@ -244,6 +241,9 @@ const createGame = async (req: NextRequest) => {
 
     return NextResponse.json({ data: { id: gameId } })
   } catch (error) {
+    if (error instanceof GameBindingConflict) {
+      return NextResponse.json({ error: error.message }, { status: 409 })
+    }
     console.error('Create game failed:', error)
     return NextResponse.json({ error: 'Failed to save game' }, { status: 500 })
   }

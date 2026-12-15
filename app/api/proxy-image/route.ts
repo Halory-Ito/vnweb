@@ -19,8 +19,10 @@ export async function GET(request: NextRequest) {
   // 只允许特定域名的图片代理
   const allowedDomains = [
     'store.ymgal.games',
+    'cdn.ymgal.games',
     'avatars.steamstatic.com',
     'cdn.akamai.steamstatic.com',
+    'shared.fastly.steamstatic.com',
     'bgm.tv',
     'lain.bgm.tv',
   ]

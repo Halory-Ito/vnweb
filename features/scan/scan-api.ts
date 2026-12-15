@@ -1,6 +1,7 @@
 import { api } from '@/lib/request-utils'
 
 import type {
+  ScanCorrection,
   ScanErrorItem,
   ScanImportResult,
   ScanGlobalSettings,
@@ -59,7 +60,7 @@ export async function deleteScannerApi(id: number): Promise<{ deleted: boolean; 
 
 export async function startScannerApi(
   id: number,
-  payload?: { selectedPaths?: string[] },
+  payload?: { selectedPaths?: string[]; folder?: string; correction?: ScanCorrection },
 ): Promise<StartScanResult> {
   const response = await api.request<{ data: StartScanResult }>({
     method: 'POST',
@@ -81,10 +82,14 @@ export async function stopScannerApi(
   return response.data.data
 }
 
-export async function getScannerSubdirsApi(id: number): Promise<SubdirListResponse> {
+export async function getScannerSubdirsApi(
+  id: number,
+  folder?: string,
+): Promise<SubdirListResponse> {
   const response = await api.request<{ data: SubdirListResponse }>({
     method: 'GET',
     url: `/scan/scanner/${id}/subdirs`,
+    params: { folder },
   })
   return response.data.data
 }

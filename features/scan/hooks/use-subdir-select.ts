@@ -6,21 +6,39 @@ import { useMemo, useState } from 'react'
 import { getScanErrorMessage } from '../lib/scan-helpers'
 import { getScannerSubdirsApi } from '../scan-api'
 
-export function useSubdirSelect(scannerId: number) {
+import type { ScannerItem } from '../types'
+
+export function useSubdirSelect(scannerId: number, inlineScanner?: ScannerItem) {
+  const [segments, setSegments] = useState<string[]>([])
+  const folder = inlineScanner ? segments.join('/') : undefined
   const [filterText, setFilterText] = useState('')
-  const [customSelected, setCustomSelected] = useState<Set<string> | null>(null)
+  const [customSelected, setCustomSelected] = useState<Set<string> | null>(() =>
+    inlineScanner ? new Set() : null,
+  )
 
   const subdirsQuery = useQuery({
-    queryKey: ['scan', 'subdirs', scannerId],
-    queryFn: () => getScannerSubdirsApi(scannerId),
+    queryKey: [
+      'scan',
+      'subdirs',
+      scannerId,
+      folder,
+      inlineScanner?.directory,
+      inlineScanner?.scanMode,
+      inlineScanner?.excludeDirs,
+    ],
+    queryFn: () => getScannerSubdirsApi(scannerId, folder),
     enabled: scannerId > 0,
+    refetchOnWindowFocus: false,
+    retry: false,
   })
 
   const subdirs = useMemo(() => subdirsQuery.data?.subdirs ?? [], [subdirsQuery.data])
 
   const selectedPaths = useMemo(() => {
     if (customSelected !== null) {
-      return customSelected
+      return new Set(
+        subdirs.filter((item) => customSelected.has(item.path)).map((item) => item.path),
+      )
     }
     return new Set(subdirs.map((item) => item.path))
   }, [customSelected, subdirs])
@@ -59,11 +77,21 @@ export function useSubdirSelect(scannerId: number) {
     setCustomSelected(next)
   }
 
+  function navigate(next: string[]) {
+    setSegments(next)
+    setFilterText('')
+    setCustomSelected(new Set())
+  }
   const countLabel = normalizedFilter
     ? `已选 ${selectedPaths.size} / 共 ${subdirs.length}（匹配 ${filteredSubdirs.length}）`
     : `已选 ${selectedPaths.size} / 共 ${subdirs.length}`
 
   return {
+    segments,
+    folder,
+    navigate,
+    directory: subdirsQuery.data?.directory,
+    executable: subdirsQuery.data?.executable,
     filterText,
     setFilterText,
     normalizedFilter,
@@ -71,6 +99,7 @@ export function useSubdirSelect(scannerId: number) {
     selectedPaths,
     countLabel,
     isLoading: subdirsQuery.isLoading,
+    isFetching: subdirsQuery.isFetching,
     isError: subdirsQuery.isError,
     errorMessage: subdirsQuery.error
       ? getScanErrorMessage(subdirsQuery.error, '加载子目录失败')

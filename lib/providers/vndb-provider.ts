@@ -17,10 +17,18 @@ type VndbSearchResponse = {
   count?: number
 }
 
+type VndbTitleEntry = {
+  lang?: string | null
+  title?: string | null
+  official?: boolean | null
+  main?: boolean | null
+}
+
 type VndbDetailResponse = {
   id?: string
   title?: string
   alttitle?: string | null
+  titles?: VndbTitleEntry[] | null
   aliases?: string[]
   released?: string | null
   image?: { url?: string } | null
@@ -31,10 +39,30 @@ type VndbDetailResponse = {
   extlinks?: Array<{ label?: string; url?: string }>
 }
 
+const resolveVndbDisplayTitles = (entry: VndbDetailResponse) => {
+  const valid = (entry.titles ?? []).filter((item) => Boolean(item.title?.trim()))
+  const pick = (lang: string, officialOnly: boolean) =>
+    valid
+      .find(
+        (item) =>
+          item.lang?.toLowerCase() === lang.toLowerCase() && (!officialOnly || item.official),
+      )
+      ?.title?.trim() ?? ''
+
+  const simplifiedChinese = pick('zh-Hans', true) || pick('zh-Hans', false)
+  const traditionalChinese = pick('zh-Hant', true) || pick('zh-Hant', false)
+  const mainTitle = valid.find((item) => item.main)?.title?.trim() ?? ''
+  const originalTitle = mainTitle || entry.alttitle?.trim() || entry.title?.trim() || ''
+
+  return {
+    name: originalTitle || entry.title?.trim() || '',
+    nameCn: simplifiedChinese || traditionalChinese || originalTitle || entry.title?.trim() || '',
+  }
+}
+
 // ── 数据映射 ──────────────────────────────────────────────
 const mapVndbDetailToGameInfo = (entry: VndbDetailResponse): GameInfo => {
-  const title = entry.title ?? ''
-  const altTitle = entry.alttitle ?? ''
+  const { name, nameCn } = resolveVndbDisplayTitles(entry)
   const developers = (entry.developers ?? []).map((item) => item.name ?? '').filter(Boolean)
   const extlinks = (entry.extlinks ?? [])
     .map((item) => {
@@ -49,8 +77,8 @@ const mapVndbDetailToGameInfo = (entry: VndbDetailResponse): GameInfo => {
     date: entry.released ?? '',
     cover: entry.image?.url ?? '',
     summary: entry.description ?? '',
-    name: title,
-    nameCn: altTitle || title,
+    name,
+    nameCn,
     tags: (entry.tags ?? []).map((tag) => tag.name ?? '').filter(Boolean),
     nsfw: false,
     ailases: Array.from(new Set((entry.aliases ?? []).filter(Boolean))),

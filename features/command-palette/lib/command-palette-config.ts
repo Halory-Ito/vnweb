@@ -2,6 +2,7 @@ import { atom } from 'jotai'
 import {
   BookOpenIcon,
   BoxIcon,
+  CompassIcon,
   DatabaseBackupIcon,
   Gamepad2Icon,
   HomeIcon,
@@ -46,6 +47,13 @@ export const NAVIGATION_COMMANDS: CommandNavItem[] = [
     href: '/game/home',
     icon: Gamepad2Icon,
     keywords: ['game', 'library', '游戏'],
+  },
+  {
+    id: 'nav-discover',
+    label: '发现游戏',
+    href: '/discover',
+    icon: CompassIcon,
+    keywords: ['discover', 'explore', 'rank', '发现', '榜单', '排行', '检索', 'vndb', 'bangumi'],
   },
   {
     id: 'nav-record',

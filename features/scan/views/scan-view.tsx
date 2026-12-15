@@ -7,21 +7,16 @@ import { ScanGlobalSettingsDialog } from '../components/scan-global-settings-dia
 import { ScanPreviewDialog } from '../components/scan-preview-dialog'
 import { ScanSummaryBar } from '../components/scan-summary-bar'
 import { ScannerFormDialog } from '../components/scanner-form-dialog'
-import SubdirSelectDialog from '../components/subdir-select-dialog'
 import { useScanManage } from '../hooks/use-scan-manage'
 
 export function ScanView() {
   const manage = useScanManage()
 
   return (
-    <div className="max-h-[100cqh] w-full space-y-4 overflow-x-hidden overflow-y-auto p-4 sm:p-5">
+    <div className="max-h-[100cqh] w-full space-y-4 overflow-x-hidden overflow-y-auto p-4 pt-3 sm:p-5 sm:pt-4">
       <ScanSummaryBar
-        summary={
-          manage.isLoadingScanners ? undefined : manage.isScannersError ? null : manage.summary
-        }
-        scannerCount={manage.scanners.length}
+        batchPosition={manage.batchPosition}
         canScanAll={manage.readyIds.size > 0}
-        totalGameCount={manage.totalGameCount}
         failedCount={
           manage.isLoadingErrors
             ? undefined
@@ -48,9 +43,10 @@ export function ScanView() {
         errorMessage={manage.scannersErrorMessage}
         onRetry={manage.refetchScanners}
         onAdd={manage.openCreateDialog}
-        onStart={(id) => void manage.handleStartScan(id)}
+        onStart={manage.handleStartScan}
         onStop={(id) => void manage.handleStopScan(id)}
-        onSubdirs={manage.openSubdirDialog}
+        activeId={manage.subdirScannerId}
+        onSubdirs={manage.setSubdirScannerId}
         onEdit={manage.openEditDialog}
         onDelete={manage.openDeleteDialog}
       />
@@ -97,7 +93,8 @@ export function ScanView() {
         isAnyScanning={manage.activeScanningIds.size > 0}
         onOpenChange={manage.setFailedDialogOpen}
         onRetryAll={() => void manage.handleRetryFailed()}
-        onRetryItem={(item) => void manage.handleRetryFailed(item)}
+        scanners={manage.scanners}
+        onRetryItem={manage.handleRetryFailed}
         onDeleteItem={(id) => manage.deleteScanError(id)}
         onClearAll={() => manage.deleteScanError(undefined)}
       />
@@ -111,21 +108,6 @@ export function ScanView() {
         isSaving={manage.isSavingSettings}
         onOpenChange={manage.setGlobalSettingOpen}
         onSave={manage.saveGlobalSettings}
-      />
-
-      <SubdirSelectDialog
-        open={manage.subdirScannerId !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            manage.setSubdirScannerId(null)
-          }
-        }}
-        scannerId={manage.subdirScannerId ?? 0}
-        onConfirm={(paths) => {
-          if (manage.subdirScannerId) {
-            void manage.handleStartScan(manage.subdirScannerId, paths)
-          }
-        }}
       />
     </div>
   )

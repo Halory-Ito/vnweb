@@ -5,7 +5,7 @@ import {
   FolderIcon,
   Gamepad2Icon,
   LayersIcon,
-  ListChecksIcon,
+  ChevronRightIcon,
   PencilIcon,
   PlayIcon,
   SquareIcon,
@@ -57,7 +57,12 @@ function ScanDirectoryRowComponent({
   const ModeIcon = item.scanMode === 0 ? LayersIcon : FileCode2Icon
 
   return (
-    <div className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+    <div
+      onDoubleClick={(event) => {
+        if (event.target instanceof Element && !event.target.closest('button')) onSubdirs(item.id)
+      }}
+      className="flex cursor-pointer flex-col gap-3 py-3.5 select-none first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+    >
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <div className="bg-muted/60 text-muted-foreground border-border/60 mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border">
           <FolderIcon className="size-4.5" />
@@ -85,13 +90,15 @@ function ScanDirectoryRowComponent({
                 <span>含角色</span>
               </span>
             ) : null}
-            <span className="bg-muted/50 dark:bg-muted/35 text-muted-foreground inline-flex items-center gap-2 rounded-md px-2 py-0.5">
-              <Progress
-                value={progressValue}
-                className={cn('h-1.5 w-14 sm:w-16', SCAN_PROGRESS_INDICATOR_CLASS[status.tone])}
-              />
-              <span>{progressValue}%</span>
-            </span>
+            {status.tone !== 'done' && (
+              <span className="bg-muted/50 dark:bg-muted/35 text-muted-foreground inline-flex items-center gap-2 rounded-md px-2 py-0.5">
+                <Progress
+                  value={progressValue}
+                  className={cn('h-1.5 w-14 sm:w-16', SCAN_PROGRESS_INDICATOR_CLASS[status.tone])}
+                />
+                <span>{progressValue}%</span>
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -126,14 +133,13 @@ function ScanDirectoryRowComponent({
                 type="button"
                 variant="outline"
                 size="icon-sm"
-                disabled={busy || !ready}
                 onClick={() => onSubdirs(item.id)}
-                aria-label="选择子目录"
+                aria-label={`进入目录 ${item.directory}`}
               >
-                <ListChecksIcon className="size-4" />
+                <ChevronRightIcon className="size-4" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>选择子目录</TooltipContent>
+            <TooltipContent>进入目录</TooltipContent>
           </Tooltip>
 
           <Tooltip>

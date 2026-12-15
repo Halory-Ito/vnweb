@@ -2,13 +2,16 @@ import dayjs from 'dayjs'
 import { eq, inArray } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
+import { z } from 'zod'
 
 import { ScanErrorTable, ScannerTable } from '@/db/schema'
+import { normalizeScanGameId } from '@/features/scan/lib/scan-correction'
 import { db } from '@/lib/drizzle'
 import { getCharacterProvider } from '@/lib/providers/characters'
 import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
 import {
   collectScanCandidates,
+  readScanFolder,
   isAccessibleDirectory,
   isSubPathInsideRoot,
   mergeExcludePatterns,
@@ -31,7 +34,15 @@ import { canSyncCharacters } from '@/lib/server/vndb-character-sync'
 import type { ScanPreviewItem } from '@/features/scan/types'
 type StartScanPayload = {
   selectedPaths?: string[]
+  folder?: string
+  correction?: unknown
 }
+
+const correctionSchema = z.object({
+  mode: z.enum(['keyword', 'externalId']),
+  value: z.string().trim().min(1).max(256),
+  provider: z.string().min(1),
+})
 
 async function clearPreviousScanErrors(
   scannerDirectory: string,
@@ -109,6 +120,24 @@ const startScan = async (req: NextRequest, context: { params: Promise<{ id: stri
     if (!(await isPlatformEnabledOnServer(scanner.provider, 'game-metadata'))) {
       return NextResponse.json({ error: '请先启用或更换扫描数据源' }, { status: 400 })
     }
+    let keyword: string | undefined
+    let correctedId: string | undefined
+    if (body.correction !== undefined) {
+      const parsed = correctionSchema.safeParse(body.correction)
+      if (!parsed.success || selectedPaths.length !== 1) {
+        return NextResponse.json({ error: '请为单个目录填写识别信息' }, { status: 400 })
+      }
+      const { provider, mode, value } = parsed.data
+      if (provider !== scanner.provider) {
+        return NextResponse.json({ error: '扫描数据源已变更，请重新打开失败列表' }, { status: 409 })
+      }
+      if (mode === 'keyword') keyword = value
+      else {
+        const normalized = normalizeScanGameId(provider, value)
+        if (!normalized) return NextResponse.json({ error: '游戏 ID 格式不正确' }, { status: 400 })
+        correctedId = normalized
+      }
+    }
     const controller = registerRunningScan(scannerId)
     if (!controller) {
       return NextResponse.json({ error: '该扫描目录正在扫描中' }, { status: 409 })
@@ -126,17 +155,43 @@ const startScan = async (req: NextRequest, context: { params: Promise<{ id: stri
 
     let targets: ScanCandidate[] = []
     try {
-      targets = await collectScanCandidates(
-        scanner.directory,
-        scanner.scanMode ?? 0,
-        excludes,
-        controller.signal,
-      )
-      if (isPartialScan) {
-        const selected = new Set(selectedPaths.map(normalizePathForCompare))
-        targets = targets.filter((item) => selected.has(normalizePathForCompare(item.dirPath)))
-        if (targets.length !== selected.size)
-          return NextResponse.json({ error: '所选目录已失效，请重新选择' }, { status: 400 })
+      if (body.folder !== undefined) {
+        if (typeof body.folder !== 'string' || !isPartialScan || body.correction !== undefined)
+          return NextResponse.json({ error: '请选择有效的扫描目录' }, { status: 400 })
+        const folder = await readScanFolder(scanner.directory, body.folder, excludes).catch(
+          () => null,
+        )
+        if (!folder)
+          return NextResponse.json({ error: '目录无法访问，请刷新后重试' }, { status: 400 })
+        const selected = new Set(selectedPaths)
+        const roots = selected.has(folder.directory)
+          ? [folder.directory]
+          : folder.subdirs.filter((entry) => selected.has(entry.path)).map((entry) => entry.path)
+        if (roots.length !== selected.size)
+          return NextResponse.json({ error: '所选目录已失效，请刷新后重试' }, { status: 400 })
+        for (const root of roots) {
+          controller.signal.throwIfAborted()
+          const games = await collectScanCandidates(
+            root,
+            scanner.scanMode ?? 0,
+            excludes,
+            controller.signal,
+          )
+          for (const game of games) targets.push(game)
+        }
+      } else {
+        targets = await collectScanCandidates(
+          scanner.directory,
+          scanner.scanMode ?? 0,
+          excludes,
+          controller.signal,
+        )
+        if (isPartialScan) {
+          const selected = new Set(selectedPaths.map(normalizePathForCompare))
+          targets = targets.filter((item) => selected.has(normalizePathForCompare(item.dirPath)))
+          if (targets.length !== selected.size)
+            return NextResponse.json({ error: '所选目录已失效，请重新选择' }, { status: 400 })
+        }
       }
     } catch (error) {
       if (isAbortError(error) || controller.signal.aborted) {
@@ -186,7 +241,9 @@ const startScan = async (req: NextRequest, context: { params: Promise<{ id: stri
       const recordTimestamp = dayjs().toISOString()
       try {
         const provider = scanner.provider
-        const externalId = await searchGameIdByProvider(provider, candidate.name, controller.signal)
+        const externalId =
+          correctedId ??
+          (await searchGameIdByProvider(provider, keyword ?? candidate.name, controller.signal))
         if (!externalId) throw new Error('未匹配到游戏')
         const gameInfo = await fetchGameInfoByProvider(provider, externalId, controller.signal)
         controller.signal.throwIfAborted()

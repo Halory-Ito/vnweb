@@ -127,6 +127,46 @@ export async function isAccessibleDirectory(dirPath: string): Promise<boolean> {
   }
 }
 
+/** 只接受扫描根目录下实际存在、未被排除的普通目录。 */
+async function resolveScanFolder(root: string, relative: string, excludes: string[]) {
+  let current = path.resolve(root)
+  if (isExcludedDirectory(path.basename(current), current, excludes)) return null
+  if (!relative) return current
+  for (const name of relative.split('/')) {
+    if (!name || name === '.' || name === '..' || /[\\:]/.test(name) || name.includes('\0'))
+      return null
+    const entries = await fs.readdir(/*turbopackIgnore: true*/ current, { withFileTypes: true })
+    if (
+      !entries.some(
+        (entry) => entry.name === name && entry.isDirectory() && !entry.isSymbolicLink(),
+      )
+    )
+      return null
+    current = path.join(current, name)
+    if (isExcludedDirectory(name, current, excludes)) return null
+  }
+  return current
+}
+
+export async function readScanFolder(root: string, relative: string, excludes: string[]) {
+  const directory = await resolveScanFolder(root, relative, excludes)
+  if (!directory) return null
+  const entries = await fs.readdir(/*turbopackIgnore: true*/ directory, { withFileTypes: true })
+  const subdirs = entries
+    .filter(
+      (entry) =>
+        entry.isDirectory() &&
+        !entry.isSymbolicLink() &&
+        !isExcludedDirectory(entry.name, path.join(directory, entry.name), excludes),
+    )
+    .map((entry) => ({ name: entry.name, path: path.join(directory, entry.name) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }))
+  const executable = entries.find(
+    (entry) => entry.isFile() && path.extname(entry.name).toLowerCase() === '.exe',
+  )?.name
+  return { directory, subdirs, executable }
+}
+
 async function collectByExe(
   root: string,
   scanMode: number,

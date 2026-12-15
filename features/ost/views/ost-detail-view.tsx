@@ -17,7 +17,7 @@ export function OstDetailView({ ostId }: { ostId: number }) {
   const player = useSongPlayer(manage.filteredItems, manage.ostItem ?? undefined)
 
   return (
-    <div className="max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-scroll p-4 pb-40 sm:p-5 sm:pb-40">
+    <div className="max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-scroll p-4 pt-3 pb-40 sm:p-5 sm:pt-4 sm:pb-40">
       <OstAlbumHero
         ostId={ostId}
         ostItem={manage.ostItem}

@@ -12,6 +12,12 @@ export type ScannerItem = {
   updatedAt: string | null
 }
 
+export type ScanCorrection = {
+  provider: string
+  mode: 'keyword' | 'externalId'
+  value: string
+}
+
 export type ScanErrorItem = {
   id: number
   directory: string
@@ -30,10 +36,11 @@ export type ScanGlobalSettings = {
 export type SubdirItem = {
   name: string
   path: string
-  hasExe: boolean
+  hasExe?: boolean
 }
 
 export type SubdirListResponse = {
+  executable?: string
   directory: string
   scanMode: number
   subdirs: SubdirItem[]

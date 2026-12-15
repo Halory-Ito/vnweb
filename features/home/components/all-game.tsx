@@ -17,7 +17,6 @@ import { cn } from '@/lib/utils'
 
 type AllGameProps = SelectableGameProps & {
   loading?: boolean
-  animateCards?: boolean
   gameCards: GameCardsData
   title?: string
   headerVariant?: 'card' | 'plain' | 'folder'
@@ -27,7 +26,6 @@ type AllGameProps = SelectableGameProps & {
 
 const AllGame = ({
   loading,
-  animateCards,
   gameCards,
   title = '所有游戏',
   headerVariant = 'card',
@@ -71,7 +69,6 @@ const AllGame = ({
         ) : items.length ? (
           <SelectableGameGrid
             games={items}
-            animateCards={animateCards}
             selectedGameIds={selectedGameIds}
             selectionMode={selectionMode}
             onToggleSelect={onToggleSelect}

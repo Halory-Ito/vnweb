@@ -68,7 +68,7 @@ const getVndbById = async (req: NextRequest) => {
     data: {
       filters: ['id', '=', vnId],
       fields:
-        'title, alttitle, aliases, released, image.url, description, tags{name}, developers{name}, platforms, extlinks{label,url}',
+        'title, alttitle, titles{lang, title, official, main}, aliases, released, image.url, description, tags{name}, developers{name}, platforms, extlinks{label,url}',
       results: 1,
     },
   })

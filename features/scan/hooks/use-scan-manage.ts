@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
-import { getOverallScanSummary, getScanErrorMessage } from '../lib/scan-helpers'
+import { getScanErrorMessage } from '../lib/scan-helpers'
 import {
   createScannerApi,
   deleteScanErrorApi,
@@ -60,7 +60,6 @@ export function useScanManage() {
   })
 
   const scanners = useMemo(() => scannersQuery.data?.scanners ?? [], [scannersQuery.data])
-  const totalGameCount = scannersQuery.data?.totalGameCount ?? 0
   const failedItems = useMemo(() => errorsQuery.data ?? [], [errorsQuery.data])
   const excludePaths = useMemo(() => settingsQuery.data?.excludePaths ?? [], [settingsQuery.data])
 
@@ -73,11 +72,6 @@ export function useScanManage() {
     }
     return next
   }, [localScanningIds, scanners])
-
-  const summary = useMemo(
-    () => getOverallScanSummary(scanners, activeScanningIds),
-    [scanners, activeScanningIds],
-  )
 
   const invalidateAfterScan = useCallback(async () => {
     await Promise.all([
@@ -133,6 +127,7 @@ export function useScanManage() {
       updateScanSettingsApi({ excludePaths: nextExcludePaths }),
     onSuccess: async (saved) => {
       queryClient.setQueryData(['scan', 'settings'], saved)
+      void queryClient.invalidateQueries({ queryKey: ['scan', 'subdirs'] })
       setGlobalSettingOpen(false)
       toast.success('全局设置已保存')
     },
@@ -187,19 +182,13 @@ export function useScanManage() {
     [scanners],
   )
 
-  const openSubdirDialog = useCallback((id: number) => {
-    setSubdirScannerId(id)
-  }, [])
-
   return {
     scanners,
     readyIds,
-    totalGameCount,
     failedItems,
     excludePaths,
     enabledProviders,
     activeScanningIds,
-    summary,
     isLoadingScanners: scannersQuery.isPending,
     isScannersError: scannersQuery.isLoadingError,
     scannersErrorMessage: scannersQuery.error
@@ -230,7 +219,6 @@ export function useScanManage() {
     openCreateDialog,
     openEditDialog,
     openDeleteDialog,
-    openSubdirDialog,
     saveScanner: (values: ScannerFormValues) => saveScannerMutation.mutate(values),
     confirmDeleteScanner: () => {
       if (deleteTarget) {

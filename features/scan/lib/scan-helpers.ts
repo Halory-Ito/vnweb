@@ -61,38 +61,3 @@ export function getScannerStatus(
   }
   return { label: '未开始', tone: 'idle' }
 }
-
-/** 计算全局扫描进度与真实状态标签。 */
-export function getOverallScanSummary(
-  scanners: ScannerItem[],
-  activeIds: Set<number>,
-): { progress: number; label: string; tone: ScanStatusTone } {
-  if (scanners.length === 0) {
-    return { progress: 0, label: '未配置', tone: 'idle' }
-  }
-
-  const totalWeight = scanners.reduce((sum, item) => sum + Math.max(item.gameCount ?? 0, 1), 0)
-  const progress =
-    totalWeight === 0
-      ? 0
-      : Math.floor(
-          scanners.reduce(
-            (sum, item) => sum + (item.progress ?? 0) * Math.max(item.gameCount ?? 0, 1),
-            0,
-          ) / totalWeight,
-        )
-
-  if (activeIds.size > 0) {
-    return { progress, label: '扫描中', tone: 'running' }
-  }
-
-  if (scanners.every((item) => (item.progress ?? 0) >= 100)) {
-    return { progress: 100, label: '已完成', tone: 'done' }
-  }
-
-  if (scanners.some((item) => (item.progress ?? 0) > 0)) {
-    return { progress, label: '部分完成', tone: 'partial' }
-  }
-
-  return { progress: 0, label: '待扫描', tone: 'idle' }
-}

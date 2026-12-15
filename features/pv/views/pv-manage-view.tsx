@@ -24,7 +24,7 @@ export function PvManageView() {
   }
 
   return (
-    <div className="flex h-full max-h-[100cqh] w-full flex-col gap-5 overflow-hidden p-4 sm:p-5">
+    <div className="flex h-full max-h-[100cqh] w-full flex-col gap-5 overflow-hidden p-4 pt-3 sm:p-5 sm:pt-4">
       <PvSearchToolbar
         keyword={pv.keyword}
         categories={pv.categories}

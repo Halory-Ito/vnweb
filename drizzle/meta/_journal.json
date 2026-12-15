@@ -29,6 +29,13 @@
       "when": 1797040659852,
       "tag": "0003_page_performance",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797335090628,
+      "tag": "0004_discover_lookup",
+      "breakpoints": true
     }
   ]
 }

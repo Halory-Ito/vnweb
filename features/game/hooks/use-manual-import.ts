@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 
+import { useImportEditor } from './use-import-editor'
 import { recordActivityQueryKey } from '@/api/record'
 import {
   createGameInfoApi,
@@ -24,17 +25,6 @@ export function lookupErrorMessage(error: unknown, fallback: string) {
   if (typeof message === 'string' && message.trim()) return message
   if (!error.response) return '请求失败，请检查网络连接后重试'
   return fallback
-}
-
-type GameInfoFormValues = {
-  name: string
-  nameCn: string
-  date: string
-  cover: string
-  summary: string
-  tags: string
-  developer: string
-  publisher: string
 }
 
 export function useManualImport({
@@ -58,32 +48,18 @@ export function useManualImport({
   const [searchPage, setSearchPage] = useState<number>(1)
   const [searchTotal, setSearchTotal] = useState<number>(0)
   const [searchResults, setSearchResults] = useState<GameSearchItem[]>([])
-  const [gameInfo, setGameInfo] = useState<GameInfo | null>(null)
-  const [editableGameInfo, setEditableGameInfo] = useState<GameInfoFormValues | null>(null)
-
+  const { loadEditor, editableGameInfo, handleFormValueChange, handleConfirm } = useImportEditor(
+    (info) => save.mutate(info),
+  )
   useEffect(() => {
     setGameId('')
-    setGameInfo(null)
-    setEditableGameInfo(null)
+    loadEditor(null)
     setSearchResults([])
     setSearchTotal(0)
     setSearchPage(1)
     setSearchResultDialogOpen(false)
     setEditDialogOpen(false)
   }, [activeProvider])
-  const toFormValues = (info: GameInfo): GameInfoFormValues => {
-    return {
-      name: info.name,
-      nameCn: info.nameCn,
-      date: info.date,
-      cover: info.cover,
-      summary: info.summary,
-      tags: info.tags.join(', '),
-      developer: info.developer,
-      publisher: info.publisher,
-    }
-  }
-
   const identify = useMutation({
     networkMode: 'always',
     mutationFn: async (id: string) => ({
@@ -97,8 +73,7 @@ export function useManualImport({
         toast.error('未找到对应的游戏信息')
         return
       }
-      setGameInfo(res)
-      setEditableGameInfo(toFormValues(res))
+      loadEditor(res)
       setSearchDialogOpen(false)
       setEditDialogOpen(true)
     },
@@ -145,18 +120,6 @@ export function useManualImport({
     clearSearchResultDialog()
   }
 
-  const handleFormValueChange = (field: keyof GameInfoFormValues, value: string) => {
-    setEditableGameInfo((prev) => {
-      if (prev === null) {
-        return prev
-      }
-      return {
-        ...prev,
-        [field]: value,
-      }
-    })
-  }
-
   const save = useMutation({
     mutationFn: (nextGameInfo: GameInfo) =>
       createGameInfoApi(nextGameInfo, { provider: activeProvider, externalId: gameId.trim() }),
@@ -171,33 +134,10 @@ export function useManualImport({
       router.refresh()
       toast.success('添加成功')
     },
-    onError: () => {
-      toast.error('添加失败，请稍后重试')
+    onError: (error) => {
+      toast.error(lookupErrorMessage(error, '添加失败，请稍后重试'))
     },
   })
-  const handleConfirm = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (gameInfo === null || editableGameInfo === null) {
-      return
-    }
-
-    const nextGameInfo: GameInfo = {
-      ...gameInfo,
-      name: editableGameInfo.name,
-      nameCn: editableGameInfo.nameCn,
-      date: editableGameInfo.date,
-      cover: editableGameInfo.cover,
-      summary: editableGameInfo.summary,
-      tags: editableGameInfo.tags
-        .split(',')
-        .map((tag) => tag.trim())
-        .filter((tag) => tag.length > 0),
-      developer: editableGameInfo.developer,
-      publisher: editableGameInfo.publisher,
-    }
-
-    save.mutate(nextGameInfo)
-  }
   return {
     gameName,
     setGameName,

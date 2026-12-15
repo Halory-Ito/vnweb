@@ -16,7 +16,7 @@ export function OstManageView() {
   const batch = useOstBatchDelete(manage.items)
 
   return (
-    <div className="max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-scroll p-4 sm:p-5">
+    <div className="max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-scroll p-4 pt-3 sm:p-5 sm:pt-4">
       <OstSearchToolbar
         keywordInput={manage.keywordInput}
         onKeywordInputChange={manage.setKeywordInput}

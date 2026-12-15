@@ -2,8 +2,9 @@
 
 import { useCharacterDownload } from '../hooks/use-character-download'
 import { ScanDirectoryRow } from './scan-directory-row'
+import { ScanSubdirs } from './scan-subdirs'
 import { Button } from '@/components/ui/button'
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
+import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 
@@ -18,9 +19,10 @@ type ScanDirectoryListProps = {
   errorMessage: string
   onRetry: () => void
   onAdd: () => void
-  onStart: (id: number) => void
+  onStart: (id: number, paths?: string[], folder?: string) => void
   onStop: (id: number) => void
-  onSubdirs: (id: number) => void
+  activeId: number | null
+  onSubdirs: (id: number | null) => void
   onEdit: (id: number) => void
   onDelete: (id: number) => void
 }
@@ -36,11 +38,30 @@ export function ScanDirectoryList({
   onAdd,
   onStart,
   onStop,
+  activeId,
   onSubdirs,
   onEdit,
   onDelete,
 }: ScanDirectoryListProps) {
   const canDownload = useCharacterDownload()
+  const active = scanners.find((item) => item.id === activeId)
+  if (active && !isLoading && !isError) {
+    return (
+      <section
+        aria-label="扫描目录"
+        className="dark:border-input dark:bg-input/20 rounded-xl border p-4 sm:p-6"
+      >
+        <ScanSubdirs
+          key={JSON.stringify([active.id, active.directory, active.scanMode, active.excludeDirs])}
+          scanner={active}
+          disabled={!readyIds.has(active.id) || activeScanningIds.size > 0}
+          onBack={() => onSubdirs(null)}
+          onStop={activeScanningIds.has(active.id) ? () => onStop(active.id) : undefined}
+          onStart={onStart}
+        />
+      </section>
+    )
+  }
   return (
     <section
       aria-labelledby="scan-directory-list-title"
@@ -97,11 +118,6 @@ export function ScanDirectoryList({
             <EmptyHeader>
               <EmptyTitle>暂无扫描目录</EmptyTitle>
             </EmptyHeader>
-            <EmptyContent>
-              <Button type="button" variant="outline" onClick={onAdd}>
-                添加扫描目录
-              </Button>
-            </EmptyContent>
           </Empty>
         ) : (
           <div className="enter-list divide-border/60 divide-y">

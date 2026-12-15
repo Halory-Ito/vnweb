@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { getScanErrorMessage } from '../lib/scan-helpers'
 import { discardScanApi, importScanApi, startScannerApi, stopScannerApi } from '../scan-api'
 
-import type { ScannerItem, ScanErrorItem, ScanPreviewItem } from '../types'
+import type { ScannerItem, ScanCorrection, ScanErrorItem, ScanPreviewItem } from '../types'
 
 type Options = {
   scanners: ScannerItem[]
@@ -17,7 +17,7 @@ type Options = {
   setFailedDialogOpen: (open: boolean) => void
   invalidateAfterScan: () => Promise<void>
 }
-type Job = { id: number; selectedPaths?: string[] }
+type Job = { id: number; selectedPaths?: string[]; folder?: string; correction?: ScanCorrection }
 type Batch = { jobs: Job[]; kind: 'single' | 'all' | 'retry' }
 
 export function useScanReview({
@@ -54,17 +54,23 @@ export function useScanReview({
       await invalidateAfterScan()
     },
   })
+  const [batchPosition, setBatchPosition] = useState<string | null>(null)
   const scan = useMutation({
     retry: false,
-    mutationFn: async ({ jobs }: Batch) => {
+    mutationFn: async ({ jobs, kind }: Batch) => {
       const items: ScanPreviewItem[] = []
       cancelled.current = false
       let completed = 0
-      for (const job of jobs) {
+      for (const [index, job] of jobs.entries()) {
         if (cancelled.current) break
+        if (kind === 'all' && jobs.length > 1) setBatchPosition(`${index + 1}/${jobs.length}`)
         setLocalScanningIds([job.id])
         try {
-          const result = await startScannerApi(job.id, { selectedPaths: job.selectedPaths })
+          const result = await startScannerApi(job.id, {
+            selectedPaths: job.selectedPaths,
+            folder: job.folder,
+            correction: job.correction,
+          })
           if (result.aborted) {
             cancelled.current = true
             break
@@ -88,6 +94,7 @@ export function useScanReview({
       } else if (completed && !cancelled.current) toast.info('未发现包含可执行文件的游戏目录')
     },
     onSettled: async () => {
+      setBatchPosition(null)
       setLocalScanningIds([])
       await client.invalidateQueries({ queryKey: ['scan'] })
     },
@@ -103,7 +110,15 @@ export function useScanReview({
     if (!jobs.length) return toast.error('没有已启用数据源的扫描目录')
     scan.mutate({ ...batch, jobs })
   }
-  function handleRetryFailed(single?: ScanErrorItem) {
+  function handleRetryFailed(single?: ScanErrorItem, correction?: ScanCorrection) {
+    if (single && correction) {
+      if (!single.scannerId) return
+      run({
+        kind: 'retry',
+        jobs: [{ id: single.scannerId, selectedPaths: [single.directory], correction }],
+      })
+      return
+    }
     const grouped = new Map<number, Set<string>>()
     for (const item of single ? [single] : failedItems) {
       if (!item.scannerId) continue
@@ -127,10 +142,11 @@ export function useScanReview({
   return {
     preview,
     isImporting: confirm.isPending,
+    batchPosition,
     isScanningAll: scan.isPending && scan.variables?.kind === 'all',
     isRetryingErrors: scan.isPending && scan.variables?.kind === 'retry',
-    handleStartScan: (id: number, selectedPaths?: string[]) =>
-      run({ kind: 'single', jobs: [{ id, selectedPaths }] }),
+    handleStartScan: (id: number, selectedPaths?: string[], folder?: string) =>
+      run({ kind: 'single', jobs: [{ id, selectedPaths, folder }] }),
     handleScanAll: () => run({ kind: 'all', jobs: scanners.map(({ id }) => ({ id })) }),
     handleStopScan: (id: number) => {
       cancelled.current = true

@@ -7,6 +7,7 @@ import {
   collectScanCandidates,
   isAccessibleDirectory,
   mergeExcludePatterns,
+  readScanFolder,
 } from '@/lib/server/scan-fs'
 import { readScanSettings } from '@/lib/server/scan-settings'
 
@@ -41,6 +42,13 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
     const globalSettings = await readScanSettings()
     const excludes = mergeExcludePatterns(excludeDirs, globalSettings.excludePaths)
+    const folder = _req.nextUrl.searchParams.get('folder')
+    if (folder !== null) {
+      const result = await readScanFolder(directory, folder, excludes).catch(() => null)
+      if (!result)
+        return NextResponse.json({ error: '目录已失效、被排除或无法访问' }, { status: 404 })
+      return NextResponse.json({ data: { ...result, scanMode: scanMode ?? 0 } })
+    }
     const candidates = await collectScanCandidates(directory, scanMode ?? 0, excludes)
 
     return NextResponse.json({

@@ -2,6 +2,7 @@
 
 import { Loader2Icon, RefreshCcwIcon, Trash2Icon } from 'lucide-react'
 
+import { ScanCorrectionDialog } from './scan-correction-dialog'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -14,7 +15,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
-import type { ScanErrorItem } from '../types'
+import type { ScanErrorItem, ScannerItem, ScanCorrection } from '../types'
 
 type ScanErrorsDialogProps = {
   open: boolean
@@ -25,7 +26,8 @@ type ScanErrorsDialogProps = {
   isAnyScanning: boolean
   onOpenChange: (open: boolean) => void
   onRetryAll: () => void
-  onRetryItem: (item: ScanErrorItem) => void
+  scanners: ScannerItem[]
+  onRetryItem: (item: ScanErrorItem, correction?: ScanCorrection) => void
   onDeleteItem: (id: number) => void
   onClearAll: () => void
 }
@@ -39,6 +41,7 @@ export function ScanErrorsDialog({
   isAnyScanning,
   onOpenChange,
   onRetryAll,
+  scanners,
   onRetryItem,
   onDeleteItem,
   onClearAll,
@@ -50,7 +53,9 @@ export function ScanErrorsDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>失败列表</DialogTitle>
-          <DialogDescription className="sr-only">查看或重试本次扫描失败的项目</DialogDescription>
+          <DialogDescription className="sr-only">
+            查看失败原因、修改识别信息或重试扫描
+          </DialogDescription>
         </DialogHeader>
 
         <div className="max-h-72 overflow-y-auto">
@@ -73,6 +78,12 @@ export function ScanErrorsDialog({
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
+                    <ScanCorrectionDialog
+                      item={item}
+                      provider={scanners.find((scanner) => scanner.id === item.scannerId)?.provider}
+                      disabled={retryDisabled}
+                      onRetry={onRetryItem}
+                    />
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button

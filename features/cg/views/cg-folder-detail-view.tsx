@@ -87,7 +87,7 @@ export function CgFolderDetailView({ gameId }: { gameId: number }) {
   return (
     <div
       className={cn(
-        'max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 sm:p-5',
+        'max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 pt-3 sm:p-5 sm:pt-4',
         batch.selectedCount > 0 && 'pb-20',
       )}
     >

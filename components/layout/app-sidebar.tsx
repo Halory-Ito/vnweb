@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useSelectedLayoutSegment } from 'next/navigation'
 import { memo } from 'react'
 
-import { isActiveSection, primaryNavigation, settingsNavigation } from './app-navigation'
+import { footerNavigation, isActiveSection, primaryNavigation } from './app-navigation'
 import {
   Sidebar,
   SidebarContent,
@@ -107,11 +107,14 @@ export default function AppSideBar() {
       </SidebarContent>
 
       <SidebarFooter className="items-center pb-4">
-        <SidebarMenu className="gap-4 p-4">
-          <SidebarIconButton
-            item={settingsNavigation}
-            isActive={isActiveSection(section, settingsNavigation.href)}
-          />
+        <SidebarMenu className="flex flex-col items-center gap-1 p-4">
+          {footerNavigation.map((item) => (
+            <SidebarIconButton
+              key={item.title}
+              item={item}
+              isActive={isActiveSection(section, item.href)}
+            />
+          ))}
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>

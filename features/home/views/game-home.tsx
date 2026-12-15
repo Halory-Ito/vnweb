@@ -170,7 +170,6 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
       ) : loading || activeFolder === undefined || home.visibleGames.length > 0 || hybrid ? (
         <AllGame
           loading={loading}
-          animateCards={home.gameCardsQuery.isFetchedAfterMount}
           title={folderTitle}
           headerVariant={hybrid ? hybridHeader : 'card'}
           showSearch={!isGroupedGridRoot}

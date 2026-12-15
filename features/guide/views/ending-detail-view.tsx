@@ -195,7 +195,7 @@ export function EndingDetailView({ gameId, routeId, endingId }: EndingDetailView
 
   return (
     <motion.div
-      className="max-h-[100cqh] w-full space-y-4 overflow-y-auto p-4"
+      className="max-h-[100cqh] w-full space-y-4 overflow-y-auto p-4 pt-3 sm:pt-4"
       variants={containerVariants}
       initial={reducedMotion ? false : 'hidden'}
       animate="visible"

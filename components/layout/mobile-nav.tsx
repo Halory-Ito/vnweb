@@ -5,7 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useSelectedLayoutSegment } from 'next/navigation'
 
-import { isActiveSection, primaryNavigation, settingsNavigation } from './app-navigation'
+import { footerNavigation, isActiveSection, primaryNavigation } from './app-navigation'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -21,7 +21,7 @@ import { mobileNavOpenAtom, useSharedHeaderDropdownMenu } from '@/hooks/use-head
 import { resolveAppIconSrc } from '@/lib/settings/app-settings'
 import { cn } from '@/lib/utils'
 
-const navItems = [...primaryNavigation, settingsNavigation]
+const navItems = [...primaryNavigation, ...footerNavigation]
 
 export default function MobileNav({ showTrigger }: { showTrigger: boolean }) {
   const section = useSelectedLayoutSegment()
@@ -54,7 +54,7 @@ export default function MobileNav({ showTrigger }: { showTrigger: boolean }) {
             <span className="truncate">{appSettings.name}</span>
           </SheetTitle>
           <SheetDescription className="sr-only">
-            站点主导航，包含主页、游戏库、记录、扫描、角色、攻略、CG、PV、OST、摘录与设置等入口
+            站点主导航，包含主页、游戏库、发现、记录、角色、攻略、CG、PV、OST、摘录、扫描与设置等入口
           </SheetDescription>
         </SheetHeader>
         <nav className="flex-1 overflow-y-auto p-4">
