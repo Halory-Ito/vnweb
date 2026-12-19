@@ -1,36 +1,26 @@
 'use client'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
-import {
-  EMPTY_PV_FILTERS,
-  EMPTY_PV_METADATA,
-  filterPvs,
-  getPvCategories,
-  getPvCategoryName,
-  getPvFilterValue,
-  PV_LIBRARY_FILTERS,
-} from '../lib/pv-library'
+import { EMPTY_PV_FILTERS, EMPTY_PV_METADATA, getPvCategoryName } from '../lib/pv-library'
 import { readPvDuration } from '../lib/read-pv-duration'
-import { resolvePvShortUrl } from '../lib/video-resolver'
-import { createPvManageItem, deletePvManageItem, getPvManageList, updatePvManageItem } from '@/api'
-import { useDebounce } from '@/hooks/use-debounce'
+import { uploadPvCover } from '../pv-api'
+import { usePvPages } from './use-pv-pages'
+import { createPvManageItem, deletePvManageItem, updatePvManageItem } from '@/api'
 import { gameOptionsQuery } from '@/lib/game-library-queries'
 
 import type { PvCategoryFilter, PvFilterKey, PvFilters } from '../lib/pv-library'
 import type { PvFormState, PvItem } from '../types'
 
-const PAGE_SIZE = 12
-const EMPTY_ITEMS: PvItem[] = []
 const DEFAULT_FORM: PvFormState = { gameId: '', name: '', url: '', metadata: EMPTY_PV_METADATA }
 
 export function usePvManage() {
   const queryClient = useQueryClient()
+  const uploadCover = useMutation({ mutationFn: uploadPvCover, gcTime: 0 })
   const [keyword, setKeyword] = useState('')
   const [category, setCategory] = useState<PvCategoryFilter>(null)
   const [filters, setFilters] = useState<PvFilters>(EMPTY_PV_FILTERS)
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [creating, setCreating] = useState(false)
   const [activeId, setActiveId] = useState<number | null>(null)
   const [editingPreview, setEditingPreview] = useState(false)
@@ -42,64 +32,10 @@ export function usePvManage() {
     ...gameOptionsQuery,
     enabled: creating || editingPreview,
   })
-  const query = useQuery({ queryKey: ['pv-manage'], queryFn: () => getPvManageList() })
-  const allItems = query.data?.items ?? EMPTY_ITEMS
-  const categories = useMemo(() => getPvCategories(allItems), [allItems])
-  const activeCategory = category && !categories.includes(category) ? null : category
-  const activeItem = allItems.find((item) => item.id === activeId) ?? null
-  const search = useDebounce(keyword.trim().toLowerCase(), 250)
-
-  const searched = useMemo(
-    () =>
-      search
-        ? allItems.filter((item) =>
-            [item.name, item.url, item.gameName, item.gameNameCn].some((value) =>
-              value?.toLowerCase().includes(search),
-            ),
-          )
-        : allItems,
-    [allItems, search],
-  )
-
-  const filtered = useMemo(
-    () => filterPvs(searched, activeCategory, filters),
-    [searched, activeCategory, filters],
-  )
-  const categoryCounts = useMemo(() => {
-    const byCategory: Record<string, number> = {}
-    let uncategorized = 0
-    for (const item of searched) {
-      const name = getPvCategoryName(item.metadata?.category)
-      if (name) {
-        byCategory[name] = (byCategory[name] ?? 0) + 1
-      } else {
-        uncategorized += 1
-      }
-    }
-    return { total: searched.length, uncategorized, byCategory }
-  }, [searched])
-  const activeFilterCount = useMemo(
-    () => Object.values(filters).filter(Boolean).length + (activeCategory !== null ? 1 : 0),
-    [filters, activeCategory],
-  )
-  const filterOptions = useMemo(
-    () =>
-      Object.fromEntries(
-        PV_LIBRARY_FILTERS.map(({ key }) => [
-          key,
-          [
-            ...new Set(
-              allItems
-                .map((item) => getPvFilterValue(item, key))
-                .filter((value): value is string => Boolean(value)),
-            ),
-          ].sort((left, right) =>
-            key === 'year' ? right.localeCompare(left) : left.localeCompare(right, 'zh-CN'),
-          ),
-        ]),
-      ) as Record<PvFilterKey, string[]>,
-    [allItems],
-  )
+  const pages = usePvPages(keyword, category, filters)
+  const activeItem = pages.items.find((item) => item.id === activeId) ?? null
+  const activeFilterCount =
+    Object.values(filters).filter(Boolean).length + Number(pages.category !== null)
   const gameOptions = useMemo(
     () => gameCards?.map((game) => ({ id: String(game.id), label: game.title })) ?? [],
     [gameCards],
@@ -107,23 +43,19 @@ export function usePvManage() {
 
   function updateKeyword(value: string) {
     setKeyword(value)
-    setVisibleCount(PAGE_SIZE)
   }
 
   function updateCategory(value: PvCategoryFilter) {
     setCategory(value)
-    setVisibleCount(PAGE_SIZE)
   }
 
   function updateFilter(key: PvFilterKey, value: string) {
     setFilters((current) => ({ ...current, [key]: value }))
-    setVisibleCount(PAGE_SIZE)
   }
 
   function resetFilters() {
     setCategory(null)
     setFilters(EMPTY_PV_FILTERS)
-    setVisibleCount(PAGE_SIZE)
   }
 
   function openCreate() {
@@ -145,18 +77,15 @@ export function usePvManage() {
     setActiveId(item.id)
   }
 
-  async function updateUrl(url: string) {
-    setForm((current) => ({ ...current, url }))
-    const trimmed = url.trim()
-    if (!/^https?:\/\//i.test(trimmed)) return
-    try {
-      const resolvedUrl = await resolvePvShortUrl(trimmed)
-      if (resolvedUrl) {
-        setForm((current) => (current.url === url ? { ...current, url: resolvedUrl } : current))
-      }
-    } catch {
-      // Keep the entered URL if it cannot be resolved.
-    }
+  function updateUrl(url: string) {
+    setForm((current) => ({
+      ...current,
+      url,
+      metadata:
+        current.url && current.url !== url
+          ? { ...current.metadata, publishedAt: '', uploader: '', year: '' }
+          : current.metadata,
+    }))
   }
 
   function fillDuration(duration: number) {
@@ -195,7 +124,8 @@ export function usePvManage() {
         !activeItem && form.metadata.duration === null
           ? { ...form.metadata, duration: await readPvDuration(url) }
           : form.metadata
-      const payload = { gameId, name, url, metadata }
+      const cover = form.coverFile ? await uploadCover.mutateAsync(form.coverFile) : metadata.cover
+      const payload = { gameId, name, url, metadata: { ...metadata, cover } }
       if (activeItem) {
         await updatePvManageItem(activeItem.id, payload)
         setActiveId(null)
@@ -233,21 +163,13 @@ export function usePvManage() {
 
   return {
     keyword,
-    category: activeCategory,
-    categories,
-    categoryCounts,
+    ...pages,
     filters,
     activeFilterCount,
-    filterOptions,
     updateKeyword,
     updateCategory,
     updateFilter,
     resetFilters,
-    items: filtered.slice(0, visibleCount),
-    total: filtered.length,
-    hasMore: visibleCount < filtered.length,
-    loadMore: () => setVisibleCount((count) => count + PAGE_SIZE),
-    query,
     activeItem,
     editingPreview,
     setEditingPreview,

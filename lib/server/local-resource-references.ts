@@ -10,6 +10,7 @@ import {
   GameOstSongsTable,
   GameOstTable,
   GamePvTable,
+  GamePvMetadataTable,
   GuideStepTable,
   LibraryFolderLogoTable,
 } from '@/db/schema'
@@ -104,6 +105,10 @@ export async function collectLocalResourceReferences() {
       ),
     ])
 
+  const pvMetadata = await allowMissingTable(
+    db.select({ metadata: GamePvMetadataTable.metadata }).from(GamePvMetadataTable),
+  )
+  for (const { metadata } of pvMetadata) collectRefs(metadata?.cover, refs, 'cover')
   for (const game of games) {
     collectRefs(game.cover, refs, 'cover')
     collectRefs(game.icon, refs, 'icon')

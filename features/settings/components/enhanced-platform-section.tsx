@@ -1,9 +1,10 @@
 'use client'
 
-import { Disc3, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 
 import { NeteaseSdkControls } from './netease-sdk-controls'
 import { PlatformConfigFields, type PlatformFieldSpec } from './platform-config-fields'
+import { PlatformIcon } from './platform-icon'
 import { Button } from '@/components/ui/button'
 import { ENHANCED_QUALITY_OPTIONS } from '@/lib/settings/enhanced-quality'
 
@@ -54,7 +55,7 @@ export function EnhancedPlatformSection({
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <div className="bg-muted flex size-7 shrink-0 items-center justify-center rounded-md">
-          <Disc3 className="size-4" />
+          <PlatformIcon platform="enhanced" />
         </div>
         <h2 id="platform-section-netease" className="truncate text-base font-semibold">
           网易云 Enhanced API

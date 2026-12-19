@@ -142,7 +142,7 @@ vnweb start               # Quick-launch the most recently played game
 | **Framework**        | Next.js 16 (App Router / Turbopack), React 19, TypeScript 5                                      |
 | **UI & Motion**      | Tailwind CSS 4, shadcn/ui (Radix UI), Lucide, Recharts, Motion                                   |
 | **Data & Storage**   | SQLite (libSQL), Drizzle ORM, TanStack Query 5, Jotai, axios                                     |
-| **Media, Sync & AI** | hls.js, `@meting/core`, ExcelJS, MDX / react-markdown, webdav, `@aws-sdk/client-s3`, `usewebmcp` |
+| **Media, Sync & AI** | Shaka Player, `@meting/core`, ExcelJS, MDX / react-markdown, webdav, `@aws-sdk/client-s3`, `usewebmcp` |
 | **Tooling**          | oxlint, oxfmt, VitePress, `tsx`                                                                  |
 
 <details>

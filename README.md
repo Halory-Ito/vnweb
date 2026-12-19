@@ -142,7 +142,7 @@ vnweb start               # 快速启动最近一次游玩的游戏
 | **框架**            | Next.js 16 (App Router / Turbopack)、React 19、TypeScript 5                                      |
 | **UI 与动效**       | Tailwind CSS 4、shadcn/ui (Radix UI)、Lucide、Recharts、Motion                                   |
 | **数据与存储**      | SQLite (libSQL)、Drizzle ORM、TanStack Query 5、Jotai、axios                                     |
-| **媒体、同步与 AI** | hls.js、`@meting/core`、ExcelJS、MDX / react-markdown、webdav、`@aws-sdk/client-s3`、`usewebmcp` |
+| **媒体、同步与 AI** | Shaka Player、`@meting/core`、ExcelJS、MDX / react-markdown、webdav、`@aws-sdk/client-s3`、`usewebmcp` |
 | **工程工具**        | oxlint、oxfmt、VitePress、`tsx`                                                                  |
 
 <details>

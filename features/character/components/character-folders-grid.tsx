@@ -19,7 +19,6 @@ import type { CharacterGameFolder } from '@/types/character'
 type CharacterFoldersGridProps = {
   items: CharacterGameFolder[]
   pageOffset: number
-  isEditMode: boolean
   isLoading: boolean
   isRefetching: boolean
   isError: boolean
@@ -37,7 +36,6 @@ const GRID_CLASS =
 export function CharacterFoldersGrid({
   items,
   pageOffset,
-  isEditMode,
   isLoading,
   isRefetching,
   isError,
@@ -109,7 +107,6 @@ export function CharacterFoldersGrid({
           <CharacterFolderCard
             key={folder.gameId}
             folder={folder}
-            isEditMode={isEditMode}
             paletteColor={getFolderPaletteColor(
               palette,
               pageOffset + index,

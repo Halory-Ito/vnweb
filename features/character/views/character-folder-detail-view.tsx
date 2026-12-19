@@ -99,11 +99,9 @@ export function CharacterFolderDetailView({ gameId }: { gameId: number }) {
         gameCover={detail.game?.cover ?? ''}
         totalCount={detail.characters.length}
         keywordInput={detail.keywordInput}
-        isEditMode={detail.isEditMode}
         selectionMode={batch.selectionMode}
         isRefreshing={detail.isRefetching || detail.isLocalizing}
         onKeywordChange={detail.setKeywordInput}
-        onEditModeChange={detail.setIsEditMode}
         onCreate={detail.openCreateDialog}
         onSync={() => detail.setSyncDialogOpen(true)}
         onToggleSelection={batch.toggleSelectionMode}
@@ -114,7 +112,6 @@ export function CharacterFolderDetailView({ gameId }: { gameId: number }) {
       <SkeletonTransition loading={detail.isLoading} hasEntrance>
         <CharacterManageGrid
           characters={detail.filteredCharacters}
-          isEditMode={detail.isEditMode}
           isLoading={detail.isLoading}
           isRefetching={detail.isRefetching}
           isError={detail.isError}

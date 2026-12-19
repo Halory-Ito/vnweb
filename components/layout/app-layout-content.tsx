@@ -2,6 +2,7 @@
 
 import { useSetAtom } from 'jotai'
 import dynamic from 'next/dynamic'
+import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { AppHeaderActions } from './app-header'
@@ -26,6 +27,7 @@ const AgentDrawer = dynamic(() => import('@/features/agent').then((mod) => mod.A
 })
 
 export default function AppLayoutContent({ children }: { children: ReactNode }) {
+  const awards = usePathname() === '/record/fun/awards'
   const { sidebarHidden, setSidebarHidden, headerHidden, setHeaderHidden } = useLayoutVisibility()
   const desktopWindow = useDesktopWindow()
   const sidebarRef = useRef<HTMLDivElement>(null)
@@ -52,7 +54,7 @@ export default function AppLayoutContent({ children }: { children: ReactNode }) 
           ref={sidebarRef}
           data-app-sidebar=""
           inert={sidebarHidden}
-          className={cn('relative hidden shrink-0', !sidebarHidden && 'md:block')}
+          className={cn('relative hidden shrink-0', !awards && !sidebarHidden && 'md:block')}
         >
           <AppSideBar />
           {sidebarHidden ? null : (
@@ -67,7 +69,7 @@ export default function AppLayoutContent({ children }: { children: ReactNode }) 
             onMouseDown={desktopWindow.handleHeaderMouseDown}
             className={cn(
               'relative w-full shrink-0 flex-wrap items-center gap-x-3 gap-y-3 border-b p-3 md:flex-nowrap md:gap-4 md:p-4',
-              headerHidden ? 'hidden' : 'flex',
+              headerHidden || awards ? 'hidden' : 'flex',
               desktopWindow.showCustomControls && 'select-none',
             )}
           >
@@ -89,12 +91,22 @@ export default function AppLayoutContent({ children }: { children: ReactNode }) 
               <LayoutEdgeHandle side="top" hidden={false} handlers={headerDrag} />
             )}
           </header>
+          {awards && desktopWindow.showCustomControls && (
+            <div className="absolute top-3 right-5 z-10 text-white">
+              <WindowControls
+                isMaximized={desktopWindow.isMaximized}
+                onMinimize={desktopWindow.minimize}
+                onToggleMaximize={desktopWindow.toggleMaximize}
+                onClose={desktopWindow.close}
+              />
+            </div>
+          )}
           <div className="[container-type:size] min-h-0 flex-1 overflow-hidden">{children}</div>
         </div>
-        {sidebarHidden ? (
+        {!awards && sidebarHidden ? (
           <LayoutEdgeHandle side="left" hidden handlers={sidebarDrag} className="hidden md:grid" />
         ) : null}
-        {sidebarHidden || headerHidden ? (
+        {!awards && (sidebarHidden || headerHidden) ? (
           <LayoutEdgeHandle
             side="left"
             hidden
@@ -103,7 +115,9 @@ export default function AppLayoutContent({ children }: { children: ReactNode }) 
             label="打开站点导航"
           />
         ) : null}
-        {headerHidden ? <LayoutEdgeHandle side="top" hidden handlers={headerDrag} /> : null}
+        {!awards && headerHidden ? (
+          <LayoutEdgeHandle side="top" hidden handlers={headerDrag} />
+        ) : null}
       </div>
 
       {agentOpen !== null && <AgentDrawer open={agentOpen} onOpenChange={setAgentOpen} />}

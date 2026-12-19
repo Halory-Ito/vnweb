@@ -1,9 +1,9 @@
 import { CircleCheckIcon, Loader2Icon } from 'lucide-react'
 
-import { Pagination } from '@/components/custom-pagination'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-import type { GameImagePagination } from '@/hooks/use-game-image-pagination'
+import type { InfiniteImagePagination } from '@/hooks/use-infinite-game-images'
 import type { GameImageType } from '@/lib/game-image-sources'
 import type { GameSearchImageItem } from '@/types'
 
@@ -24,7 +24,7 @@ const PREVIEW_ASPECT_BY_TYPE: Record<GameImageType, string> = {
 type GameImageSearchGridProps = {
   imageType: GameImageType
   images: GameSearchImageItem[]
-  pagination: GameImagePagination
+  pagination: InfiniteImagePagination
   isSearching: boolean
   selectedUrl: string
   onSelectImage: (image: GameSearchImageItem) => void
@@ -40,21 +40,23 @@ export function GameImageSearchGrid({
   onSelectImage,
 }: GameImageSearchGridProps) {
   const {
-    page,
-    pageSize,
-    pageSizeOptions,
-    total,
-    totalPages,
     scrollRef,
-    changePage,
-    changePageSize,
+    bottomRef,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    isLoadingError,
+    loadMore,
+    retry,
+    searched,
+    errorMessage,
   } = pagination
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div
         ref={scrollRef}
-        aria-busy={isSearching}
+        aria-busy={isSearching || isFetchingNextPage}
         className="bg-muted/20 min-h-0 flex-1 overflow-y-auto rounded-md border p-2 sm:p-3"
       >
         {images.length === 0 ? (
@@ -64,8 +66,15 @@ export function GameImageSearchGrid({
                 <Loader2Icon className="size-4 animate-spin" />
                 <span className="sr-only">搜索中</span>
               </>
+            ) : isLoadingError ? (
+              <div role="alert" className="flex flex-wrap items-center justify-center gap-2">
+                {errorMessage || '搜索图片失败'}
+                <Button variant="outline" onClick={retry}>
+                  重试
+                </Button>
+              </div>
             ) : (
-              <span>暂无图片，请先执行搜索</span>
+              <span>{searched ? '未搜索到图片' : '暂无图片，请先执行搜索'}</span>
             )}
           </div>
         ) : (
@@ -83,7 +92,7 @@ export function GameImageSearchGrid({
 
               return (
                 <button
-                  key={item.id}
+                  key={item.url}
                   type="button"
                   className={cn(
                     'bg-muted/25 hover:bg-muted/45 focus-visible:ring-ring relative flex flex-col overflow-hidden rounded-md border text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
@@ -116,23 +125,16 @@ export function GameImageSearchGrid({
             })}
           </div>
         )}
+        {isFetchingNextPage ? (
+          <Loader2Icon aria-label="加载更多图片" className="mx-auto mt-3 size-5 animate-spin" />
+        ) : isFetchNextPageError || (hasNextPage && typeof IntersectionObserver === 'undefined') ? (
+          <Button type="button" variant="outline" className="mx-auto mt-3 flex" onClick={loadMore}>
+            {isFetchNextPageError ? '重试加载' : '加载更多'}
+          </Button>
+        ) : hasNextPage ? (
+          <div ref={bottomRef} className="h-px" aria-hidden="true" />
+        ) : null}
       </div>
-      {total > 0 ? (
-        <div className="shrink-0">
-          <Pagination
-            page={page}
-            pageSize={pageSize}
-            total={total}
-            totalPages={totalPages}
-            disabled={isSearching}
-            pageSizeOptions={pageSizeOptions}
-            itemUnit="张"
-            itemName="图片"
-            onPageChange={changePage}
-            onPageSizeChange={changePageSize}
-          />
-        </div>
-      ) : null}
     </div>
   )
 }

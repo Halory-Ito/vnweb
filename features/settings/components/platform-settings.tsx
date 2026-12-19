@@ -14,6 +14,7 @@ import { PlatformConfigFields } from './platform-config-fields'
 import { PlatformSettingsError } from './platform-settings-error'
 import { PlatformStatusMappings } from './platform-status-mappings'
 import { PlatformVisibilityGrid } from './platform-visibility-grid'
+import { VideoPlatformSection } from './video-platform-section'
 import { Button } from '@/components/ui/button'
 import { getPlatformSettingsApi } from '@/lib/settings/platform-settings'
 import {
@@ -28,18 +29,11 @@ export default function PlatformSettings() {
     accountsQuery,
     accountMap,
     processingProvider,
-    steamUid,
-    setSteamUid,
-    bangumiToken,
-    setBangumiToken,
-    vndbToken,
-    setVndbToken,
-    ymgalUserId,
-    setYmgalUserId,
     startOAuthLogin,
     handleBind,
     handleUnlink,
     handleSyncSteamPlaytime,
+    ...fields
   } = usePlatformAccounts()
   const { isLoading } = accountsQuery
   const { query: visibility, save } = usePlatformVisibility()
@@ -71,7 +65,7 @@ export default function PlatformSettings() {
   }
 
   return (
-    <div className="enter-panels space-y-6">
+    <div className="enter-panels space-y-6 [&>section]:scroll-mt-4">
       <PlatformVisibilityGrid
         isFeatureEnabled={isFeatureEnabled}
         isConfigVisible={isVisible}
@@ -94,8 +88,8 @@ export default function PlatformSettings() {
           onUnlink={() => void handleUnlink('steam')}
           onOAuthLogin={() => startOAuthLogin('steam')}
           onSyncPlaytime={() => void handleSyncSteamPlaytime()}
-          inputValue={steamUid}
-          onInputChange={setSteamUid}
+          inputValue={fields.steamUid}
+          onInputChange={fields.setSteamUid}
         >
           <PlatformConfigFields
             platform="steam"
@@ -114,8 +108,8 @@ export default function PlatformSettings() {
           isProcessing={processingProvider === 'bangumi'}
           onBind={() => void handleBind('bangumi')}
           onUnlink={() => void handleUnlink('bangumi')}
-          inputValue={bangumiToken}
-          onInputChange={setBangumiToken}
+          inputValue={fields.bangumiToken}
+          onInputChange={fields.setBangumiToken}
           inputType="password"
         >
           <PlatformConfigFields
@@ -138,8 +132,8 @@ export default function PlatformSettings() {
           isProcessing={processingProvider === 'vndb'}
           onBind={() => void handleBind('vndb')}
           onUnlink={() => void handleUnlink('vndb')}
-          inputValue={vndbToken}
-          onInputChange={setVndbToken}
+          inputValue={fields.vndbToken}
+          onInputChange={fields.setVndbToken}
           inputType="password"
         >
           <PlatformStatusMappings provider="vndb" />
@@ -154,8 +148,8 @@ export default function PlatformSettings() {
           isProcessing={processingProvider === 'ymgal'}
           onBind={() => void handleBind('ymgal')}
           onUnlink={() => void handleUnlink('ymgal')}
-          inputValue={ymgalUserId}
-          onInputChange={setYmgalUserId}
+          inputValue={fields.ymgalUserId}
+          onInputChange={fields.setYmgalUserId}
         >
           <PlatformConfigFields
             platform="ymgal"
@@ -190,6 +184,13 @@ export default function PlatformSettings() {
         <EnhancedPlatformSection
           values={platformSettings?.enhanced}
           isLoading={isLoadingPlatformSettings}
+        />
+      )}
+      {visibility.data && (
+        <VideoPlatformSection
+          bilibili={isVisible('bilibili')}
+          youtube={isVisible('youtube')}
+          config={platformSettings}
         />
       )}
     </div>

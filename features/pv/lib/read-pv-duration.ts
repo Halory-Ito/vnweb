@@ -1,7 +1,9 @@
-import { isHlsUrl, isSteamVideoUrl, isVideoFileUrl, isVideoStreamUrl } from './pv-utils'
-import { resolvePvVideoUrl } from './video-resolver'
+import { getDirectPvUrl } from './pv-utils'
+import { isAdaptiveUrl, manifestMime, createShaka } from './shaka'
 
 export function readPvDuration(url: string, timeoutMs = 5000): Promise<number | null> {
+  const mediaUrl = getDirectPvUrl(url)
+  if (!mediaUrl) return Promise.resolve(null)
   return new Promise((resolve) => {
     const video = document.createElement('video')
     video.preload = 'metadata'
@@ -29,46 +31,22 @@ export function readPvDuration(url: string, timeoutMs = 5000): Promise<number | 
     }
 
     async function load() {
-      const direct = isVideoFileUrl(url) || isVideoStreamUrl(url) || isSteamVideoUrl(url)
-      const source = direct ? null : await resolvePvVideoUrl(url)
-      if (settled) return
-
-      if (source?.embedUrl && !source.resolvedUrl) {
-        finish(null)
-        return
-      }
-
-      const mediaUrl = source?.resolvedUrl || url
-      const parsed = new URL(mediaUrl, window.location.href)
-      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-        finish(null)
-        return
-      }
-
       video.onloadedmetadata = readMetadata
       video.ondurationchange = readMetadata
       video.onerror = () => finish(null)
 
-      if (!isHlsUrl(mediaUrl) || video.canPlayType('application/vnd.apple.mpegurl')) {
-        video.src = parsed.href
+      if (!isAdaptiveUrl(mediaUrl)) {
+        video.src = mediaUrl
         return
       }
-
-      const { default: Hls } = await import('hls.js')
-      if (settled) return
-      if (!Hls.isSupported()) {
-        finish(null)
+      const player = await createShaka()
+      if (settled) {
+        await player.destroy()
         return
       }
-
-      const hls = new Hls({ autoStartLoad: false })
-      disposeStream = () => hls.destroy()
-      hls.on(Hls.Events.MANIFEST_PARSED, () => hls.startLoad())
-      hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (data.fatal) finish(null)
-      })
-      hls.loadSource(parsed.href)
-      hls.attachMedia(video)
+      disposeStream = () => void player.destroy()
+      await player.attach(video)
+      if (!settled) await player.load(mediaUrl, null, manifestMime(mediaUrl))
     }
 
     void load().catch(() => finish(null))

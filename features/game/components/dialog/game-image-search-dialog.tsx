@@ -1,6 +1,8 @@
 'use client'
 
+import { useImageFilters } from '../../hooks/use-image-filters'
 import { GameImageSearchGrid } from './game-image-search-grid'
+import { ImageFilterPopover } from './image-filter-popover'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -22,13 +24,13 @@ import {
 } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 
-import type { GameImagePagination } from '@/hooks/use-game-image-pagination'
+import type { InfiniteImagePagination } from '@/hooks/use-infinite-game-images'
 import type {
   GameImageSource,
   GameImageSourceOption,
   GameImageType,
 } from '@/lib/game-image-sources'
-import type { GameSearchImageItem } from '@/types'
+import type { GameSearchImageItem, GameImageFilters } from '@/types'
 
 type GameImageSearchDialogProps = {
   open: boolean
@@ -47,10 +49,10 @@ type GameImageSearchDialogProps = {
   isSearching: boolean
   matchedGameName: string
   images: GameSearchImageItem[]
-  pagination: GameImagePagination
+  pagination: InfiniteImagePagination
   selectedUrl: string
   onSelectImage: (image: GameSearchImageItem) => void
-  onSearch: (imageType: GameImageType) => void
+  onSearch: (imageType: GameImageType, filters?: GameImageFilters) => void
   onConfirm: () => void
 }
 
@@ -78,6 +80,7 @@ export function GameImageSearchDialog({
   onSearch,
   onConfirm,
 }: GameImageSearchDialogProps) {
+  const filters = useImageFilters(source, imageType)
   const sourceOption = sources.find((option) => option.id === source)
   const hasSources = sources.length > 0
   const sourcePlaceholder = isLoadingSources ? (
@@ -142,16 +145,23 @@ export function GameImageSearchDialog({
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault()
-                  onSearch(imageType)
+                  onSearch(imageType, filters.applied)
                 }
               }}
             />
 
+            {filters.fields.length > 0 && (
+              <ImageFilterPopover
+                filters={filters}
+                disabled={isSearching}
+                onApply={(value) => onSearch(imageType, value)}
+              />
+            )}
             <Button
               type="button"
               variant="outline"
               className="w-full shrink-0 sm:w-auto"
-              onClick={() => onSearch(imageType)}
+              onClick={() => onSearch(imageType, filters.applied)}
               disabled={isSearching || !hasSources}
             >
               <BusyLabel busy={isSearching}>搜索</BusyLabel>

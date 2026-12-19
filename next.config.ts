@@ -83,6 +83,7 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins,
   images: {
+    localPatterns: [{ pathname: '**', search: '' }, { pathname: '/api/proxy-image' }],
     remotePatterns: [
       {
         protocol: 'https',

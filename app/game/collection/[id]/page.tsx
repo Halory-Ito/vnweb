@@ -385,7 +385,7 @@ export default function CollectionDetailPage() {
                     <GameCard
                       id={String(game.id)}
                       title={title}
-                      cover={game.cover || '/cover/wa2.jpg'}
+                      cover={game.cover?.trim() || ''}
                       href={`/game/info/${game.id}`}
                       publishAt={game.date}
                       lastRunAt={game.lastRunAt}

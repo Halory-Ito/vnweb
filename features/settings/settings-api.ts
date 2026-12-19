@@ -1,5 +1,42 @@
 import { api } from '@/lib/request-utils'
 
+type VideoToolsStatus = {
+  hasFiles: boolean
+  supported: boolean
+  versions: string | null
+  customMirror: boolean
+  removing: boolean
+  progress: { stage: string; downloaded: number; total: number } | null
+}
+
+export function uninstallVideoToolsApi() {
+  return api.request<VideoToolsStatus>({
+    method: 'POST',
+    url: '/settings/platform/video-tools',
+    data: { action: 'uninstall' },
+  })
+}
+
+export function getVideoToolsApi() {
+  return api.request<VideoToolsStatus>({ method: 'GET', url: '/settings/platform/video-tools' })
+}
+
+export function installVideoToolsApi(source: string) {
+  return api.request<VideoToolsStatus>({
+    method: 'POST',
+    url: '/settings/platform/video-tools',
+    data: { action: 'install', source },
+  })
+}
+
+export function probeVideoApi(url: string) {
+  return api.request<{ result: Record<string, unknown> }>({
+    method: 'POST',
+    url: '/settings/platform/video-tools',
+    data: { action: 'probe', url },
+  })
+}
+
 import type { ProjectUpdate } from './lib/project-update'
 import type { LocalResourcesResponse } from '@/types/local-resource'
 

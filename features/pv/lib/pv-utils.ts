@@ -19,22 +19,21 @@ export const getHostname = (url: string) => {
   }
 }
 
-export const isHlsUrl = (url: string) => /\.m3u8(?:$|[?#])/i.test(url)
-
-/** 判断 URL 是否为可直接播放的视频文件链接 */
-export const isVideoFileUrl = (url: string): boolean => {
+export function getPlayableUrl(value: string) {
   try {
-    const pathname = new URL(url).pathname.toLowerCase()
-    return /\.(mp4|webm|ogg|mov|mkv|avi|m4v)(?:$|[?#])/i.test(pathname)
+    const url = new URL(value, 'https://local.invalid')
+    return url.protocol === 'http:' || url.protocol === 'https:' ? value : ''
   } catch {
-    return /\.(mp4|webm|ogg|mov|mkv|avi|m4v)(?:$|[?#])/i.test(url)
+    return ''
   }
 }
 
-export {
-  getYouTubeCover,
-  isBilibiliUrl,
-  isSteamVideoUrl,
-  isVideoStreamUrl,
-  toYouTubeEmbedUrl,
-} from './video-resolver'
+export function getDirectPvUrl(value: string) {
+  const url = getPlayableUrl(value.trim())
+  if (!url) return ''
+  const { pathname } = new URL(url, 'https://local.invalid')
+  return /\.(mp4|webm|ogg|ogv|mov|mkv|avi|m4v|m3u8|mpd|ism|isml)$/i.test(pathname) ? url : ''
+}
+
+export const isHlsUrl = (url: string) =>
+  /\.m3u8$/i.test(new URL(url, 'https://local.invalid').pathname)

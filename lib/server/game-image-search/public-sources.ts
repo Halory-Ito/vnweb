@@ -10,7 +10,7 @@ import {
 import { type GameImageType } from '@/lib/game-image-sources'
 import { BGMClient, SGDBClient, VNDBClient } from '@/lib/vndb-client'
 
-import type { GameSearchImageItem } from '@/types/game'
+import type { GameSearchImageItem, GameImageFilters } from '@/types/game'
 
 // ── SteamGridDB ───────────────────────────────────────────
 const steamGridDbLoaders = {
@@ -24,6 +24,7 @@ export async function searchSteamGridDBImages(
   keyword: string,
   imageType: GameImageType,
   includeAllPages = false,
+  filters?: GameImageFilters,
 ): Promise<ImageSearchResult> {
   let game: { id: number; name: string } | null = null
   if (/^\d+$/.test(keyword)) {
@@ -41,7 +42,14 @@ export async function searchSteamGridDBImages(
   const seen = new Set<number>()
   const load = steamGridDbLoaders[imageType]
   for (let page = 0; ; page += 1) {
-    const raw = await load({ type: 'game', id: game.id, page: includeAllPages ? page : undefined })
+    const raw = await load({
+      type: 'game',
+      id: game.id,
+      styles: filters?.style ? [filters.style] : undefined,
+      types: filters?.motion ? [filters.motion] : undefined,
+      mimes: filters?.format ? ['image/' + filters.format] : undefined,
+      page: includeAllPages ? page : undefined,
+    })
     const sizeBefore = seen.size
     for (const item of raw ?? []) {
       if (typeof item?.id !== 'number' || seen.has(item.id)) continue

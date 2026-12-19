@@ -1,5 +1,6 @@
 import axios from 'axios'
 
+import { imageTags, wallhavenParams } from './filters'
 import {
   APP_USER_AGENT,
   finalizeItems,
@@ -21,7 +22,7 @@ import {
 import { type GameImageType } from '@/lib/game-image-sources'
 import { readPlatformSettings } from '@/lib/server/platform-settings'
 
-import type { GameImageSearchPage, GameSearchImageItem } from '@/types/game'
+import type { GameImageFilters, GameImageSearchPage, GameSearchImageItem } from '@/types/game'
 
 const getDapiXmlTotal = async (
   origin: string,
@@ -98,6 +99,7 @@ export async function searchMoebooruImages(
   imageType: GameImageType,
   includeNsfw?: boolean,
   pagination?: GameImageSearchPage,
+  filters?: GameImageFilters,
 ): Promise<ImageSearchResult> {
   const settings = await readPlatformSettings()
   const config = settings[source]
@@ -111,7 +113,13 @@ export async function searchMoebooruImages(
 
   if (!resolvedTag) return { game: null, items: [] }
 
-  const tagsQuery = effectiveAllowNsfw ? resolvedTag : `${resolvedTag} rating:s`
+  const tagsQuery = [
+    resolvedTag,
+    !effectiveAllowNsfw && 'rating:s',
+    filters && imageTags(source, filters),
+  ]
+    .filter(Boolean)
+    .join(' ')
   const options = {
     timeout: REQUEST_TIMEOUT_MS,
     headers: { 'User-Agent': USER_AGENT },
@@ -131,7 +139,11 @@ export async function searchMoebooruImages(
         responseType: 'text',
         params: { tags: tagsQuery, limit: 1 },
       }),
-  ])
+  ]).catch((error: unknown) => {
+    if (source === 'konachan' && axios.isAxiosError(error) && error.response?.status === 403)
+      throw new Error('Konachan 拒绝了此次搜索（403），请减少筛选条件或稍后重试')
+    throw error
+  })
 
   const posts = Array.isArray(res.data) ? res.data : []
   const total =
@@ -158,7 +170,7 @@ export async function searchMoebooruImages(
 
   return {
     game: { id: resolvedTag, name: resolvedTag },
-    items: finalizeItems(sortByImageType(items, imageType)),
+    items: finalizeItems(filters?.order ? items : sortByImageType(items, imageType)),
     total,
   }
 }
@@ -201,6 +213,7 @@ export async function searchSafebooruImages(
   keyword: string,
   imageType: GameImageType,
   pagination?: GameImageSearchPage,
+  filters?: GameImageFilters,
 ): Promise<ImageSearchResult> {
   const settings = await readPlatformSettings()
   const origin = trimTrailingSlash(settings.safebooru.baseUrl, 'https://safebooru.org')
@@ -211,6 +224,7 @@ export async function searchSafebooruImages(
 
   if (!resolvedTag) return { game: null, items: [] }
 
+  const tagsQuery = [resolvedTag, imageTags('safebooru', filters)].filter(Boolean).join(' ')
   const postsRequest = axios.get<SafebooruPost[]>(`${origin}/index.php`, {
     timeout: REQUEST_TIMEOUT_MS,
     headers: { 'User-Agent': USER_AGENT },
@@ -219,7 +233,7 @@ export async function searchSafebooruImages(
       s: 'post',
       q: 'index',
       json: 1,
-      tags: resolvedTag,
+      tags: tagsQuery,
       limit: pagination?.pageSize ?? MAX_RESULT_ITEMS,
       pid: pagination ? pagination.page - 1 : undefined,
     },
@@ -227,7 +241,7 @@ export async function searchSafebooruImages(
 
   const [res, count] = await Promise.all([
     postsRequest,
-    pagination && getDapiXmlTotal(origin, { tags: resolvedTag }, USER_AGENT),
+    pagination && getDapiXmlTotal(origin, { tags: tagsQuery }, USER_AGENT),
   ])
   const posts = Array.isArray(res.data) ? res.data : []
   const total = pagination && requireImageSearchTotal(count, 'Safebooru')
@@ -245,7 +259,7 @@ export async function searchSafebooruImages(
 
   return {
     game: { id: resolvedTag, name: resolvedTag },
-    items: finalizeItems(sortByImageType(items, imageType)),
+    items: finalizeItems(filters?.order ? items : sortByImageType(items, imageType)),
     total,
   }
 }
@@ -303,6 +317,7 @@ export async function searchDanbooruImages(
   imageType: GameImageType,
   includeNsfw?: boolean,
   pagination?: GameImageSearchPage,
+  filters?: GameImageFilters,
 ): Promise<ImageSearchResult> {
   const { danbooru } = await readPlatformSettings()
   const username = danbooru.username.trim()
@@ -325,7 +340,13 @@ export async function searchDanbooruImages(
 
   if (!resolvedTag) return { game: null, items: [] }
 
-  const tagsQuery = effectiveAllowNsfw ? resolvedTag : `${resolvedTag} rating:g,s`
+  const tagsQuery = [
+    resolvedTag,
+    !effectiveAllowNsfw && 'rating:g,s',
+    imageTags('danbooru', filters),
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   try {
     const loadPosts = (tags: string) =>
@@ -344,7 +365,7 @@ export async function searchDanbooruImages(
       ])
     const [postsRes, countRes] = await loadPosts(tagsQuery).catch(async (error: unknown) => {
       if (axios.isAxiosError(error) && error.response?.status === 422 && !effectiveAllowNsfw) {
-        return loadPosts(`${resolvedTag} rating:g`)
+        return loadPosts(tagsQuery.replace('rating:g,s', 'rating:g'))
       }
       throw error
     })
@@ -375,7 +396,7 @@ export async function searchDanbooruImages(
 
     return {
       game: { id: resolvedTag, name: resolvedTag },
-      items: finalizeItems(sortByImageType(items, imageType)),
+      items: finalizeItems(filters?.order ? items : sortByImageType(items, imageType)),
       total,
     }
   } catch (error) {
@@ -443,6 +464,7 @@ export async function searchGelbooruImages(
   imageType: GameImageType,
   includeNsfw?: boolean,
   pagination?: GameImageSearchPage,
+  filters?: GameImageFilters,
 ): Promise<ImageSearchResult> {
   const { gelbooru } = await readPlatformSettings()
   const userId = gelbooru.userId.trim()
@@ -463,7 +485,13 @@ export async function searchGelbooruImages(
   if (!resolvedTag) return { game: null, items: [] }
 
   try {
-    const tagsQuery = effectiveAllowNsfw ? resolvedTag : `${resolvedTag} rating:general`
+    const tagsQuery = [
+      resolvedTag,
+      !effectiveAllowNsfw && 'rating:general',
+      imageTags('gelbooru', filters),
+    ]
+      .filter(Boolean)
+      .join(' ')
     const res = await axios.get<
       GelbooruPost[] | { post?: GelbooruPost[]; '@attributes'?: { count?: number } }
     >(`${origin}/index.php`, {
@@ -515,7 +543,7 @@ export async function searchGelbooruImages(
 
     return {
       game: { id: resolvedTag, name: resolvedTag },
-      items: finalizeItems(sortByImageType(items, imageType)),
+      items: finalizeItems(filters?.order ? items : sortByImageType(items, imageType)),
       total,
     }
   } catch (error) {
@@ -542,6 +570,7 @@ export async function searchWallhavenImages(
   imageType: GameImageType,
   includeNsfw?: boolean,
   pagination?: GameImageSearchPage,
+  filters?: GameImageFilters,
 ): Promise<ImageSearchResult> {
   const { wallhaven } = await readPlatformSettings()
   const apiKey = wallhaven.apiKey.trim()
@@ -566,10 +595,9 @@ export async function searchWallhavenImages(
           'X-API-Key': apiKey,
         },
         params: {
-          q,
-          categories: '111',
+          ...wallhavenParams(q, filters),
           purity: effectiveAllowNsfw ? '111' : '100',
-          sorting: 'relevance',
+
           page,
         },
       })
@@ -621,7 +649,7 @@ export async function searchWallhavenImages(
 
     return {
       game: { id: matchedQuery, name: matchedQuery },
-      items: finalizeItems(sortByImageType(items, imageType)),
+      items: finalizeItems(filters?.order ? items : sortByImageType(items, imageType)),
       total,
     }
   } catch (error) {

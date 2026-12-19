@@ -157,7 +157,7 @@ const getRecordExport = async (params: GetRecordExportParams = {}) => {
         if (!game) return null
         return {
           title: game.nameCn || game.name || `游戏 ${gameId}`,
-          cover: game.cover || '/cover/wa2.jpg',
+          cover: game.cover?.trim() || '',
           playtime: toHours(seconds),
         }
       })
@@ -217,7 +217,7 @@ const getRecordExport = async (params: GetRecordExportParams = {}) => {
         return {
           id: String(game.id),
           title: game.nameCn || game.name || `游戏 ${game.id}`,
-          cover: game.cover || '/cover/wa2.jpg',
+          cover: game.cover?.trim() || '',
           tags: normalizeTags(game.tags || '').slice(0, 5),
           totalPlaySeconds: seconds,
           totalPlayHours: toHours(seconds),

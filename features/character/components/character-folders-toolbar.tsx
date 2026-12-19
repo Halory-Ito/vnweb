@@ -2,7 +2,6 @@
 
 import { DownloadIcon, RefreshCwIcon, SearchIcon } from 'lucide-react'
 
-import { EditModeToggle } from '@/components/edit-mode-toggle'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -19,11 +18,9 @@ import type { CharacterFoldersSort } from '@/types/character'
 type CharacterFoldersToolbarProps = {
   keywordInput: string
   sort: CharacterFoldersSort
-  isEditMode: boolean
   isRefetching: boolean
   onKeywordChange: (value: string) => void
   onSortChange: (value: CharacterFoldersSort) => void
-  onEditModeChange: (isEditMode: boolean) => void
   onImport: () => void
   onRefresh: () => void
 }
@@ -31,11 +28,9 @@ type CharacterFoldersToolbarProps = {
 export function CharacterFoldersToolbar({
   keywordInput,
   sort,
-  isEditMode,
   isRefetching,
   onKeywordChange,
   onSortChange,
-  onEditModeChange,
   onImport,
   onRefresh,
 }: CharacterFoldersToolbarProps) {
@@ -62,8 +57,6 @@ export function CharacterFoldersToolbar({
             <SelectItem value="name_asc">游戏名称</SelectItem>
           </SelectContent>
         </Select>
-
-        <EditModeToggle isEditMode={isEditMode} onChange={onEditModeChange} />
 
         <Button type="button" variant="outline" onClick={onImport}>
           <DownloadIcon />

@@ -1,3 +1,4 @@
 export { default as DashboardHome } from './views/dashboard-home'
 
-export { getDashboardStats } from './dashboard-api'
+export { getDashboardStats, getAnniversaries } from './dashboard-api'
+export { useAnniversaries } from './hooks/use-anniversaries'

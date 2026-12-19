@@ -12,7 +12,6 @@ import {
 import Link from 'next/link'
 import { useState } from 'react'
 
-import { EditModeToggle } from '@/components/edit-mode-toggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -36,13 +35,11 @@ type CgFolderHeaderProps = {
   keywordInput: string
   categoryFilter: string
   sort: CgDetailSort
-  isEditMode: boolean
   selectionMode: boolean
   isRefreshing: boolean
   onKeywordChange: (value: string) => void
   onCategoryFilterChange: (value: string) => void
   onSortChange: (value: CgDetailSort) => void
-  onEditModeChange: (isEditMode: boolean) => void
   onImport: () => void
   onToggleSelection: () => void
   onRefresh: () => void
@@ -58,13 +55,11 @@ export function CgFolderHeader(props: CgFolderHeaderProps) {
     keywordInput,
     categoryFilter,
     sort,
-    isEditMode,
     selectionMode,
     isRefreshing,
     onKeywordChange,
     onCategoryFilterChange,
     onSortChange,
-    onEditModeChange,
     onImport,
     onToggleSelection,
     onRefresh,
@@ -147,7 +142,6 @@ export function CgFolderHeader(props: CgFolderHeaderProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <EditModeToggle isEditMode={isEditMode} onChange={onEditModeChange} />
           <Button type="button" variant="outline" onClick={onImport}>
             <DownloadIcon />
             导入 CG

@@ -196,3 +196,22 @@ export type GamePilgrimageResult = {
   bangumiId: number | null
   points: GamePilgrimagePoint[]
 }
+
+export type GameImageFilters = {
+  width?: number
+  height?: number
+  score?: number
+  ratio?: string
+  order?: string
+  favorites?: string
+  since?: string
+  maxMB?: string
+  category?: string
+  range?: string
+  color?: string
+  format?: string
+  motion?: string
+  style?: string
+  exact?: string
+  seed?: string
+}

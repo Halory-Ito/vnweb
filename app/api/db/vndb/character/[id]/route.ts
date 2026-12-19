@@ -70,6 +70,7 @@ const getCharacterById = async (req: NextRequest, context: { params: Promise<{ i
     if (Number.isInteger(gameIdParam) && gameIdParam > 0) {
       const localRows = await db
         .select({
+          localId: CharacterTable.id,
           vndbId: CharacterTable.vndbId,
           name: CharacterTable.name,
           original: CharacterTable.original,
@@ -102,6 +103,7 @@ const getCharacterById = async (req: NextRequest, context: { params: Promise<{ i
 
         return NextResponse.json({
           data: {
+            localId: localCharacter.localId,
             id: localCharacter.vndbId,
             name: localCharacter.name,
             original: localCharacter.original || '',

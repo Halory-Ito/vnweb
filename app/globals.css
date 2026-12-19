@@ -796,6 +796,10 @@
     app-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 340ms infinite;
 }
 
+[data-slot='skeleton']:where([data-transition='fade']) {
+  animation: app-skeleton-pulse 2s ease-in-out 340ms infinite;
+}
+
 .game-info-enter-skeleton {
   animation: content-fade-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) 160ms backwards;
 }

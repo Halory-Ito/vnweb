@@ -2,6 +2,7 @@
 
 import { AlertCircle, CalendarDaysIcon, FlameIcon, TimerIcon, TrophyIcon } from 'lucide-react'
 
+import Anniversaries from '../components/anniversaries'
 import DashboardSkeleton from '../components/dashboard-skeleton'
 import EmptyLibrary from '../components/empty-library'
 import GoalSection from '../components/goal-section'
@@ -105,6 +106,7 @@ export default function DashboardHome() {
           isError={randomQuote.isError}
         />
         <StatStrip items={statItems} />
+        <Anniversaries />
 
         <GoalSection />
 

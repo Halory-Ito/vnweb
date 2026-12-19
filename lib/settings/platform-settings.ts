@@ -20,6 +20,8 @@ export type PlatformKey =
   | 'gelbooru'
   | 'wallhaven'
   | 'meting'
+  | 'bilibili'
+  | 'youtube'
   | 'enhanced'
 
 export type PlatformSettingsDTO = {
@@ -103,6 +105,8 @@ export type PlatformSettingsDTO = {
     coverSize: number
     neteaseCookie: string
   }
+  bilibili: { cookie: string }
+  youtube: { cookie: string }
   enhanced: {
     useLocalSdk: boolean
     apiBase: string
@@ -129,6 +133,8 @@ const REQUIRED_PLATFORM_KEYS: readonly PlatformKey[] = [
   'gelbooru',
   'wallhaven',
   'meting',
+  'bilibili',
+  'youtube',
   'enhanced',
 ]
 

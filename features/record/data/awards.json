@@ -1,0 +1,366 @@
+[
+  {
+    "year": 2025,
+    "prize": "grand",
+    "title": "AiComi",
+    "brand": "ILLGAMES",
+    "vnId": null
+  },
+  {
+    "year": 2024,
+    "prize": "grand",
+    "title": "催眠性指导 Secret Lesson",
+    "brand": "だーくワン！",
+    "vnId": "v41351"
+  },
+  {
+    "year": 2023,
+    "prize": "grand",
+    "title": "樱之刻",
+    "brand": "枕",
+    "vnId": "v20431"
+  },
+  {
+    "year": 2022,
+    "prize": "grand",
+    "title": "变态监狱",
+    "brand": "Qruppo",
+    "vnId": "v31055"
+  },
+  {
+    "year": 2021,
+    "prize": "grand",
+    "title": "创作少女的恋爱公式",
+    "brand": "Aino+Links",
+    "vnId": "v31136"
+  },
+  {
+    "year": 2021,
+    "prize": "nominee",
+    "title": "D.C.4 PLUS HARMONY",
+    "brand": "CIRCUS",
+    "vnId": "v24351"
+  },
+  {
+    "year": 2021,
+    "prize": "nominee",
+    "title": "冬旅，方冥冥。",
+    "brand": "SILKY'S PLUS",
+    "vnId": "v30012"
+  },
+  {
+    "year": 2021,
+    "prize": "nominee",
+    "title": "Monkeys!¡",
+    "brand": "HARUKAZE",
+    "vnId": "v31262"
+  },
+  {
+    "year": 2020,
+    "prize": "grand",
+    "title": "爱上火车 Last Run!!",
+    "brand": "Lose",
+    "vnId": "v18131"
+  },
+  {
+    "year": 2020,
+    "prize": "semi",
+    "title": "常轨脱离Creative",
+    "brand": "Madosoft",
+    "vnId": "v27449"
+  },
+  {
+    "year": 2020,
+    "prize": "semi",
+    "title": "绽放★青春全力向前冲！",
+    "brand": "SAGA PLANETS",
+    "vnId": "v28286"
+  },
+  {
+    "year": 2020,
+    "prize": "semi",
+    "title": "多娜多娜_一起来干坏事吧",
+    "brand": "AliceSoft",
+    "vnId": "v27519"
+  },
+  {
+    "year": 2019,
+    "prize": "grand",
+    "title": "住在拔作岛上的贫乳应该如何是好？2",
+    "brand": "Qruppo",
+    "vnId": "v23741"
+  },
+  {
+    "year": 2019,
+    "prize": "semi",
+    "title": "玉响未来",
+    "brand": "Azurite",
+    "vnId": "v23501"
+  },
+  {
+    "year": 2019,
+    "prize": "semi",
+    "title": "D.C.4 ～ダ・カーポ4",
+    "brand": "CIRCUS",
+    "vnId": "v24351"
+  },
+  {
+    "year": 2019,
+    "prize": "semi",
+    "title": "异想魅惑",
+    "brand": "SILKY'S PLUS WASABI",
+    "vnId": "v26000"
+  },
+  {
+    "year": 2018,
+    "prize": "grand",
+    "title": "Summer Pockets",
+    "brand": "Key",
+    "vnId": "v20424"
+  },
+  {
+    "year": 2018,
+    "prize": "semi",
+    "title": "兰斯10 决战",
+    "brand": "AliceSoft",
+    "vnId": "v20802"
+  },
+  {
+    "year": 2018,
+    "prize": "semi",
+    "title": "真・恋姫†夢想-革命- 孫呉の血脈",
+    "brand": "BaseSon",
+    "vnId": "v20591"
+  },
+  {
+    "year": 2018,
+    "prize": "semi",
+    "title": "树莓立方体",
+    "brand": "Madosoft",
+    "vnId": "v22847"
+  },
+  {
+    "year": 2017,
+    "prize": "grand",
+    "title": "野良与皇女与流浪猫之心 2",
+    "brand": "HARUKAZE",
+    "vnId": "v19841"
+  },
+  {
+    "year": 2017,
+    "prize": "semi",
+    "title": "金辉恋曲四重奏",
+    "brand": "SAGA PLANETS",
+    "vnId": "v21852"
+  },
+  {
+    "year": 2017,
+    "prize": "semi",
+    "title": "流景之海的艾佩理雅",
+    "brand": "Silky's Plus DOLCE",
+    "vnId": "v20860"
+  },
+  {
+    "year": 2017,
+    "prize": "semi",
+    "title": "突然 * 恋人",
+    "brand": "SMEE",
+    "vnId": "v21552"
+  },
+  {
+    "year": 2016,
+    "prize": "grand",
+    "title": "任性High Spec",
+    "brand": "Madosoft",
+    "vnId": "v17823"
+  },
+  {
+    "year": 2016,
+    "prize": "semi",
+    "title": "爱上火车",
+    "brand": "Lose",
+    "vnId": "v18131"
+  },
+  {
+    "year": 2016,
+    "prize": "semi",
+    "title": "戦国†恋姫X ～乙女絢爛☆戦国絵巻～",
+    "brand": "BaseSon",
+    "vnId": null
+  },
+  {
+    "year": 2016,
+    "prize": "semi",
+    "title": "千恋＊万花",
+    "brand": "YUZU SOFT",
+    "vnId": "v19073"
+  },
+  {
+    "year": 2015,
+    "prize": "grand",
+    "title": "樱之诗",
+    "brand": "枕",
+    "vnId": "v562"
+  },
+  {
+    "year": 2015,
+    "prize": "semi",
+    "title": "仰望夜空的星辰",
+    "brand": "PULLTOP",
+    "vnId": "v16560"
+  },
+  {
+    "year": 2015,
+    "prize": "semi",
+    "title": "花开Work Spring！",
+    "brand": "SAGA PLANETS",
+    "vnId": "v16070"
+  },
+  {
+    "year": 2014,
+    "prize": "grand",
+    "title": "苍之彼方的四重奏",
+    "brand": "sprite",
+    "vnId": "v56138"
+  },
+  {
+    "year": 2014,
+    "prize": "semi",
+    "title": "冲破万里晴空之上",
+    "brand": "Chuable Soft",
+    "vnId": "v15077"
+  },
+  {
+    "year": 2014,
+    "prize": "semi",
+    "title": "七色轮回",
+    "brand": "Silky's",
+    "vnId": "v15473"
+  },
+  {
+    "year": 2013,
+    "prize": "grand",
+    "title": "近月少女的礼仪",
+    "brand": "Navel",
+    "vnId": "v10680"
+  },
+  {
+    "year": 2013,
+    "prize": "semi",
+    "title": "灰色的乐园",
+    "brand": "Frontwing",
+    "vnId": "v7724"
+  },
+  {
+    "year": 2013,
+    "prize": "semi",
+    "title": "Prism◇Recollection!",
+    "brand": "Clochette",
+    "vnId": "v9092"
+  },
+  {
+    "year": 2012,
+    "prize": "gold",
+    "title": "在这苍穹展翅",
+    "brand": "PULLTOP",
+    "vnId": "v9093"
+  },
+  {
+    "year": 2012,
+    "prize": "silver",
+    "title": "灰色的迷宫",
+    "brand": "Frontwing",
+    "vnId": "v7723"
+  },
+  {
+    "year": 2012,
+    "prize": "silver",
+    "title": "请认真和我恋爱！S",
+    "brand": "Minato Soft",
+    "vnId": "v6245"
+  },
+  {
+    "year": 2011,
+    "prize": "gold",
+    "title": "灰色的果实",
+    "brand": "FrontWing",
+    "vnId": "v5154"
+  },
+  {
+    "year": 2011,
+    "prize": "silver",
+    "title": "神採りアルケミーマイスター",
+    "brand": "Eushully",
+    "vnId": "v5652"
+  },
+  {
+    "year": 2011,
+    "prize": "silver",
+    "title": "神风☆探索者！",
+    "brand": "Clochette",
+    "vnId": "v4942"
+  },
+  {
+    "year": 2010,
+    "prize": "gold",
+    "title": "黄昏的禁忌之药",
+    "brand": "Applique",
+    "vnId": "v3938"
+  },
+  {
+    "year": 2010,
+    "prize": "silver",
+    "title": "战女神VERITA",
+    "brand": "Eushully",
+    "vnId": "v2836"
+  },
+  {
+    "year": 2010,
+    "prize": "bronze",
+    "title": "美好的每一天～不连续的存在～",
+    "brand": "KeroQ",
+    "vnId": "v3144"
+  },
+  {
+    "year": 2009,
+    "prize": "gold",
+    "title": "真・恋姫†無双 〜乙女繚乱☆三国志演義〜",
+    "brand": "BaseSon",
+    "vnId": "v1967"
+  },
+  {
+    "year": 2009,
+    "prize": "silver",
+    "title": "请认真和我恋爱！！",
+    "brand": "Minato Soft",
+    "vnId": "v1143"
+  },
+  {
+    "year": 2009,
+    "prize": "bronze",
+    "title": "闪耀十字军",
+    "brand": "Lillian",
+    "vnId": "v666"
+  },
+  {
+    "year": 2008,
+    "prize": "grand",
+    "title": "G弦上的魔王",
+    "brand": "AKABEiSOFT2",
+    "vnId": "v211"
+  },
+  {
+    "year": 2007,
+    "prize": "grand",
+    "title": "遥仰凰华",
+    "brand": "PULLTOP",
+    "vnId": "v604"
+  },
+  {
+    "year": 2006,
+    "prize": "grand",
+    "title": "青空下的约定",
+    "brand": "戏画",
+    "vnId": "v182"
+  }
+]

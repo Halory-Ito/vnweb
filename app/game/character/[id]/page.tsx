@@ -5,12 +5,12 @@ import { AlertCircle, ArrowLeft, SearchX } from 'lucide-react'
 import Link from 'next/link'
 import { useParams, useSearchParams } from 'next/navigation'
 
+import CharacterDetailSkeleton from './character-detail-skeleton'
 import { getVndbCharacterById } from '@/api'
 import { SpoilerText } from '@/components/spoiler-blur'
 import { Button } from '@/components/ui/button'
 import { BusyLabel } from '@/components/ui/loading'
-import { Skeleton } from '@/components/ui/skeleton'
-import { buildVndbCharacterInfoRows } from '@/features/character'
+import { BirthdayButton, buildVndbCharacterInfoRows } from '@/features/character'
 import { CharacterQuotes } from '@/features/game'
 
 function CharacterDetailEmptyState({
@@ -25,7 +25,7 @@ function CharacterDetailEmptyState({
   children?: React.ReactNode
 }) {
   return (
-    <div className="mx-auto flex max-h-[100cqh] min-h-[100cqh] w-full items-center justify-center overflow-y-auto p-4 md:p-6">
+    <div className="mx-auto flex max-h-[100cqh] min-h-[100cqh] w-full items-center justify-center overflow-y-auto p-4 pt-3 sm:pt-4 md:px-6">
       <div className="bg-background/80 w-full max-w-xl rounded-2xl border px-6 py-10 text-center shadow-sm backdrop-blur-sm md:px-8">
         <div className="bg-muted text-muted-foreground mx-auto mb-4 flex size-14 items-center justify-center rounded-full border">
           <Icon className="size-7" />
@@ -37,37 +37,6 @@ function CharacterDetailEmptyState({
         {children ? (
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">{children}</div>
         ) : null}
-      </div>
-    </div>
-  )
-}
-
-function CharacterDetailSkeleton() {
-  return (
-    <div className="mx-auto max-h-[100cqh] w-full overflow-y-auto p-4 md:p-6">
-      <div className="mb-4">
-        <Skeleton className="h-8 w-20" />
-      </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <div className="rounded-md border p-3">
-          <Skeleton className="min-h-96 w-full rounded-md" />
-        </div>
-        <div className="space-y-4">
-          <div className="space-y-2 rounded-md border p-4">
-            <Skeleton className="h-8 w-56" />
-            <Skeleton className="h-4 w-36" />
-          </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} className="h-16 w-full" />
-            ))}
-          </div>
-          <div className="space-y-3 rounded-md border p-4">
-            <Skeleton className="h-5 w-24" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-5/6" />
-          </div>
-        </div>
       </div>
     </div>
   )
@@ -133,14 +102,23 @@ export default function CharacterDetailPage() {
   }
 
   return (
-    <div className="mx-auto max-h-[100cqh] w-full overflow-y-auto p-4 md:p-6">
-      <div className="mb-4">
-        <Button asChild variant="outline" size="sm">
+    <div className="mx-auto max-h-[100cqh] w-full overflow-y-auto p-4 pt-3 sm:pt-4 md:px-6">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Button asChild variant="outline">
           <Link href={backHref}>
             <ArrowLeft className="size-4" />
             返回
           </Link>
         </Button>
+        {data.localId && data.birthday ? (
+          <BirthdayButton
+            character={{
+              id: data.localId,
+              birthdayMonth: data.birthday[0],
+              birthdayDay: data.birthday[1],
+            }}
+          />
+        ) : null}
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">

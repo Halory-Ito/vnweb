@@ -1,0 +1,151 @@
+.award {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  --medal: light-dark(#99600d, #ffda88);
+}
+.award::before,
+.award::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+.award::before {
+  z-index: -1;
+  inset: 0;
+  background:
+    conic-gradient(from 138deg at 15% 0%, transparent, #ffda8a38 12deg, transparent 26deg),
+    conic-gradient(from 196deg at 85% 0%, transparent, #ffda8a38 12deg, transparent 26deg);
+  mask-image: linear-gradient(black, transparent 82%);
+}
+.award::after {
+  bottom: 10%;
+  width: 58%;
+  height: 0.5rem;
+  background: var(--medal);
+  clip-path: polygon(0 50%, 44% 43%, 50% 0, 56% 43%, 100% 50%, 56% 57%, 50% 100%, 44% 57%);
+}
+.award .emblem .wreath {
+  position: absolute;
+  width: 7rem;
+  height: 3rem;
+  left: -2.5rem;
+  top: -0.5rem;
+  opacity: 0;
+  transform-origin: center bottom;
+  pointer-events: none;
+}
+.emblem {
+  position: relative;
+  color: var(--primary);
+  --gold: var(--medal);
+}
+
+.emblem::before {
+  content: '';
+  position: absolute;
+  inset: -65% -120%;
+  background: radial-gradient(ellipse, #efae4338, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.emblem > span {
+  position: absolute;
+  width: 0.7rem;
+  aspect-ratio: 1;
+  background: var(--gold);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+}
+
+.emblem > span:first-of-type {
+  left: -45%;
+  top: 20%;
+}
+.emblem > span:nth-of-type(2) {
+  right: -34%;
+  top: -27%;
+  --delay: 40ms;
+}
+.emblem > span:last-of-type {
+  right: -51%;
+  top: 43%;
+  width: 0.45rem;
+  --delay: 80ms;
+}
+
+.award:focus-visible .emblem {
+  color: var(--gold);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .award:hover::before,
+  .award:hover::after,
+  .award:hover .emblem .wreath {
+    opacity: 1;
+  }
+  .award:hover .emblem {
+    color: var(--gold);
+  }
+  .award:hover .emblem::before,
+  .award:hover .emblem > span {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .award::before,
+    .award::after,
+    .award .emblem .wreath {
+      transition:
+        opacity 150ms ease,
+        transform 200ms ease-out;
+    }
+    .award::before {
+      transform: scaleX(1.6);
+    }
+    .award::after {
+      transform: scaleX(0.15);
+    }
+    .award .emblem .wreath {
+      transform: translateY(3px) scale(0.72, 0.45);
+    }
+    .award:hover::before,
+    .award:hover::after,
+    .award:hover .emblem .wreath {
+      transform: none;
+    }
+    .award:hover .emblem .wreath {
+      transition-delay: 40ms;
+    }
+    .award:hover::after {
+      transition-delay: 80ms;
+    }
+    .emblem {
+      transition:
+        transform 200ms ease,
+        color 150ms ease;
+    }
+    .emblem::before {
+      transition: opacity 200ms ease;
+    }
+    .emblem > span {
+      transform: translateY(0.4rem) scale(0.5) rotate(-35deg);
+      transition:
+        opacity 150ms ease,
+        transform 200ms ease;
+    }
+    .award:hover .emblem {
+      transform: translateY(-0.2rem) scale(1.08);
+    }
+    .award:hover .emblem > span {
+      transform: none;
+      transition-delay: var(--delay, 0ms);
+    }
+    .award:active .emblem {
+      transform: scale(0.96);
+      transition-duration: 100ms;
+    }
+  }
+}

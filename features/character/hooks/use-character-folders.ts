@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useAtom, useAtomValue } from 'jotai'
+import { useAtomValue } from 'jotai'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -9,7 +9,6 @@ import { clearVndbCharactersByGameId } from '@/api'
 import { showNsfwAtom } from '@/atom/global'
 import { getCharacterFoldersApi } from '@/features/character/character-api'
 import { getCharacterErrorMessage } from '@/features/character/lib/character-format'
-import { characterEditModeAtom } from '@/features/character/lib/character-mode-atom'
 import { useDebounce } from '@/hooks/use-debounce'
 
 import type { CharacterFoldersSort, CharacterGameFolder } from '@/types/character'
@@ -17,7 +16,6 @@ import type { CharacterFoldersSort, CharacterGameFolder } from '@/types/characte
 export function useCharacterFolders() {
   const queryClient = useQueryClient()
   const showNsfw = useAtomValue(showNsfwAtom)
-  const [isEditMode, setIsEditMode] = useAtom(characterEditModeAtom)
 
   const [keywordInput, setKeywordInput] = useState('')
   const debouncedKeyword = useDebounce(keywordInput.trim(), 250)
@@ -113,8 +111,6 @@ export function useCharacterFolders() {
   }, [clearTarget, invalidateFolders])
 
   return {
-    isEditMode,
-    setIsEditMode,
     items: pagedItems,
     total,
     summary,

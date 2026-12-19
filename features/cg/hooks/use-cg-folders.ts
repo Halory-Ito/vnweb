@@ -1,14 +1,13 @@
 'use client'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useAtom, useAtomValue } from 'jotai'
+import { useAtomValue } from 'jotai'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { clearGameCgsApi, getCgFoldersApi } from '@/api'
 import { showNsfwAtom } from '@/atom/global'
 import { getCgErrorMessage } from '@/features/cg/lib/cg-format'
-import { cgEditModeAtom } from '@/features/cg/lib/cg-mode-atom'
 import { useDebounce } from '@/hooks/use-debounce'
 
 import type { CgFoldersSort, CgGameFolder } from '@/types/cg'
@@ -16,7 +15,6 @@ import type { CgFoldersSort, CgGameFolder } from '@/types/cg'
 export function useCgFolders() {
   const queryClient = useQueryClient()
   const showNsfw = useAtomValue(showNsfwAtom)
-  const [isEditMode, setIsEditMode] = useAtom(cgEditModeAtom)
 
   const [keywordInput, setKeywordInput] = useState('')
   const debouncedKeyword = useDebounce(keywordInput.trim(), 250)
@@ -121,8 +119,6 @@ export function useCgFolders() {
   }, [clearTarget, invalidateFolders])
 
   return {
-    isEditMode,
-    setIsEditMode,
     items: pagedItems,
     total,
     summary,

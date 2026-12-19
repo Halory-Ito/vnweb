@@ -8,10 +8,11 @@ import {
   type GameImageType,
 } from '@/lib/game-image-sources'
 import { searchGameImagesFromSource } from '@/lib/server/game-image-search'
+import { parseImageFilters } from '@/lib/server/game-image-search/filters'
 import { isPlatformEnabledOnServer } from '@/lib/server/platform-visibility'
 import { GAME_IMAGE_TYPE_TO_FEATURE_CATEGORY } from '@/lib/settings/platform-visibility'
 
-import type { GameImageSearchPage } from '@/types/game'
+import type { GameImageFilters, GameImageSearchPage } from '@/types/game'
 
 type SearchImagePayload = {
   source?: string
@@ -19,6 +20,7 @@ type SearchImagePayload = {
   imageType?: GameImageType
   includeNsfw?: boolean
   pagination?: GameImageSearchPage
+  filters?: GameImageFilters
 }
 
 const VALID_IMAGE_TYPES = new Set<GameImageType>(['cover', 'bg', 'icon', 'logo'])
@@ -68,7 +70,15 @@ const searchImages = async (req: NextRequest) => {
       )
     }
 
+    const filters = parseImageFilters(
+      rawSource,
+      imageType,
+      payload.filters ??
+        (rawSource === 'yandere' ? (payload as { yandere?: unknown }).yandere : undefined),
+    )
+    if (filters === null) return NextResponse.json({ error: '无效的图片筛选条件' }, { status: 400 })
     const result = await searchGameImagesFromSource({
+      filters,
       source: rawSource,
       keyword,
       imageType,

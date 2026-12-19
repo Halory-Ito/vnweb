@@ -97,7 +97,14 @@ function resolveAudioExtension(fileName: string, mimeType: string): string {
   return AUDIO_MIME_TO_EXT[mimeType.toLowerCase()] ?? ''
 }
 
-export async function saveOstCoverFile(file: File): Promise<{ url: string }> {
+export async function saveOstCoverFile(file: File) {
+  return saveMediaCoverFile(file, 'ost')
+}
+
+export async function saveMediaCoverFile(
+  file: File,
+  domain: 'ost' | 'pv',
+): Promise<{ url: string }> {
   if (file.size <= 0 || file.size > MAX_OST_COVER_BYTES) {
     throw new Error('封面图片大小需在 1B 到 20MB 之间')
   }
@@ -110,11 +117,11 @@ export async function saveOstCoverFile(file: File): Promise<{ url: string }> {
 
   const hash16 = createHash('sha256').update(buffer).digest('hex').slice(0, 16)
   const fileName = `${hash16}.${ext}`
-  const targetDir = path.join(/*turbopackIgnore: true*/ getAssetsDir(), 'ost', 'covers')
+  const targetDir = path.join(/*turbopackIgnore: true*/ getAssetsDir(), domain, 'covers')
   await writeAtomicFile(targetDir, fileName, buffer)
 
   return {
-    url: `/assets/ost/covers/${fileName}`,
+    url: `/assets/${domain}/covers/${fileName}`,
   }
 }
 

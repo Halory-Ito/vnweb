@@ -13,6 +13,7 @@ import {
   searchRawgImages,
   searchTheGamesDbImages,
 } from './game-image-search/game-db-sources'
+import { filterLocalImages } from './game-image-search/local-filters'
 import {
   searchBangumiImages,
   searchSteamGridDBImages,
@@ -27,7 +28,7 @@ import {
 } from '@/lib/game-image-sources'
 import { readPlatformSettings } from '@/lib/server/platform-settings'
 
-import type { GameImageSearchPage, GameImageSearchResult } from '@/types/game'
+import type { GameImageFilters, GameImageSearchPage, GameImageSearchResult } from '@/types/game'
 
 export type { ImageSearchResult }
 
@@ -37,6 +38,7 @@ type GameImageSearchQuery = {
   imageType: GameImageType
   includeNsfw?: boolean
   pagination?: GameImageSearchPage
+  filters?: GameImageFilters
 }
 
 const completeListSources = new Set<GameImageSource>([
@@ -57,12 +59,18 @@ async function loadCompleteList(query: GameImageSearchQuery, source: GameImageSo
   const { keyword, imageType, includeNsfw } = query
   const settings = await readPlatformSettings()
   const key = createHash('sha256')
-    .update(JSON.stringify([source, keyword, imageType, includeNsfw, settings[source]]))
+    .update(
+      JSON.stringify([source, keyword, imageType, includeNsfw, query.filters, settings[source]]),
+    )
     .digest('hex')
   const cached = completeLists.get(key)
   if (cached && Date.now() < cached.expiresAt) return cached.result
 
-  const result = loadGameImages(query)
+  const result = loadGameImages(query).then(async (result) =>
+    query.filters
+      ? { ...result, items: await filterLocalImages(result.items, query.filters) }
+      : result,
+  )
   const entry = { result, expiresAt: Date.now() + COMPLETE_LIST_TTL_MS }
   completeLists.delete(key)
   completeLists.set(key, entry)
@@ -87,10 +95,12 @@ export async function searchGameImagesFromSource(
 ): Promise<GameImageSearchResult> {
   const { pagination } = query
   const source = query.source ?? DEFAULT_GAME_IMAGE_SOURCE
-  const result =
+  let result =
     pagination && completeListSources.has(source)
       ? await loadCompleteList(query, source)
       : await loadGameImages(query)
+  if (!pagination && completeListSources.has(source) && query.filters)
+    result = { ...result, items: await filterLocalImages(result.items, query.filters) }
   if (!pagination) {
     const unbounded = source === 'vndb' && query.imageType === 'cover'
     const items = unbounded ? result.items : result.items.slice(0, MAX_RESULT_ITEMS)
@@ -113,6 +123,7 @@ async function loadGameImages({
   imageType,
   includeNsfw,
   pagination,
+  filters,
 }: GameImageSearchQuery): Promise<ImageSearchResult> {
   switch (source) {
     case 'vndb':
@@ -122,13 +133,13 @@ async function loadGameImages({
     case 'bangumi':
       return searchBangumiImages(keyword)
     case 'yandere':
-      return searchMoebooruImages('yandere', keyword, imageType, includeNsfw, pagination)
+      return searchMoebooruImages('yandere', keyword, imageType, includeNsfw, pagination, filters)
     case 'konachan':
-      return searchMoebooruImages('konachan', keyword, imageType, includeNsfw, pagination)
+      return searchMoebooruImages('konachan', keyword, imageType, includeNsfw, pagination, filters)
     case 'safebooru':
-      return searchSafebooruImages(keyword, imageType, pagination)
+      return searchSafebooruImages(keyword, imageType, pagination, filters)
     case 'steamgriddb':
-      return searchSteamGridDBImages(keyword, imageType, Boolean(pagination))
+      return searchSteamGridDBImages(keyword, imageType, Boolean(pagination), filters)
     case 'igdb':
       return searchIgdbImages(keyword, imageType)
     case 'rawg':
@@ -138,10 +149,10 @@ async function loadGameImages({
     case 'giantbomb':
       return searchGiantBombImages(keyword, imageType)
     case 'danbooru':
-      return searchDanbooruImages(keyword, imageType, includeNsfw, pagination)
+      return searchDanbooruImages(keyword, imageType, includeNsfw, pagination, filters)
     case 'gelbooru':
-      return searchGelbooruImages(keyword, imageType, includeNsfw, pagination)
+      return searchGelbooruImages(keyword, imageType, includeNsfw, pagination, filters)
     case 'wallhaven':
-      return searchWallhavenImages(keyword, imageType, includeNsfw, pagination)
+      return searchWallhavenImages(keyword, imageType, includeNsfw, pagination, filters)
   }
 }

@@ -16,6 +16,7 @@ export type CharacterMergeStrategy =
   | 'prefer_bangumi_with_vndb_fallback'
 
 export type VndbCharacterDetail = {
+  localId?: number
   id: string
   name: string
   original: string

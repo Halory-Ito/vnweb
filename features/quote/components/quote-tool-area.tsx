@@ -1,11 +1,18 @@
 'use client'
 
-import { FileSpreadsheetIcon, Loader2Icon, PlusIcon, SearchIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  FileSpreadsheetIcon,
+  Loader2Icon,
+  PlusIcon,
+  SearchIcon,
+  SlidersHorizontalIcon,
+} from 'lucide-react'
 import { motion } from 'motion/react'
 
-import { EditModeToggle } from '@/components/edit-mode-toggle'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -26,24 +33,26 @@ const itemVariants = {
 
 type QuoteToolAreaProps = {
   keywordInput: string
-  isEditMode: boolean
   isExporting: boolean
+  isManaging: boolean
+  hasItems: boolean
   onKeywordInputChange: (value: string) => void
-  onEditModeChange: (isEditMode: boolean) => void
   onSearch: () => void
   onCreate: () => void
   onExport: () => void
+  onToggleManage: () => void
 }
 
 export function QuoteToolArea({
   keywordInput,
-  isEditMode,
   isExporting,
+  isManaging,
+  hasItems,
   onKeywordInputChange,
-  onEditModeChange,
   onSearch,
   onCreate,
   onExport,
+  onToggleManage,
 }: QuoteToolAreaProps) {
   return (
     <motion.div
@@ -68,11 +77,24 @@ export function QuoteToolArea({
       </motion.div>
 
       <motion.div className="flex flex-wrap items-center gap-2" variants={itemVariants}>
-        <EditModeToggle isEditMode={isEditMode} onChange={onEditModeChange} />
-
         <Button type="button" onClick={onCreate} variant="outline">
           <PlusIcon />
           新增摘录
+        </Button>
+
+        <Button
+          type="button"
+          variant="outline"
+          aria-pressed={isManaging}
+          disabled={!hasItems && !isManaging}
+          onClick={onToggleManage}
+          className={cn(
+            isManaging &&
+              'border-primary/60 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
+          )}
+        >
+          {isManaging ? <CheckIcon /> : <SlidersHorizontalIcon />}
+          {isManaging ? '完成' : '管理'}
         </Button>
 
         <Button type="button" onClick={onExport} variant="outline" disabled={isExporting}>

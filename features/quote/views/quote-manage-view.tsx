@@ -16,13 +16,14 @@ export function QuoteManageView() {
       <div className="enter-page">
         <QuoteToolArea
           keywordInput={manage.keywordInput}
-          isEditMode={manage.isEditMode}
           isExporting={manage.exportDialog.isExporting}
+          isManaging={manage.isManaging}
+          hasItems={manage.items.length > 0}
           onKeywordInputChange={manage.setKeywordInput}
-          onEditModeChange={manage.setIsEditMode}
           onSearch={() => {}}
           onCreate={manage.openCreateDialog}
           onExport={manage.exportDialog.openDialog}
+          onToggleManage={manage.toggleManaging}
         />
       </div>
 
@@ -31,7 +32,6 @@ export function QuoteManageView() {
           <QuoteManageContent
             key={manage.searchKeyword}
             items={manage.items}
-            isEditMode={manage.isEditMode}
             isLoading={manage.isLoading}
             isRefetching={manage.isRefetching}
             isError={manage.isError}
@@ -40,6 +40,7 @@ export function QuoteManageView() {
             onLoadMore={manage.fetchNextPage}
             isLoadingMore={manage.isFetchingNextPage}
             hasLoadMoreError={manage.isFetchNextPageError}
+            isManaging={manage.isManaging}
             onEdit={manage.openEditDialog}
             onDelete={manage.setPendingDelete}
           />

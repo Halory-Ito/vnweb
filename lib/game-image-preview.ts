@@ -9,6 +9,10 @@ export function isPreviewProxyAllowedUrl(rawUrl: string): boolean {
   if (parsed.protocol !== 'https:') return false
   if (parsed.username || parsed.password || parsed.port !== '') return false
 
+  if (parsed.hostname === 'i.ytimg.com')
+    return /^\/vi(?:_webp)?\/[\w-]{11}\/[\w-]+\.(jpg|webp)$/.test(parsed.pathname)
+  if (/^i[0-9]+\.hdslb\.com$/.test(parsed.hostname))
+    return /^\/bfs\/[\w/-]+\.(?:jpg|jpeg|png|webp)(?:@[\w.]+)?$/i.test(parsed.pathname)
   return PREVIEW_PROXY_ALLOWED_HOSTS.has(parsed.hostname.toLowerCase())
 }
 

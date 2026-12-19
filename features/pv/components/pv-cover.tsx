@@ -1,20 +1,12 @@
 import { FilmIcon } from 'lucide-react'
 
-import { getYouTubeCover } from '../lib/pv-utils'
 import { cn } from '@/lib/utils'
 
 import type { PvItem } from '../types'
 
-export function PvCover({
-  item,
-  className,
-  zoomOnGroupHover = false,
-}: {
-  item: PvItem
-  className?: string
-  zoomOnGroupHover?: boolean
-}) {
-  const cover = getYouTubeCover(item.url) || item.gameBg || item.gameCover
+export function PvCover({ item, className }: { item: PvItem; className?: string }) {
+  const fallback = item.gameBg || item.gameCover
+  const cover = item.metadata?.cover || fallback
 
   return (
     <div
@@ -25,15 +17,18 @@ export function PvCover({
     >
       {cover ? (
         <img
+          key={cover}
+          referrerPolicy="no-referrer"
+          onError={(event) => {
+            const image = event.currentTarget
+            if (fallback && image.getAttribute('src') !== fallback) image.src = fallback
+            else image.hidden = true
+          }}
           src={cover}
           alt=""
           loading="lazy"
           decoding="async"
-          className={cn(
-            'absolute inset-0 size-full object-cover',
-            zoomOnGroupHover &&
-              'transition-[scale] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.045] motion-reduce:transition-none motion-reduce:group-hover:scale-100',
-          )}
+          className="absolute inset-0 size-full object-cover"
         />
       ) : (
         <FilmIcon aria-hidden="true" className="size-7" />

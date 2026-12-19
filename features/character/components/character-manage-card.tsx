@@ -11,7 +11,6 @@ import type { CharacterRecord } from '@/types/character'
 
 type CharacterManageCardProps = {
   character: CharacterRecord
-  isEditMode: boolean
   selectionMode: boolean
   isSelected: boolean
   onView: (character: CharacterRecord) => void
@@ -22,7 +21,6 @@ type CharacterManageCardProps = {
 
 export function CharacterManageCard({
   character,
-  isEditMode,
   selectionMode,
   isSelected,
   onView,
@@ -33,10 +31,9 @@ export function CharacterManageCard({
   const [imageFailed, setImageFailed] = useState(false)
   const displayName = getCharacterDisplayName(character)
   const hasImage = Boolean(character.imageUrl.trim()) && !imageFailed
-  const showSelectionControl = isEditMode || selectionMode
 
   const handleCardClick = (event: MouseEvent<HTMLButtonElement>) => {
-    if (selectionMode || (isEditMode && (event.ctrlKey || event.metaKey))) {
+    if (selectionMode || event.ctrlKey || event.metaKey) {
       onToggleSelect(character.id)
       return
     }
@@ -81,25 +78,23 @@ export function CharacterManageCard({
         </div>
       </button>
 
-      {showSelectionControl ? (
-        <button
-          type="button"
-          aria-label={isSelected ? `取消选择 ${displayName}` : `选择 ${displayName}`}
-          aria-pressed={isSelected}
-          onClick={() => onToggleSelect(character.id)}
-          className={cn(
-            'absolute top-2.5 left-2.5 flex size-6 items-center justify-center rounded-full border shadow-xs transition-opacity duration-200',
-            isSelected
-              ? 'border-primary bg-primary text-primary-foreground opacity-100'
-              : 'bg-background/90 text-transparent opacity-0 backdrop-blur-xs md:group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100',
-            selectionMode && !isSelected && 'text-muted-foreground opacity-100',
-          )}
-        >
-          <CheckIcon className="size-3.5" />
-        </button>
-      ) : null}
+      <button
+        type="button"
+        aria-label={isSelected ? `取消选择 ${displayName}` : `选择 ${displayName}`}
+        aria-pressed={isSelected}
+        onClick={() => onToggleSelect(character.id)}
+        className={cn(
+          'absolute top-2.5 left-2.5 flex size-6 items-center justify-center rounded-full border shadow-xs transition-opacity duration-200',
+          isSelected
+            ? 'border-primary bg-primary text-primary-foreground opacity-100'
+            : 'bg-background/90 text-transparent opacity-0 backdrop-blur-xs md:group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100',
+          selectionMode && !isSelected && 'text-muted-foreground opacity-100',
+        )}
+      >
+        <CheckIcon className="size-3.5" />
+      </button>
 
-      {isEditMode && !selectionMode ? (
+      {!selectionMode ? (
         <div className="bg-background/95 absolute top-2.5 right-2.5 flex items-center gap-0.5 rounded-full border px-1 py-0.5 opacity-0 shadow-xs backdrop-blur-xs transition-opacity duration-200 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
           <Button
             type="button"

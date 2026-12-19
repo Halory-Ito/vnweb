@@ -12,7 +12,6 @@ import type { QuoteManageItem } from '@/types'
 
 type QuoteManageContentProps = {
   items: QuoteManageItem[]
-  isEditMode: boolean
   isLoading: boolean
   isRefetching: boolean
   isError: boolean
@@ -21,13 +20,13 @@ type QuoteManageContentProps = {
   onLoadMore: () => unknown
   isLoadingMore: boolean
   hasLoadMoreError: boolean
+  isManaging: boolean
   onEdit: (item: QuoteManageItem) => void
   onDelete: (item: QuoteManageItem) => void
 }
 
 export function QuoteManageContent({
   items,
-  isEditMode,
   isLoading,
   isRefetching,
   isError,
@@ -36,6 +35,7 @@ export function QuoteManageContent({
   onLoadMore,
   isLoadingMore,
   hasLoadMoreError,
+  isManaging,
   onEdit,
   onDelete,
 }: QuoteManageContentProps) {
@@ -96,7 +96,7 @@ export function QuoteManageContent({
               <QuoteNoteCard
                 key={item.id}
                 item={item}
-                isEditMode={isEditMode}
+                isManaging={isManaging}
                 onEdit={onEdit}
                 onDelete={onDelete}
               />

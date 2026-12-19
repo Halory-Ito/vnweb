@@ -3,6 +3,7 @@
 import { PlusIcon, RotateCcwIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react'
 
 import { PV_LIBRARY_FILTERS } from '../lib/pv-library'
+import { PvCategoryManager } from './pv-category-manager'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,7 +24,6 @@ type Props = {
   keyword: string
   categories: string[]
   category: PvCategoryFilter
-  uncategorizedCount: number
   filters: PvFilters
   activeFilterCount: number
   options: Record<PvFilterKey, string[]>
@@ -39,7 +39,6 @@ export function PvSearchToolbar({
   keyword,
   categories,
   category,
-  uncategorizedCount,
   filters,
   activeFilterCount,
   options,
@@ -50,7 +49,6 @@ export function PvSearchToolbar({
   onResetFilters,
   onCreate,
 }: Props) {
-  const hasCategoryFilter = categories.length > 0 || category !== null
   const availableFilters = PV_LIBRARY_FILTERS.filter(
     ({ key }) => options[key].length > 0 || Boolean(filters[key]),
   )
@@ -87,98 +85,90 @@ export function PvSearchToolbar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {(hasCategoryFilter || availableFilters.length > 0) && (
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button type="button" variant="outline">
-                <SlidersHorizontalIcon />
-                筛选
-                {activeFilterCount > 0 && (
-                  <Badge variant="outline" className="ml-0.5 px-1.5 py-0 text-[11px] tabular-nums">
-                    {activeFilterCount}
-                  </Badge>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-72 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">筛选条件</span>
-                {activeFilterCount > 0 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={onResetFilters}
-                    className="text-muted-foreground"
-                  >
-                    <RotateCcwIcon className="size-3" />
-                    重置
-                  </Button>
-                )}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button type="button" variant="outline">
+              <SlidersHorizontalIcon />
+              筛选
+              {activeFilterCount > 0 && (
+                <Badge variant="outline" className="ml-0.5 px-1.5 py-0 text-[11px] tabular-nums">
+                  {activeFilterCount}
+                </Badge>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-72 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium">筛选条件</span>
+              {activeFilterCount > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={onResetFilters}
+                  className="text-muted-foreground"
+                >
+                  <RotateCcwIcon className="size-3" />
+                  重置
+                </Button>
+              )}
+            </div>
+            <div className="grid gap-2.5">
+              <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-2">
+                <span className="text-muted-foreground text-xs">分类</span>
+                <Select
+                  value={categorySelectValue}
+                  onValueChange={(value) => {
+                    if (value === 'all') onCategoryChange(null)
+                    else if (value === 'uncategorized') onCategoryChange('')
+                    else onCategoryChange(value.slice(9))
+                  }}
+                >
+                  <SelectTrigger aria-label="筛选分类" className="h-8 w-full">
+                    <SelectValue>{categoryDisplayLabel}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="all">全部分类</SelectItem>
+                      <SelectItem value="uncategorized">未分类</SelectItem>
+                      {categories.map((name) => (
+                        <SelectItem key={name} value={`category:${name}`}>
+                          {name}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="grid gap-2.5">
-                {hasCategoryFilter && (
-                  <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-2">
-                    <span className="text-muted-foreground text-xs">分类</span>
-                    <Select
-                      value={categorySelectValue}
-                      onValueChange={(value) => {
-                        if (value === 'all') onCategoryChange(null)
-                        else if (value === 'uncategorized') onCategoryChange('')
-                        else onCategoryChange(value.slice(9))
-                      }}
-                    >
-                      <SelectTrigger aria-label="筛选分类" className="h-8 w-full">
-                        <SelectValue>{categoryDisplayLabel}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="all">全部分类</SelectItem>
-                          {categories.map((name) => (
-                            <SelectItem key={name} value={`category:${name}`}>
-                              {name}
-                            </SelectItem>
-                          ))}
-                          {(uncategorizedCount > 0 || category === '') && (
-                            <SelectItem value="uncategorized">未分类</SelectItem>
-                          )}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-                {availableFilters.map(({ key, label }) => (
-                  <div
-                    key={key}
-                    className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-2"
+              {availableFilters.map(({ key, label }) => (
+                <div
+                  key={key}
+                  className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-2"
+                >
+                  <span className="text-muted-foreground text-xs">{label}</span>
+                  <Select
+                    value={filters[key] ? `value:${filters[key]}` : 'all'}
+                    onValueChange={(value) => onFilter(key, value === 'all' ? '' : value.slice(6))}
                   >
-                    <span className="text-muted-foreground text-xs">{label}</span>
-                    <Select
-                      value={filters[key] ? `value:${filters[key]}` : 'all'}
-                      onValueChange={(value) =>
-                        onFilter(key, value === 'all' ? '' : value.slice(6))
-                      }
-                    >
-                      <SelectTrigger aria-label={`筛选${label}`} className="h-8 w-full">
-                        <SelectValue>{filters[key] || `全部${label}`}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="all">全部{label}</SelectItem>
-                          {options[key].map((option) => (
-                            <SelectItem key={option} value={`value:${option}`}>
-                              {option}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                ))}
-              </div>
-            </PopoverContent>
-          </Popover>
-        )}
+                    <SelectTrigger aria-label={`筛选${label}`} className="h-8 w-full">
+                      <SelectValue>{filters[key] || `全部${label}`}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value="all">全部{label}</SelectItem>
+                        {options[key].map((option) => (
+                          <SelectItem key={option} value={`value:${option}`}>
+                            {option}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </div>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
 
         {activeFilterCount > 0 && (
           <Button
@@ -193,6 +183,7 @@ export function PvSearchToolbar({
           </Button>
         )}
 
+        <PvCategoryManager active={category} onChange={onCategoryChange} />
         <Button type="button" variant="outline" className="shrink-0" onClick={onCreate}>
           <PlusIcon />
           新增 PV

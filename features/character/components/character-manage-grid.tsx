@@ -13,7 +13,6 @@ import type { CharacterRecord } from '@/types/character'
 
 type CharacterManageGridProps = {
   characters: CharacterRecord[]
-  isEditMode: boolean
   isLoading: boolean
   isRefetching: boolean
   isError: boolean
@@ -35,7 +34,6 @@ const GRID_CLASS =
 
 export function CharacterManageGrid({
   characters,
-  isEditMode,
   isLoading,
   isRefetching,
   isError,
@@ -113,7 +111,6 @@ export function CharacterManageGrid({
           <CharacterManageCard
             key={character.id}
             character={character}
-            isEditMode={isEditMode}
             selectionMode={selectionMode}
             isSelected={selected.has(character.id)}
             onView={onView}

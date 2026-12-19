@@ -13,7 +13,6 @@ import {
 import Link from 'next/link'
 import { useState } from 'react'
 
-import { EditModeToggle } from '@/components/edit-mode-toggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,11 +24,9 @@ type CharacterFolderHeaderProps = {
   gameCover: string
   totalCount: number
   keywordInput: string
-  isEditMode: boolean
   selectionMode: boolean
   isRefreshing: boolean
   onKeywordChange: (value: string) => void
-  onEditModeChange: (isEditMode: boolean) => void
   onCreate: () => void
   onSync: () => void
   onToggleSelection: () => void
@@ -43,11 +40,9 @@ export function CharacterFolderHeader({
   gameCover,
   totalCount,
   keywordInput,
-  isEditMode,
   selectionMode,
   isRefreshing,
   onKeywordChange,
-  onEditModeChange,
   onCreate,
   onSync,
   onToggleSelection,
@@ -104,8 +99,6 @@ export function CharacterFolderHeader({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <EditModeToggle isEditMode={isEditMode} onChange={onEditModeChange} />
-
           <Button type="button" variant="outline" onClick={onCreate}>
             <PlusIcon />
             新增角色

@@ -21,11 +21,9 @@ export function CgFoldersView() {
       <CgFoldersToolbar
         keywordInput={folders.keywordInput}
         sort={folders.sort}
-        isEditMode={folders.isEditMode}
         isRefetching={folders.isRefetching}
         onKeywordChange={folders.setKeywordInput}
         onSortChange={folders.setSort}
-        onEditModeChange={folders.setIsEditMode}
         onImport={() => folders.openImportDialog(null)}
         onRefresh={folders.refetch}
       />
@@ -34,7 +32,6 @@ export function CgFoldersView() {
         <CgFoldersGrid
           items={folders.items}
           pageOffset={(folders.page - 1) * folders.pageSize}
-          isEditMode={folders.isEditMode}
           isLoading={folders.isLoading}
           isRefetching={folders.isRefetching}
           isError={folders.isError}

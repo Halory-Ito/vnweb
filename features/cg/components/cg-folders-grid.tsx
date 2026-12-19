@@ -19,7 +19,6 @@ import type { CgGameFolder } from '@/types/cg'
 type CgFoldersGridProps = {
   items: CgGameFolder[]
   pageOffset: number
-  isEditMode: boolean
   isLoading: boolean
   isRefetching: boolean
   isError: boolean
@@ -37,7 +36,6 @@ const GRID_CLASS =
 export function CgFoldersGrid({
   items,
   pageOffset,
-  isEditMode,
   isLoading,
   isRefetching,
   isError,
@@ -109,7 +107,6 @@ export function CgFoldersGrid({
           <CgFolderCard
             key={folder.gameId}
             folder={folder}
-            isEditMode={isEditMode}
             paletteColor={getFolderPaletteColor(
               palette,
               pageOffset + index,

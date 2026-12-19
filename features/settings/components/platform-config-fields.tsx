@@ -9,6 +9,7 @@ import {
   PlatformCredentialLink,
   type PlatformCredentialLinkProps,
 } from './platform-credential-link'
+import { PlatformIcon } from './platform-icon'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -85,7 +86,15 @@ export function PlatformConfigFields<K extends PlatformKey>({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form
+      id={
+        platform === 'bilibili' || platform === 'youtube'
+          ? `platform-section-${platform}`
+          : undefined
+      }
+      onSubmit={handleSubmit}
+      className="flex scroll-mt-6 flex-col gap-4"
+    >
       {fields.map((field) => {
         if (field.visibleWhen && !field.visibleWhen(draft)) return null
         const inputId = `${baseId}-${field.key}`
@@ -96,7 +105,12 @@ export function PlatformConfigFields<K extends PlatformKey>({
             className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <Label htmlFor={inputId}>{field.label}</Label>
+              <Label htmlFor={inputId}>
+                {(platform === 'bilibili' || platform === 'youtube') && (
+                  <PlatformIcon platform={platform} />
+                )}
+                {field.label}
+              </Label>
               {field.credentialLink && <PlatformCredentialLink {...field.credentialLink} />}
             </div>
             {field.type === 'select' ? (

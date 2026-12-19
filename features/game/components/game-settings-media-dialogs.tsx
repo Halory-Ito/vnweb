@@ -78,7 +78,7 @@ export function GameSettingsMediaDialogs({
         pagination={imageSearch.pagination}
         selectedUrl={imageSearch.selectedImage?.url ?? ''}
         onSelectImage={imageSearch.setSelectedImage}
-        onSearch={(type) => void imageSearch.handleSearch(type)}
+        onSearch={imageSearch.handleSearch}
         onConfirm={applySelectedSearchImage}
       />
 

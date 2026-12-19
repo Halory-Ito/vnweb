@@ -1,17 +1,36 @@
 import { api } from '@/lib/request-utils'
 
-import type { PvManageItem, PvWritePayload } from '@/types/pv'
+import type {
+  PvCategoryChange,
+  PvListPage,
+  PvListOptions,
+  PvListParams,
+  PvWritePayload,
+} from '@/types/pv'
 
-export const getPvManageList = async (params?: { keyword?: string; gameId?: number }) => {
-  const response = await api.get('/pv', {
-    params: {
-      keyword: params?.keyword ?? '',
-      gameId: params?.gameId ?? undefined,
-    },
-  })
-  return (response.data as { data: { items: PvManageItem[] } }).data
+export function changePvCategory(data: PvCategoryChange) {
+  return api.request({ method: 'POST', url: '/pv/categories', data })
 }
 
+export async function getPvManageList(params: PvListParams, signal: AbortSignal) {
+  const response = await api.request<{ data: PvListPage }>({
+    method: 'GET',
+    url: '/pv',
+    params: { ...params, category: params.category ?? undefined, limit: 12 },
+    signal,
+  })
+  return response.data.data
+}
+
+export async function getPvListOptions(signal: AbortSignal) {
+  const response = await api.request<{ data: PvListOptions }>({
+    method: 'GET',
+    url: '/pv',
+    params: { options: 1 },
+    signal,
+  })
+  return response.data.data
+}
 export const createPvManageItem = async (payload: PvWritePayload) => {
   const response = await api.post('/pv', payload)
   return response.data as {
@@ -46,12 +65,4 @@ export const deletePvManageItem = async (id: number) => {
       id: number
     }
   }
-}
-
-export function resolvePvShortLinkApi(url: string) {
-  return api.request<{ resolvedUrl: string | null }>({
-    method: 'POST',
-    url: '/pv/resolve-short-link',
-    data: { url },
-  })
 }

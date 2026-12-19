@@ -35,19 +35,12 @@ import type { CgGameFolder } from '@/types/cg'
 
 type CgFolderCardProps = {
   folder: CgGameFolder
-  isEditMode: boolean
   paletteColor?: string
   onImport: (folder: CgGameFolder) => void
   onClear: (folder: CgGameFolder) => void
 }
 
-export function CgFolderCard({
-  folder,
-  isEditMode,
-  paletteColor,
-  onImport,
-  onClear,
-}: CgFolderCardProps) {
+export function CgFolderCard({ folder, paletteColor, onImport, onClear }: CgFolderCardProps) {
   const href = `/cg/${folder.gameId}`
   const title = getCgGameTitle(folder.gameName, folder.gameNameCn)
   const { color: customColor, open, setOpen, setColor, resetColor } = useLibraryFolderColor(href)
@@ -93,73 +86,66 @@ export function CgFolderCard({
         </span>
       </Link>
 
-      {isEditMode ? (
-        <>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                className="absolute top-4 right-2"
-                aria-label={`管理 CG 文件夹：${title}`}
-              >
-                <MoreHorizontalIcon />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => onImport(folder)}>
-                <DownloadIcon /> 导入 CG
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setOpen(true)}>
-                <PaletteIcon /> 自定义颜色
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href={`/game/info/${folder.gameId}/cg`}>
-                  <ExternalLinkIcon /> 前往游戏详情
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                disabled={folder.cgCount === 0}
-                onSelect={() => onClear(folder)}
-              >
-                <Trash2Icon /> 清空 CG
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+      <>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              className="absolute top-4 right-2"
+              aria-label={`管理 CG 文件夹：${title}`}
+            >
+              <MoreHorizontalIcon />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => onImport(folder)}>
+              <DownloadIcon /> 导入 CG
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setOpen(true)}>
+              <PaletteIcon /> 自定义颜色
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href={`/game/info/${folder.gameId}/cg`}>
+                <ExternalLinkIcon /> 前往游戏详情
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={folder.cgCount === 0}
+              onSelect={() => onClear(folder)}
+            >
+              <Trash2Icon /> 清空 CG
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogContent className="sm:max-w-sm">
-              <DialogHeader>
-                <DialogTitle>文件夹颜色</DialogTitle>
-                <DialogDescription>{title}</DialogDescription>
-              </DialogHeader>
-              <Input
-                type="color"
-                aria-label="选择文件夹颜色"
-                value={color ?? '#64748b'}
-                onChange={(event) => setColor(event.target.value)}
-                className="h-10 w-24 cursor-pointer p-1"
-              />
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!customColor}
-                  onClick={resetColor}
-                >
-                  {paletteColor ? '跟随色板' : '恢复默认色'}
-                </Button>
-                <Button type="button" onClick={() => setOpen(false)}>
-                  完成
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </>
-      ) : null}
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent className="sm:max-w-sm">
+            <DialogHeader>
+              <DialogTitle>文件夹颜色</DialogTitle>
+              <DialogDescription>{title}</DialogDescription>
+            </DialogHeader>
+            <Input
+              type="color"
+              aria-label="选择文件夹颜色"
+              value={color ?? '#64748b'}
+              onChange={(event) => setColor(event.target.value)}
+              className="h-10 w-24 cursor-pointer p-1"
+            />
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={!customColor} onClick={resetColor}>
+                {paletteColor ? '跟随色板' : '恢复默认色'}
+              </Button>
+              <Button type="button" onClick={() => setOpen(false)}>
+                完成
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </>
     </div>
   )
 }

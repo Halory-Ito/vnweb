@@ -10,3 +10,7 @@ export type { ChartStatsCardProps, StatsCardProps } from './components/stats-car
 export type { RankItem, RankStatsCardProps } from './components/rank-stats-card'
 export { TEMPLATES } from './templates'
 export type { TemplateProps } from './templates'
+export { default as RecordFun } from './views/record-fun'
+export { default as RecordCollage } from './views/record-collage'
+export { default as RecordAwards } from './views/record-awards'
+export { default as RecordTiers } from './views/record-tiers'

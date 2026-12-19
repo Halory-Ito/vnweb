@@ -5,6 +5,20 @@ import {
 } from '@/lib/settings/bangumi-settings'
 import { METING_BITRATES, METING_COVER_SIZES } from '@/lib/settings/meting-settings'
 
+export const YOUTUBE_CONFIG_FIELDS = [
+  {
+    key: 'cookie',
+    label: 'YouTube Cookie',
+    type: 'password',
+    credentialLink: {
+      warning: true,
+      usageLabel: '查看 YouTube Cookie 封号风险',
+      usage:
+        '不建议配置。使用 YouTube Cookie 解析视频可能导致账号被暂时或永久封禁。留空即可匿名解析大多数公开视频。请勿将 Cookie 分享给他人。',
+    },
+  },
+] as const
+
 import type { PlatformProvider } from '../components/platform-account-section'
 import type { PlatformFieldSpec } from '../components/platform-config-fields'
 

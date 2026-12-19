@@ -99,13 +99,11 @@ export function CgFolderDetailView({ gameId }: { gameId: number }) {
         keywordInput={detail.keywordInput}
         categoryFilter={detail.categoryFilter}
         sort={detail.sort}
-        isEditMode={detail.isEditMode}
         selectionMode={batch.selectionMode}
         isRefreshing={detail.isRefetching || detail.isLocalizing}
         onKeywordChange={detail.setKeywordInput}
         onCategoryFilterChange={detail.setCategoryFilter}
         onSortChange={detail.setSort}
-        onEditModeChange={detail.setIsEditMode}
         onImport={() => detail.setImportDialogOpen(true)}
         onToggleSelection={batch.toggleSelectionMode}
         onRefresh={() => void detail.handleRefreshAndLocalize()}
@@ -115,7 +113,6 @@ export function CgFolderDetailView({ gameId }: { gameId: number }) {
       <SkeletonTransition loading={detail.isLoading} hasEntrance>
         <CgManageGrid
           cgs={detail.filteredCgs}
-          isEditMode={detail.isEditMode}
           isLoading={detail.isLoading}
           isRefetching={detail.isRefetching}
           isError={detail.isError}

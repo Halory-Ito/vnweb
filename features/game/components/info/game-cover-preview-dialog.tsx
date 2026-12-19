@@ -53,7 +53,7 @@ export function GameCoverPreviewDialog({
     : undefined
 
   const surface = cn(
-    'bg-background relative block overflow-hidden border',
+    'bg-background relative block overflow-hidden border select-none',
     isParallax ? (isLandscape ? 'rounded-2xl' : 'rounded-xl') : 'rounded-sm',
     stageStyle && 'size-full',
   )
@@ -68,7 +68,7 @@ export function GameCoverPreviewDialog({
         onError={() => onImageError(artwork)}
         data-atropos-offset={isParallax ? -5 : undefined}
         className={cn(
-          'pointer-events-none block object-cover',
+          'pointer-events-none block object-cover select-none',
           stageStyle ? 'size-full' : 'h-auto max-h-[80dvh] w-auto max-w-[88vw]',
           isParallax && hasHoverEffect && 'scale-112',
         )}
@@ -81,7 +81,7 @@ export function GameCoverPreviewDialog({
           onError={() => onImageError(foreground)}
           data-atropos-offset={2.5}
           className={cn(
-            'pointer-events-none absolute object-contain drop-shadow-lg',
+            'pointer-events-none absolute object-contain drop-shadow-lg select-none',
             isLandscape
               ? 'inset-y-0 left-[9%] my-auto h-[48%] w-[42%] object-left'
               : 'inset-x-0 bottom-[9%] mx-auto h-[24%] w-[80%] object-bottom',
@@ -95,16 +95,24 @@ export function GameCoverPreviewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="w-fit max-w-[94vw] overflow-visible border-none bg-transparent p-0 shadow-none sm:max-w-[94vw]"
+        className="w-fit max-w-[94vw] overflow-visible border-none bg-transparent p-0 shadow-none select-none sm:max-w-[94vw]"
       >
         <DialogTitle className="sr-only">{title ? `${title}封面大图` : '游戏封面大图'}</DialogTitle>
         <DialogDescription className="sr-only">游戏封面大图预览</DialogDescription>
 
-        <div style={stageStyle} className={cn(!stageStyle && 'w-fit')}>
+        <div
+          style={stageStyle}
+          onMouseDown={(event) => {
+            if (event.detail > 1) {
+              event.preventDefault()
+            }
+          }}
+          className={cn('select-none', !stageStyle && 'w-fit')}
+        >
           {hasHoverEffect ? (
             <Atropos
               key={isParallax ? 'preview-parallax' : 'preview-box'}
-              className={cn('block', stageStyle && 'size-full')}
+              className={cn('block select-none', stageStyle && 'size-full')}
               activeOffset={isParallax ? 24 : 30}
               rotateXMax={isParallax ? 10 : 14}
               rotateYMax={isParallax ? 12 : 16}

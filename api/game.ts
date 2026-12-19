@@ -10,6 +10,7 @@ import type {
   GameResolveItem,
   GameRuntime,
   GameImageSearchPage,
+  GameImageFilters,
   GameImageSearchResult,
   GameSidebarProps,
   GameTimerRecordItem,
@@ -237,16 +238,21 @@ export const updateGameInfoById = async (
   }
 }
 
-export const searchGameImages = async (payload: {
-  source: GameImageSource
-  keyword: string
-  imageType: GameImageType
-  includeNsfw?: boolean
-  pagination?: GameImageSearchPage
-}) => {
+export const searchGameImages = async (
+  payload: {
+    source: GameImageSource
+    keyword: string
+    imageType: GameImageType
+    includeNsfw?: boolean
+    pagination?: GameImageSearchPage
+    filters?: GameImageFilters
+  },
+  signal?: AbortSignal,
+) => {
   const response = await api.request<{ data: GameImageSearchResult }>({
     method: 'POST',
     url: '/game/image-search',
+    signal,
     data: payload,
   })
   return response.data

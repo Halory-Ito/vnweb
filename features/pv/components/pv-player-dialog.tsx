@@ -21,6 +21,7 @@ import type { GameOption, PvFormState, PvItem } from '../types'
 import type { PvMetadata } from '@/types/pv'
 
 type Props = {
+  coverPicker: React.ReactNode
   item: PvItem
   form: PvFormState
   gameOptions: GameOption[]
@@ -39,6 +40,7 @@ type Props = {
 }
 
 export function PvPlayerDialog({
+  coverPicker,
   item,
   form,
   gameOptions,
@@ -79,12 +81,7 @@ export function PvPlayerDialog({
           )}
         >
           <div className="flex min-w-0 flex-col gap-3">
-            <PvPreviewPlayer
-              key={item.url}
-              item={item}
-              autoPlayOnMount={!editing}
-              onDuration={onDuration}
-            />
+            <PvPreviewPlayer key={item.url} item={item} editing={editing} onDuration={onDuration} />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 {link && (
@@ -137,7 +134,9 @@ export function PvPlayerDialog({
                   onNameChange={onNameChange}
                   onUrlChange={onUrlChange}
                 />
+                {coverPicker}
                 <PvMetadataFields
+                  url={form.url}
                   value={form.metadata}
                   categories={categories}
                   onChange={onMetadataChange}

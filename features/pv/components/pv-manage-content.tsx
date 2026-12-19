@@ -17,9 +17,7 @@ type Props = {
   isError: boolean
   onRetry: () => void
   onSelect: (item: PvItem) => void
-  onEdit: (item: PvItem) => void
-  onDelete: (item: PvItem) => void
-  onLoadMore: () => void
+  bottomRef: React.Ref<HTMLDivElement>
 }
 
 export function PvManageContent({
@@ -30,9 +28,7 @@ export function PvManageContent({
   isError,
   onRetry,
   onSelect,
-  onEdit,
-  onDelete,
-  onLoadMore,
+  bottomRef,
 }: Props) {
   const layout = 'grid min-w-0 grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'
 
@@ -74,20 +70,12 @@ export function PvManageContent({
       <ul ref={enterCards} className={layout}>
         {items.map((item) => (
           <li key={item.id} className="min-w-0">
-            <PvGridCard
-              item={item}
-              activeCategory={activeCategory}
-              onSelect={onSelect}
-              onEdit={onEdit}
-              onDelete={onDelete}
-            />
+            <PvGridCard item={item} activeCategory={activeCategory} onSelect={onSelect} />
           </li>
         ))}
       </ul>
       {hasMore && (
-        <Button variant="outline" onClick={onLoadMore} className="self-center">
-          加载更多 PV
-        </Button>
+        <div key={items.length} ref={bottomRef} aria-hidden="true" className="h-px shrink-0" />
       )}
     </section>
   )

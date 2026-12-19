@@ -165,11 +165,12 @@ export const fetchOwnedGames = async (steamId: string, apiKey: string) => {
   throw new Error('获取 Steam 游戏库失败')
 }
 
-export const fetchSteamAppDetails = async (appId: number) => {
+export const fetchSteamAppDetails = async (appId: number, signal?: AbortSignal) => {
   try {
     const response = await axios.get<Record<string, SteamAppDetailResponse>>(
       STEAM_APP_DETAILS_API,
       {
+        signal,
         timeout: STEAM_REQUEST_TIMEOUT_MS,
         params: {
           appids: appId,
@@ -185,6 +186,7 @@ export const fetchSteamAppDetails = async (appId: number) => {
 
     return detail.data
   } catch (error) {
+    if (signal?.aborted) throw error
     console.warn('Fetch Steam app details failed:', appId, error)
     return null
   }

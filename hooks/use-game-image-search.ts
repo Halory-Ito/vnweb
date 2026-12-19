@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useGameImagePagination } from './use-game-image-pagination'
+import { useInfiniteGameImages } from './use-infinite-game-images'
 import { useEnabledPlatforms } from '@/hooks/use-enabled-platforms'
 import {
   DEFAULT_GAME_IMAGE_SOURCE,
@@ -16,10 +17,26 @@ import {
 import { getPlatformSettingsApi } from '@/lib/settings/platform-settings'
 import { GAME_IMAGE_TYPE_TO_FEATURE_CATEGORY } from '@/lib/settings/platform-visibility'
 
-import type { GameSearchImageItem } from '@/types'
+import type { GameSearchImageItem, GameImageFilters } from '@/types'
 
 /** 封装游戏图片多源检索与候选选中状态。 */
 export function useGameImageSearch(imageType: GameImageType) {
+  const pages = useGameImagePagination(imageType)
+  return useImageSearchControls(imageType, pages)
+}
+
+export function useInfiniteGameImageSearch(imageType: GameImageType, open: boolean) {
+  const pages = useInfiniteGameImages(imageType, open)
+  return useImageSearchControls(imageType, pages)
+}
+
+function useImageSearchControls<P>(
+  imageType: GameImageType,
+  pages: Omit<ReturnType<typeof useGameImagePagination>, 'pagination' | 'search'> & {
+    pagination: P
+    search: (filters: Parameters<ReturnType<typeof useGameImagePagination>['search']>[0]) => void
+  },
+) {
   const {
     isPlatformEnabled,
     isLoading,
@@ -47,8 +64,7 @@ export function useGameImageSearch(imageType: GameImageType) {
   const [keyword, setKeyword] = useState('')
   const [nsfwOverride, setNsfwOverride] = useState<{ source: GameImageSource; enabled: boolean }>()
   const [selectedImage, setSelectedImage] = useState<GameSearchImageItem>()
-  const { isSearching, images, matchedGameName, pagination, reset, search } =
-    useGameImagePagination(imageType)
+  const { isSearching, images, matchedGameName, pagination, reset, search } = pages
 
   const defaultNsfw =
     activeSource === 'yandere' ||
@@ -93,7 +109,7 @@ export function useGameImageSearch(imageType: GameImageType) {
   )
 
   const handleSearch = useCallback(
-    async (targetType: GameImageType) => {
+    async (targetType: GameImageType, filters?: GameImageFilters) => {
       if (isSearching || isLoadingSources || !isVisibilityReady) return
       if (!activeSource) {
         toast.error(`请先在「设置 → 平台」开启支持${GAME_IMAGE_TYPE_LABELS[targetType]}的数据源`)
@@ -106,7 +122,23 @@ export function useGameImageSearch(imageType: GameImageType) {
       }
 
       setSelectedImage(undefined)
-      await search({ source: activeSource, keyword: trimmed, imageType: targetType, includeNsfw })
+      await search({
+        source: activeSource,
+        keyword: trimmed,
+        imageType: targetType,
+        includeNsfw,
+        filters:
+          filters?.order === 'random'
+            ? {
+                ...filters,
+                seed: crypto
+                  .getRandomValues(new Uint32Array(1))[0]
+                  .toString(16)
+                  .padStart(6, '0')
+                  .slice(-6),
+              }
+            : filters,
+      })
     },
     [activeSource, includeNsfw, isLoadingSources, isSearching, isVisibilityReady, keyword, search],
   )

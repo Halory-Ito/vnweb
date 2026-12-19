@@ -37,7 +37,7 @@ function GameCard(props: GameCardProps) {
     borderRadius: radius,
     layoutScope: props.layoutScope,
   })
-  const [imageError, setImageError] = useState(false)
+  const [failedCover, setFailedCover] = useState<string>()
   const showSelection = Boolean(props.showSelection)
   const isSelected = Boolean(props.isSelected)
   const selectionMode = Boolean(props.selectionMode)
@@ -110,10 +110,12 @@ function GameCard(props: GameCardProps) {
           >
             <div className="bg-primary/20 pointer-events-none absolute -inset-4 opacity-0 blur-3xl transition-opacity duration-500 md:group-hover:opacity-60" />
 
-            {imageError ? (
+            {!props.cover || failedCover === props.cover ? (
               <div className="bg-muted flex h-full w-full flex-col items-center justify-center gap-2">
                 <ImageOffIcon className="text-muted-foreground size-8" />
-                <span className="text-muted-foreground text-xs">封面加载失败</span>
+                <span className="text-muted-foreground text-xs">
+                  {props.cover ? '封面加载失败' : '暂无封面'}
+                </span>
               </div>
             ) : (
               <Image
@@ -125,7 +127,7 @@ function GameCard(props: GameCardProps) {
                 loading={props.coverPriority ? 'eager' : 'lazy'}
                 fetchPriority={props.coverPriority === 'high' ? 'high' : undefined}
                 onError={() => {
-                  setImageError(true)
+                  setFailedCover(props.cover)
                   toast.error(`"${props.title}" 封面加载失败`, {
                     description: '外部图片链接可能已失效或网络不稳定',
                   })

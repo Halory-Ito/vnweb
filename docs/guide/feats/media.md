@@ -20,7 +20,7 @@ In **OST**, select **Add OST** and choose the game. Search by album name, check 
 
 Select a track in the album to play it. Use the global player to open the queue, change playback mode, or expand lyrics. To add a missing track, select **Add Song** in the album, enter its title and audio URL, and include lyrics if available.
 
-If the music is already on your PC, open the game's **OST** tab and choose **Local Import**. You can select audio and existing LRC lyric files together. Play one track afterward to check the title and lyrics. For a game with a Steam trailer, you can also link its Steam entry and sync the trailer from the game's **PV** tab.
+If the music is already on your PC, open the game's **OST** tab and choose **Local Import**. You can select audio and existing LRC lyric files together. Play one track afterward to check the title and lyrics.
 
 ## Browse CG Artwork
 

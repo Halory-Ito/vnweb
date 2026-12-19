@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useSelectedLayoutSegment } from 'next/navigation'
+import { useSelectedLayoutSegment, useSelectedLayoutSegments } from 'next/navigation'
 
 import { tabsListVariants } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
@@ -13,10 +13,13 @@ const links = [
   { segment: 'month', label: '月报' },
   { segment: 'export', label: '导出报告' },
   { segment: 'data', label: '数据' },
+  { segment: 'fun', label: '趣味' },
 ] as const
 
 export default function RecordNavigation() {
   const segment = useSelectedLayoutSegment()
+  const segments = useSelectedLayoutSegments()
+  if (segment === 'fun' && segments[1] === 'awards') return null
 
   return (
     <nav aria-label="游戏记录" className="max-w-full shrink-0 overflow-x-auto">

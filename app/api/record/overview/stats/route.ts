@@ -122,7 +122,7 @@ const getOverviewStats = async () => {
 
         return {
           id: String(game.id),
-          cover: game.cover || '/cover/wa2.jpg',
+          cover: game.cover?.trim() || '',
           title: game.nameCn || game.name || `游戏 ${game.id}`,
           stat: Number((Math.max(0, Number(item.totalPlayTime || 0)) / 3600).toFixed(2)),
         }
@@ -144,7 +144,7 @@ const getOverviewStats = async () => {
 
         return {
           id: String(game.id),
-          cover: game.cover || '/cover/wa2.jpg',
+          cover: game.cover?.trim() || '',
           title: game.nameCn || game.name || `游戏 ${game.id}`,
           stat: Number(rating.toFixed(1)),
         }

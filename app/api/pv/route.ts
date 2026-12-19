@@ -1,8 +1,9 @@
-import { and, desc, eq, like, or } from 'drizzle-orm'
+import { and, desc, eq, lt, or, sql } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 
 import { GameInfoTable, GamePvMetadataTable, GamePvTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { getPvConditions, getPvOptions } from '@/lib/server/pv-list'
 import { ensurePvMetadataSchema, normalizePvMetadata } from '@/lib/server/pv-metadata'
 
 const normalizeText = (value: unknown) => {
@@ -30,26 +31,27 @@ const getPvList = async (req: NextRequest) => {
     const keyword = normalizeText(req.nextUrl.searchParams.get('keyword'))
     const gameId = parsePositiveNumber(req.nextUrl.searchParams.get('gameId'))
 
-    const conditions = []
+    await ensurePvMetadataSchema()
+    const params = req.nextUrl.searchParams
+    if (params.get('options') === '1') return NextResponse.json({ data: await getPvOptions() })
+    const cursor = parsePositiveNumber(params.get('cursor'))
+    const limit = Math.min(parsePositiveNumber(params.get('limit')) ?? 0, 100)
+    const conditions = await getPvConditions(params)
+    if (cursor) conditions.push(lt(GamePvTable.id, cursor))
 
     if (gameId) {
       conditions.push(eq(GamePvTable.gameId, gameId))
     }
 
     if (keyword) {
-      const keywordPattern = `%${keyword}%`
-      conditions.push(
-        or(
-          like(GamePvTable.name, keywordPattern),
-          like(GamePvTable.url, keywordPattern),
-          like(GameInfoTable.name, keywordPattern),
-          like(GameInfoTable.nameCn, keywordPattern),
+      const matches = or(
+        ...[GamePvTable.name, GamePvTable.url, GameInfoTable.name, GameInfoTable.nameCn].map(
+          (column) => sql`instr(lower(${column}),lower(${keyword})) > 0`,
         ),
       )
+      if (matches) conditions.push(matches)
     }
-
-    await ensurePvMetadataSchema()
-    const rows = await db
+    const query = db
       .select({
         id: GamePvTable.id,
         gameId: GamePvTable.gameId,
@@ -69,10 +71,24 @@ const getPvList = async (req: NextRequest) => {
       .where(conditions.length > 0 ? and(...conditions) : undefined)
       .orderBy(desc(GamePvTable.id))
 
+    const rows = await (limit ? query.limit(limit + 1) : query)
+    const more = limit > 0 && rows.length > limit
+    if (more) rows.pop()
+    const total =
+      limit && !cursor
+        ? more
+          ? (
+              await db
+                .select({ count: sql<number>`count(*)` })
+                .from(GamePvTable)
+                .innerJoin(GameInfoTable, eq(GamePvTable.gameId, GameInfoTable.id))
+                .leftJoin(GamePvMetadataTable, eq(GamePvMetadataTable.pvId, GamePvTable.id))
+                .where(and(...conditions))
+            )[0].count
+          : rows.length
+        : undefined
     return NextResponse.json({
-      data: {
-        items: rows,
-      },
+      data: { items: rows, total, nextCursor: more ? rows.at(-1)?.id : null },
     })
   } catch (error) {
     console.error('Get pv list failed:', error)

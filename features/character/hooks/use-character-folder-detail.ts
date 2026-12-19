@@ -1,21 +1,18 @@
 'use client'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useAtom } from 'jotai'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { clearVndbCharactersByGameId, localizeCharacterImages } from '@/api'
 import { deleteCharacterApi, getCharacterFolderDetailApi } from '@/features/character/character-api'
 import { getCharacterErrorMessage } from '@/features/character/lib/character-format'
-import { characterEditModeAtom } from '@/features/character/lib/character-mode-atom'
 import { useDebounce } from '@/hooks/use-debounce'
 
 import type { CharacterRecord } from '@/types/character'
 
 export function useCharacterFolderDetail(gameId: number) {
   const queryClient = useQueryClient()
-  const [isEditMode, setIsEditMode] = useAtom(characterEditModeAtom)
   const validGameId = Number.isInteger(gameId) && gameId > 0
 
   const [keywordInput, setKeywordInput] = useState('')
@@ -152,8 +149,6 @@ export function useCharacterFolderDetail(gameId: number) {
   }, [gameId, invalidateFolder, validGameId])
 
   return {
-    isEditMode,
-    setIsEditMode,
     game,
     characters,
     filteredCharacters,

@@ -108,7 +108,7 @@ const getMonthReport = async (req: NextRequest) => {
 
         return {
           id: String(gameId),
-          cover: game.cover || '/cover/wa2.jpg',
+          cover: game.cover?.trim() || '',
           title: game.nameCn || game.name || `游戏 ${gameId}`,
           stat: toHours(seconds),
         }

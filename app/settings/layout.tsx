@@ -9,7 +9,10 @@ export const metadata: Metadata = {
 
 export default function SettingsLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="max-h-[100cqh] w-full min-w-0 space-y-2 overflow-y-auto p-4 pt-3 sm:pt-4">
+    <div
+      data-settings-scroll
+      className="max-h-[100cqh] w-full min-w-0 space-y-2 overflow-y-auto p-4 pt-3 sm:pt-4"
+    >
       <SettingsNavigation />
       {children}
     </div>

@@ -26,7 +26,7 @@ const getGameCardList = async (req: NextRequest) => {
         data: options.map((row) => ({
           id: String(row.id),
           title: row.nameCn || row.name,
-          cover: row.cover || '/cover/wa2.jpg',
+          cover: row.cover?.trim() || '',
         })),
       })
     }
@@ -81,7 +81,7 @@ const getGameCardList = async (req: NextRequest) => {
           .split(',')
           .map((tag) => tag.trim())
           .filter(Boolean),
-        cover: game.cover || '/cover/wa2.jpg',
+        cover: game.cover?.trim() || '',
         developer: game.developer,
         publisher: game.publisher,
         publishAt: game.date || '',

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { BirthdayButton } from './birthday-reminders'
 import { SpoilerText } from '@/components/spoiler-blur'
 import { Button } from '@/components/ui/button'
 import {
@@ -131,6 +132,7 @@ export function CharacterDetailDialog({
                 </>
               ) : null}
 
+              <BirthdayButton character={character} />
               <Button type="button" variant="outline" size="sm" onClick={() => onEdit(character)}>
                 <PencilIcon />
                 编辑

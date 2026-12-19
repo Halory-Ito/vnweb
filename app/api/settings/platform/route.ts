@@ -26,6 +26,8 @@ const VALID_PLATFORMS: ReadonlySet<PlatformKey> = new Set([
   'gelbooru',
   'wallhaven',
   'meting',
+  'bilibili',
+  'youtube',
   'enhanced',
 ])
 

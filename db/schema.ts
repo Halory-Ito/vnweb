@@ -52,6 +52,11 @@ export const GamePvTable = sqliteTable('game_pv', {
     .$defaultFn(() => dayjs().toString()), // 更新时间
 })
 
+export const PvCategoryListTable = sqliteTable('pv_category_list', {
+  id: int().primaryKey(),
+  names: text({ mode: 'json' }).$type<string[]>().notNull(),
+})
+
 export const GamePvMetadataTable = sqliteTable('game_pv_metadata', {
   pvId: int()
     .primaryKey()

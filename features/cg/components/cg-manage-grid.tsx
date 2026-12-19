@@ -13,7 +13,6 @@ import type { CgRecord } from '@/types/cg'
 
 type CgManageGridProps = {
   cgs: CgRecord[]
-  isEditMode: boolean
   isLoading: boolean
   isRefetching: boolean
   isError: boolean
@@ -34,7 +33,6 @@ const GRID_CLASS =
 
 export function CgManageGrid({
   cgs,
-  isEditMode,
   isLoading,
   isRefetching,
   isError,
@@ -105,7 +103,6 @@ export function CgManageGrid({
           <CgManageCard
             key={cg.id}
             cg={cg}
-            isEditMode={isEditMode}
             selectionMode={selectionMode}
             isSelected={selected.has(cg.id)}
             onView={onView}

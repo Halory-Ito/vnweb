@@ -16,6 +16,7 @@ import TanStackProvider from '@/components/providers/tanstack-provider'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { BirthdayReminders } from '@/features/character'
 import { APP_NAME_MAX_LENGTH, APP_SETTINGS_STORAGE_KEY } from '@/lib/settings/app-settings'
 import { initialAppearanceScript } from '@/lib/settings/initial-appearance'
 import { DEFAULT_LAYOUT_SETTINGS } from '@/lib/settings/layout-settings'
@@ -183,6 +184,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                   <GlobalCommandPalette />
                   <GlobalSongPlayer />
                   <Toaster />
+                  <BirthdayReminders />
                 </TooltipProvider>
               </SidebarProvider>
             </ThemeProvider>

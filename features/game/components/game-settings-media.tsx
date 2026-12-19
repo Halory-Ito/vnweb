@@ -13,6 +13,7 @@ import { imageFieldLabelMap, imageFieldList, type ImageField } from '../lib/game
 import { GameSettingsMediaDialogs } from './game-settings-media-dialogs'
 import { Button } from '@/components/ui/button'
 import { BusyLabel } from '@/components/ui/loading'
+import { Spinner } from '@/components/ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { buildGameImagePreviewUrl } from '@/lib/game-image-preview'
 
@@ -51,6 +52,7 @@ export function GameSettingsMedia({ game, gameTitle }: { game: GameDetail; gameT
   const {
     fieldValueMap,
     hasPendingLocalization,
+    localizingMap,
     hasChanges,
     save,
     importFromFile,
@@ -70,7 +72,12 @@ export function GameSettingsMedia({ game, gameTitle }: { game: GameDetail; gameT
             <div className="text-sm font-medium">{imageFieldLabelMap[field]}</div>
 
             <div className="bg-muted/30 flex h-36 w-full items-center justify-center overflow-hidden rounded-md border">
-              {fieldValueMap[field] ? (
+              {localizingMap[field] === 'download' ? (
+                <div role="status" className="flex items-center gap-2 px-3 text-center text-sm">
+                  <Spinner aria-hidden="true" className="shrink-0" />
+                  下载原图中，请耐心等待
+                </div>
+              ) : fieldValueMap[field] ? (
                 <button
                   type="button"
                   onClick={() => openImageViewer(field)}

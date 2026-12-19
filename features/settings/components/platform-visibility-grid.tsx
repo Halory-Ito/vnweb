@@ -1,8 +1,11 @@
 'use client'
 
+import { ArrowDownRight } from 'lucide-react'
 import { useState } from 'react'
 
 import { PLATFORM_LABELS } from '../hooks/use-platform-accounts'
+import { usePlatformJump } from '../hooks/use-platform-jump'
+import { PlatformIcon } from './platform-icon'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
@@ -26,6 +29,8 @@ const labels: Record<PlatformVisibilityKey, string> = {
   gelbooru: 'Gelbooru',
   wallhaven: 'Wallhaven',
   meting: 'Meting SDK',
+  bilibili: 'Bilibili',
+  youtube: 'YouTube',
   enhanced: '网易云 Enhanced API',
 }
 
@@ -46,6 +51,7 @@ export function PlatformVisibilityGrid({
   ) => void
   disabled: boolean
 }) {
+  const jump = usePlatformJump()
   const [activeCategory, setActiveCategory] = useState<PlatformFeatureCategory>(
     platformFeatureCategories[0].id,
   )
@@ -100,17 +106,31 @@ export function PlatformVisibilityGrid({
           <TabsContent key={category.id} value={category.id} className="border-t pt-4">
             <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
               {category.platforms.map((key) => (
-                <label
+                <div
                   key={`${category.id}-${key}`}
                   className="flex min-w-0 items-center justify-between gap-3 py-0.5 text-sm"
                 >
-                  <span className="truncate">{labels[key]}</span>
+                  <button
+                    type="button"
+                    disabled={!isConfigVisible(key)}
+                    onClick={() => jump(key)}
+                    aria-label={isConfigVisible(key) ? `跳转至 ${labels[key]} 设置` : labels[key]}
+                    className="group enabled:hover:text-primary flex min-w-0 items-center gap-2 rounded-xs enabled:cursor-pointer"
+                  >
+                    <PlatformIcon platform={key} />
+                    <span className="truncate">{labels[key]}</span>
+                    <ArrowDownRight
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-disabled:hidden"
+                    />
+                  </button>
                   <Switch
+                    aria-label={labels[key]}
                     checked={isFeatureEnabled(category.id, key)}
                     disabled={disabled}
                     onCheckedChange={(next) => onChange(category.id, key, next)}
                   />
-                </label>
+                </div>
               ))}
             </div>
           </TabsContent>

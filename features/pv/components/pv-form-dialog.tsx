@@ -6,6 +6,7 @@ import { useRef, useState } from 'react'
 import { usePvUpload } from '../hooks/use-pv-upload'
 import { PvBasicFields } from './pv-basic-fields'
 import { PvMetadataFields } from './pv-metadata-fields'
+import { PvVideoSearch } from './pv-video-search'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -24,6 +25,7 @@ import type { GameOption, PvFormState } from '../types'
 import type { PvMetadata } from '@/types/pv'
 
 type PvFormDialogProps = {
+  coverPicker: React.ReactNode
   open: boolean
   form: PvFormState
   gameOptions: GameOption[]
@@ -38,6 +40,7 @@ type PvFormDialogProps = {
 }
 
 export function PvFormDialog({
+  coverPicker,
   open,
   form,
   gameOptions,
@@ -74,13 +77,26 @@ export function PvFormDialog({
 
         <div className="flex flex-col gap-4">
           <PvBasicFields
+            search={
+              !useUpload && (
+                <PvVideoSearch
+                  form={form}
+                  games={gameOptions}
+                  onNameChange={onNameChange}
+                  onUrlChange={onUrlChange}
+                  onMetadataChange={onMetadataChange}
+                />
+              )
+            }
             form={form}
             gameOptions={gameOptions}
             onGameIdChange={onGameIdChange}
             onNameChange={onNameChange}
             onUrlChange={useUpload ? undefined : onUrlChange}
           />
+          {coverPicker}
           <PvMetadataFields
+            url={useUpload ? '/assets/pv/' : form.url}
             value={form.metadata}
             categories={categories}
             onChange={onMetadataChange}

@@ -10,6 +10,10 @@ export { default as SettingsNavigation } from './components/settings-navigation'
 export { useSpoilerProtectionEditor } from './hooks/use-spoiler-protection-editor'
 export {
   checkProjectUpdateApi,
+  getVideoToolsApi,
+  installVideoToolsApi,
+  uninstallVideoToolsApi,
+  probeVideoApi,
   cleanupUnusedResourcesApi,
   deleteLocalResourcesApi,
   getLocalResourcesApi,

@@ -20,6 +20,8 @@ export const platformVisibilityKeys = [
   'wallhaven',
   'meting',
   'enhanced',
+  'bilibili',
+  'youtube',
 ] as const
 export type PlatformVisibilityKey = (typeof platformVisibilityKeys)[number]
 
@@ -101,6 +103,7 @@ export const platformFeatureCategories = [
     label: '音乐服务',
     platforms: ['meting', 'enhanced'],
   },
+  { id: 'video-service', label: '视频解析', platforms: ['bilibili', 'youtube', 'steam'] },
 ] as const satisfies readonly {
   id: string
   label: string
@@ -212,6 +215,7 @@ export function resolvePlatformFeatureRule(
 
   const legacyValue = visibility?.[platform]
   if (typeof legacyValue === 'boolean') return legacyValue
+  if (category === 'video-service') return false
 
   // Steam 库导入需要 API Key。YMGal 库导入跟随账号，资料查询则需要客户端凭据。
   if (category === 'library-import' || category === 'status-sync' || category === 'rating-sync') {

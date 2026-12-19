@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useAtom, useSetAtom } from 'jotai'
+import { useSetAtom } from 'jotai'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -13,7 +13,6 @@ import {
   getCgDisplayName,
   getCgErrorMessage,
 } from '@/features/cg/lib/cg-format'
-import { cgEditModeAtom } from '@/features/cg/lib/cg-mode-atom'
 import { useDebounce } from '@/hooks/use-debounce'
 import { updateLastGameBackground } from '@/lib/settings/background-settings'
 
@@ -64,7 +63,6 @@ export function useApplyCgToGame(gameId: number) {
 
 export function useCgFolderDetail(gameId: number) {
   const queryClient = useQueryClient()
-  const [isEditMode, setIsEditMode] = useAtom(cgEditModeAtom)
   const validGameId = Number.isInteger(gameId) && gameId > 0
   const { isApplyingMedia, handleApplyToGame } = useApplyCgToGame(gameId)
 
@@ -236,8 +234,6 @@ export function useCgFolderDetail(gameId: number) {
   }, [gameId, invalidateFolder, validGameId])
 
   return {
-    isEditMode,
-    setIsEditMode,
     game,
     cgs,
     filteredCgs,

@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronRightIcon } from 'lucide-react'
+import { ChevronRightIcon, ImageOffIcon } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
@@ -56,7 +56,11 @@ function RankRow({ item, rank, unit }: { item: RankItem; rank: number; unit: str
       </span>
 
       <div className="bg-muted relative h-11 w-8 shrink-0 overflow-hidden rounded-sm">
-        <Image src={item.cover} alt={item.title} fill sizes="32px" className="object-cover" />
+        {item.cover ? (
+          <Image src={item.cover} alt={item.title} fill sizes="32px" className="object-cover" />
+        ) : (
+          <ImageOffIcon aria-hidden="true" className="text-muted-foreground m-auto size-4 h-full" />
+        )}
       </div>
 
       <span className="min-w-0 flex-1 truncate text-sm">{item.title}</span>

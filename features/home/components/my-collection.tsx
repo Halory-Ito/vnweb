@@ -7,6 +7,7 @@ import GameHomeGrid from './game-home-grid'
 import { getCollections } from '@/api'
 import { Button } from '@/components/ui/button'
 import { GameCard } from '@/features/game'
+import { DEFAULT_APP_ICON_URL } from '@/lib/settings/app-settings'
 
 type CollectionsData = Awaited<ReturnType<typeof getCollections>>
 type MyCollectionProps = {
@@ -33,7 +34,7 @@ const MyColletion = ({
       id: `collection-${collection.id}`,
       href: `/game/collection/${collection.id}`,
       title: collection.name,
-      cover: collection.firstGameCover || firstGame?.cover || '/LOGO.png',
+      cover: collection.firstGameCover || firstGame?.cover || DEFAULT_APP_ICON_URL,
       playTime: 0,
       publishAt: '',
       lastRunAt: '',

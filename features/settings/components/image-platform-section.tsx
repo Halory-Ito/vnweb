@@ -1,6 +1,7 @@
-import { ExternalLink, Image as ImageIcon } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 
 import { PlatformConfigFields } from './platform-config-fields'
+import { PlatformIcon } from './platform-icon'
 import { Button } from '@/components/ui/button'
 
 import type { ImagePlatformSectionMeta } from '../lib/platform-config-fields'
@@ -23,7 +24,7 @@ export function ImagePlatformSection({
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <div className="bg-muted flex size-7 shrink-0 items-center justify-center rounded-md">
-          <ImageIcon className="size-4" aria-hidden="true" />
+          <PlatformIcon platform={section.key} />
         </div>
         <h2 id={`platform-section-${section.key}`} className="truncate text-base font-semibold">
           {section.title}

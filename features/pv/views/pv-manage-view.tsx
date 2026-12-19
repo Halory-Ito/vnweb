@@ -1,11 +1,13 @@
 'use client'
 
+import { PvCoverPicker } from '../components/pv-cover-picker'
 import { PvDeleteDialog } from '../components/pv-delete-dialog'
 import { PvFormDialog } from '../components/pv-form-dialog'
 import { PvManageContent } from '../components/pv-manage-content'
 import { PvPlayerDialog } from '../components/pv-player-dialog'
 import { PvSearchToolbar } from '../components/pv-search-toolbar'
 import { usePvManage } from '../hooks/use-pv-manage'
+import { Button } from '@/components/ui/button'
 import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 
 import type { PvMetadata } from '@/types/pv'
@@ -13,11 +15,32 @@ import type { PvMetadata } from '@/types/pv'
 export function PvManageView() {
   const pv = usePvManage()
   const formProps = {
+    coverPicker: (
+      <PvCoverPicker
+        form={pv.form}
+        onChange={(cover, coverFile) =>
+          pv.setForm((current) => ({
+            ...current,
+            coverFile,
+            metadata: { ...current.metadata, cover },
+          }))
+        }
+      />
+    ),
     form: pv.form,
     gameOptions: pv.gameOptions,
     categories: pv.categories,
     isSubmitting: pv.isSubmitting,
-    onGameIdChange: (gameId: string) => pv.setForm((current) => ({ ...current, gameId })),
+    onGameIdChange: (gameId: string) =>
+      pv.setForm((current) =>
+        current.gameId === gameId
+          ? current
+          : {
+              ...current,
+              gameId,
+              metadata: { ...current.metadata, characters: [], character: '' },
+            },
+      ),
     onNameChange: (name: string) => pv.setForm((current) => ({ ...current, name })),
     onUrlChange: pv.updateUrl,
     onMetadataChange: (metadata: PvMetadata) => pv.setForm((current) => ({ ...current, metadata })),
@@ -29,7 +52,6 @@ export function PvManageView() {
         keyword={pv.keyword}
         categories={pv.categories}
         category={pv.category}
-        uncategorizedCount={pv.categoryCounts.uncategorized}
         filters={pv.filters}
         activeFilterCount={pv.activeFilterCount}
         options={pv.filterOptions}
@@ -54,11 +76,26 @@ export function PvManageView() {
             isError={pv.query.isError}
             onRetry={() => void pv.query.refetch()}
             onSelect={(item) => pv.openPreview(item, false)}
-            onEdit={(item) => pv.openPreview(item, true)}
-            onDelete={pv.setPendingDelete}
-            onLoadMore={pv.loadMore}
+            bottomRef={pv.observeBottom}
           />
         </SkeletonTransition>
+        {pv.query.isFetchingNextPage && (
+          <div role="status" className="py-3 text-center text-sm">
+            正在加载…
+          </div>
+        )}
+        {pv.hasMore &&
+          !pv.query.isFetching &&
+          (pv.query.isFetchNextPageError || typeof IntersectionObserver === 'undefined') && (
+            <Button variant="outline" className="mx-auto mt-3 flex" onClick={pv.loadMore}>
+              {pv.query.isFetchNextPageError ? '重试加载' : '加载更多 PV'}
+            </Button>
+          )}
+        {pv.options.isLoadingError && (
+          <Button variant="outline" onClick={() => void pv.options.refetch()}>
+            重试加载筛选项
+          </Button>
+        )}
       </div>
       {pv.creating && (
         <PvFormDialog

@@ -36,6 +36,8 @@ export type PlatformKey =
   | 'danbooru'
   | 'gelbooru'
   | 'wallhaven'
+  | 'bilibili'
+  | 'youtube'
   | 'meting'
   | 'enhanced'
 
@@ -159,6 +161,8 @@ export type PlatformSettingsData = {
   danbooru: DanbooruPlatformConfig
   gelbooru: GelbooruPlatformConfig
   wallhaven: WallhavenPlatformConfig
+  bilibili: { cookie: string }
+  youtube: { cookie: string }
   meting: MetingPlatformConfig
   enhanced: EnhancedPlatformConfig
 }
@@ -179,6 +183,8 @@ const SECRET_FIELDS: Record<PlatformKey, readonly string[]> = {
   danbooru: ['apiKey'],
   gelbooru: ['apiKey'],
   wallhaven: ['apiKey'],
+  bilibili: ['cookie'],
+  youtube: ['cookie'],
   meting: ['neteaseCookie'],
   enhanced: ['musicU'],
 }
@@ -276,6 +282,8 @@ function getDefaultPlatformSettings(): PlatformSettingsData {
       baseUrl: 'https://wallhaven.cc/api/v1',
       allowNsfw: false,
     },
+    bilibili: { cookie: '' },
+    youtube: { cookie: '' },
     meting: {
       bitrate: DEFAULT_METING_BITRATE,
       coverSize: DEFAULT_METING_COVER_SIZE,
@@ -326,6 +334,17 @@ export function maskSecretValue(value: string): string {
   if (!trimmed) return ''
   if (trimmed.length <= 8) return '********'
   return `${trimmed.slice(0, 4)}****${trimmed.slice(-4)}`
+}
+
+export function isVideoCookie(value: string) {
+  return (
+    value.length <= 32768 &&
+    !/[^\x20-\x7e]/.test(value) &&
+    value
+      .replace(/;$/, '')
+      .split(';')
+      .every((pair) => /^[\w.-]+=/.test(pair.trim()))
+  )
 }
 
 function isMaskedValue(incoming: string, original: string): boolean {
@@ -390,6 +409,8 @@ function mergeWithDefaults(raw: Partial<PlatformSettingsData>): PlatformSettings
       baseUrl: raw.wallhaven?.baseUrl ?? defaults.wallhaven.baseUrl,
       allowNsfw: raw.wallhaven?.allowNsfw ?? defaults.wallhaven.allowNsfw,
     },
+    bilibili: { cookie: typeof raw.bilibili?.cookie === 'string' ? raw.bilibili.cookie : '' },
+    youtube: { cookie: typeof raw.youtube?.cookie === 'string' ? raw.youtube.cookie : '' },
     meting: {
       bitrate:
         raw.meting && isMetingBitrate(raw.meting.bitrate)
@@ -491,7 +512,7 @@ export function maskPlatformSettings(data: PlatformSettingsData): PlatformSettin
     for (const field of SECRET_FIELDS[key]) {
       const value = record[field] ?? ''
       record[field] =
-        (field === 'musicU' || field === 'neteaseCookie') && value
+        (field === 'musicU' || field === 'neteaseCookie' || field === 'cookie') && value
           ? '********'
           : maskSecretValue(value)
     }
@@ -572,6 +593,8 @@ function applyPlatformSettingsPatch<K extends PlatformKey>(
       ) {
         throw new InvalidPlatformSettingsError('请输入单独的 MUSIC_U 值')
       }
+      if (field === 'cookie' && trimmed && !isVideoCookie(trimmed))
+        throw new InvalidPlatformSettingsError('请输入单行 Cookie，格式为 name=value; name=value')
       storedRecord[field] = trimmed
       continue
     }

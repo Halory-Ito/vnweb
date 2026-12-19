@@ -1,6 +1,5 @@
 'use client'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useAtom } from 'jotai'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -11,7 +10,6 @@ import {
   updateQuoteManageItem,
 } from '@/api'
 import { useQuoteExportDialog } from '@/features/quote/hooks/use-quote-export-dialog'
-import { quoteEditModeAtom } from '@/features/quote/lib/quote-mode-atom'
 import { useDebounce } from '@/hooks/use-debounce'
 import { gameOptionsQuery } from '@/lib/game-library-queries'
 
@@ -27,13 +25,13 @@ const defaultForm: QuoteFormState = {
 
 export function useQuoteManage() {
   const queryClient = useQueryClient()
-  const [isEditMode, setIsEditMode] = useAtom(quoteEditModeAtom)
   const [keywordInput, setKeywordInputState] = useState('')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<QuoteManageItem | null>(null)
   const [editingItem, setEditingItem] = useState<QuoteManageItem | null>(null)
   const [form, setForm] = useState<QuoteFormState>(defaultForm)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isManaging, setIsManaging] = useState(false)
 
   const debouncedKeyword = useDebounce(keywordInput.trim(), 300)
 
@@ -76,6 +74,10 @@ export function useQuoteManage() {
   )
 
   const exportDialog = useQuoteExportDialog(gameOptions)
+
+  const toggleManaging = useCallback(() => {
+    setIsManaging((prev) => !prev)
+  }, [])
 
   const openCreateDialog = useCallback(() => {
     setEditingItem(null)
@@ -157,8 +159,6 @@ export function useQuoteManage() {
   }, [pendingDelete, queryClient])
 
   return {
-    isEditMode,
-    setIsEditMode,
     keywordInput,
     setKeywordInput: setKeywordInputState,
     searchKeyword: debouncedKeyword,
@@ -176,6 +176,8 @@ export function useQuoteManage() {
     form,
     setForm,
     isSubmitting,
+    isManaging,
+    toggleManaging,
     pendingDelete,
     setPendingDelete,
     gameOptions,

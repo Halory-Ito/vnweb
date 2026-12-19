@@ -14,7 +14,7 @@ import {
 import { useGameMediaCrop } from './use-game-media-crop'
 import { localizeGameImageById, updateGameSettingsById } from '@/api'
 import { bgAtom } from '@/atom/global'
-import { useGameImageSearch } from '@/hooks/use-game-image-search'
+import { useInfiniteGameImageSearch } from '@/hooks/use-game-image-search'
 import {
   DEFAULT_LAST_GAME_BACKGROUND_IMAGE,
   readBackgroundSettings,
@@ -35,11 +35,13 @@ export function useGameMediaSettings(game: GameDetail, gameTitle: string) {
     logo: game.logo || '',
     ...draft,
   }
-  const [localizingMap, setLocalizingMap] = useState<Partial<Record<ImageField, boolean>>>({})
+  const [localizingMap, setLocalizingMap] = useState<
+    Partial<Record<ImageField, 'download' | 'import'>>
+  >({})
   const selectionRef = useRef<Partial<Record<ImageField, symbol>>>({})
   const [searchDialogOpen, setSearchDialogOpen] = useState(false)
   const [searchTargetField, setSearchTargetField] = useState<ImageField>('cover')
-  const imageSearch = useGameImageSearch(searchTargetField)
+  const imageSearch = useInfiniteGameImageSearch(searchTargetField, searchDialogOpen)
   const [linkDialogOpen, setLinkDialogOpen] = useState(false)
   const [linkDialogField, setLinkDialogField] = useState<ImageField>('cover')
   const [linkInputValue, setLinkInputValue] = useState('')
@@ -62,7 +64,8 @@ export function useGameMediaSettings(game: GameDetail, gameTitle: string) {
     const shouldLocalize = isRemoteOrDataImage(normalized)
     const selection = Symbol()
     selectionRef.current[field] = selection
-    setLocalizingMap((prev) => ({ ...prev, [field]: shouldLocalize }))
+    const status = !shouldLocalize ? undefined : /^data:/i.test(normalized) ? 'import' : 'download'
+    setLocalizingMap((prev) => ({ ...prev, [field]: status }))
     if (!shouldLocalize) {
       setDraft((prev) => ({ ...prev, [field]: normalized }))
       return
@@ -83,7 +86,7 @@ export function useGameMediaSettings(game: GameDetail, gameTitle: string) {
       })
       .finally(() => {
         if (selectionRef.current[field] === selection) {
-          setLocalizingMap((prev) => ({ ...prev, [field]: false }))
+          setLocalizingMap((prev) => ({ ...prev, [field]: undefined }))
         }
       })
   }
@@ -225,6 +228,7 @@ export function useGameMediaSettings(game: GameDetail, gameTitle: string) {
   return {
     fieldValueMap,
     hasPendingLocalization,
+    localizingMap,
     hasChanges: Object.keys(draft).length > 0,
     save,
     importFromFile,
