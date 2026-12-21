@@ -16,99 +16,89 @@
     <a href="https://github.com/Halory-Ito/vnweb/network/members"><img src="https://img.shields.io/github/forks/Halory-Ito/vnweb?style=flat-square" alt="Forks" /></a>
     <a href="https://github.com/Halory-Ito/vnweb/issues"><img src="https://img.shields.io/github/issues/Halory-Ito/vnweb?style=flat-square" alt="Issues" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat-square" alt="AGPL-3.0 License" /></a>
-    <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16" /></a>
-    <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19" /></a>
-    <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5" /></a>
   </p>
 
   <p>
+    <strong><a href="https://vnweb.up.railway.app/">Live Demo</a></strong> · <a href="https://github.com/Halory-Ito/vnweb/releases/latest">Download Desktop App</a> ·
     <a href="#features">Features</a> ·
-    <a href="#screenshots">Screenshots</a> ·
-    <a href="#quick-start">Quick Start</a> ·
     <a href="#ai-assistant-and-webmcp">AI Assistant</a> ·
-    <a href="#cli">CLI</a> ·
-    <a href="./ROADMAP.md">Roadmap</a> ·
-    <a href="docs/guide/intro/what-is-vnweb.md">Docs</a> ·
+    <a href="https://vnweb.pages.dev/">Docs</a> ·
     <a href="#qq-community">QQ Community</a> ·
     <a href="https://github.com/Halory-Ito/vnweb/issues/new">Issues</a>
   </p>
 </div>
 
-![Dashboard](images/主页.png)
-
-> [!NOTE]
-> On Windows x64, download `*_x64-setup.exe` from the [latest release](https://github.com/Halory-Ito/vnweb/releases/latest). GitHub Actions builds the desktop app when a push to `main` changes the Tauri version. See Quick Start below to run from source.
-
-## Project Vision
-
-**vnweb is an open-source, local-first library for visual novels and single-player games.** It brings local games, community metadata, media, and personal play records into a self-hostable library.
+vnweb is an open-source, local-first library for visual novels and single-player games. It keeps your games, characters, CGs, soundtracks, guides, and play history in one place, and your data stays on your own device. Install the Windows desktop app or self-host the web version.
 
 ## Features
 
-| Module                       | Highlights                                                                                                                                                                                                                                                                    |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dashboard & Analytics**    | Quick stats (last 7 days, streak, total hours, completed), daily & yearly goal tracking, monthly heatmap, session duration distribution, leaderboards, and period report exports                                                                                              |
-| **Library & Scanner**        | Multi-folder / recursive / executable scanning with exclude rules; 4 layouts (Folder, List, Grid, Hybrid); collections, multi-axis sorting/filtering, batch actions, and auto playtime tracking                                                                               |
-| **Metadata & Platform Sync** | Pull metadata and artwork from Steam, VNDB, Bangumi (Personal Access Token + mirrors), YMGal, and SteamGridDB; sync Steam playtime and push play status mappings to Bangumi & VNDB                                                                                            |
-| **Media, Memories & Guides** | PV (HLS, direct video, Bilibili, YouTube), OST (NetEase search/ID import, Meting SDK & Enhanced API, fullscreen player), Memories (MDX, frontmatter, custom metadata, OST auto-play), Quotes (XLSX export), and Guides (`yjgalgame` or AI JSON import, drag-and-drop sorting) |
-| **AI Assistant & WebMCP**    | OpenAI-compatible streaming chat with collapsible reasoning and image/text attachments, interactive Generative UI cards, and 7 built-in WebMCP tools                                                                                                                          |
-| **Theming & Backup**         | Custom local fonts, per-theme/mobile backgrounds, glassmorphism, and semantic colors; local & auto save-on-exit backups plus WebDAV / S3 remote sync with category selection, progress tracking, and pre-transfer summaries                                                   |
+Press **Ctrl + K** to open the command palette. Search games, characters, journals, guides, soundtracks, and quotes at once, resume your last game, or let vnweb pick one at random.
 
-## Screenshots
+### Library and import
 
-|            Library (4 Layouts)             |              Game Details              |
-| :----------------------------------------: | :------------------------------------: |
-|     ![Library](images/游戏库页面.png)      | ![Game Details](images/游戏详情页.png) |
-|        **Fullscreen Music Player**         |         **Analytics Overview**         |
-| ![Music Player](images/音乐播放器页面.png) |    ![Analytics](images/统计页.png)     |
+- **Library** · Folder, list, grid, and hybrid layouts, organized by developer, tag, rating, and play status. Collections, batch editing, and duplicate merging are built in, and panel widths and scroll positions are remembered.
+- **Discovery** · Switch between VNDB, Bangumi, Steam, and YMGal to browse top-rated, popular, and recently released titles. Add a new entry or link it to a game already in your library. Duplicate links are blocked.
+- **Local scanning** · Browse folders level by level, scan only the subfolders you select, and set exclusion rules. Scan results are previewed before you confirm the import of games and characters. Failed items can be renamed or given a platform ID and retried one by one. When no metadata matches, import the game from its local executable.
+- **Import from other apps** · Read data from Playnite, Vnite, and PotatoVN. Preview duplicates, choose whether to bring over play records, images, collections, journals, and characters, and decide which side wins for each duplicate game.
+- **Metadata and artwork** · Fill in game details from several sources and choose which fields to update. Search 14 image sources for covers, backgrounds, icons, and logos with paging, filters, and sorting by image type. Compare covers across VNDB releases.
+- **Platform switches** · Turn each source on or off by feature in Settings → Platforms. Public sources are on by default, sources that need keys are off by default, and disabled sources disappear from the interface.
 
-<details>
-<summary>More Screenshots (5)</summary>
+### Launching and tracking
 
-|         Scanner & Import         |             OST Manager              |
-| :------------------------------: | :----------------------------------: |
-|  ![Scanner](images/扫描页.png)   | ![OST Manager](images/OST管理页.png) |
-|      **Walkthrough Guides**      |          **Quote Excerpts**          |
-|   ![Guides](images/攻略页.png)   |     ![Quotes](images/摘录页.png)     |
-| **Appearance & System Settings** |                                      |
-|  ![Settings](images/设置页.png)  |                                      |
+- **Launch and playtime** · Launch games on Windows and track playtime by file, directory, or process. Count only the time a game window is in the foreground. Sessions interrupted by a crash are recovered from checkpoints, excluding offline time.
+- **Magpie** · Start Magpie alongside a game, or follow, enable, or disable it per title.
+- **Saves** · Back up saves when a game exits, keep a version history, and snapshot the current save before restoring.
+- **Status and rating sync** · Publish play status and your rating to Bangumi and VNDB, with custom status mappings and indicator colors.
+- **Durations and achievements** · See average completion times from HowLongToBeat and Steam, sync Steam playtime, and view Steam achievements with global unlock rates.
 
-</details>
+### Game details
 
-## Quick Start
+Overview, characters, CGs, screenshots, trailers, soundtracks, journals, quotes, guides, achievements, and real-world locations live in tabs on one page.
 
-**Prerequisites**: Node.js ≥ 20.9 · npm · Windows (recommended)
+- **Cover effects** · Box art and parallax covers with a smooth transition into the detail page.
+- **CGs and screenshots** · A full-screen curved CG gallery you can drag, scroll, or navigate with the keyboard. Or point to a local screenshot folder, match it to games automatically, and browse in the image viewer.
+- **Real-world locations** · Link a Bangumi entry to see Anitabi locations and scene images, and switch between the built-in map and Anitabi's original map.
 
-### Windows One-Click Setup
+### Characters, quotes, and guides
 
-After cloning, double-click `init.bat` in the project root. It checks your Node.js/npm environment, installs dependencies, copies missing configs from `data/example/` to `data/settings/`, initializes SQLite, builds the production bundle, and adds the repo directory to your user `PATH`. You can then run `vnweb` from any terminal (default port `8999`).
+- **Characters** · Import in bulk from Bangumi, VNDB, or YMGal and either merge characters with the same name or replace them. Subscribe to birthdays to see a countdown on the dashboard and a reminder on the day.
+- **CG manager** · Drag and drop files, import a local folder, search online, or add links. Sort into categories, manage in batches, and set a CG as a game cover or app background in one click.
+- **Quotes** · Save dialogue with its speaker and copy it with a click. Export to XLSX by game, or import XLSX: duplicates are skipped and unmatched rows are reported by row number.
+- **Journals** · Write MDX play diaries with images, frontmatter, custom metadata, and a table of contents. Link soundtrack tracks that start playing when the journal opens.
+- **Guides** · Track progress by route, ending, and step, and reorder routes and endings by dragging. Import JSON and export to a file or the clipboard.
 
-> [!WARNING]
-> If a database already exists, `init.bat` moves it (along with `-wal`, `-shm`, and `-journal` files) to `backups/db/` before creating a fresh empty database. Stop any running `vnweb` server and Drizzle Studio first.
+### Soundtracks and videos
 
-### Manual Setup
+- **Record shelf** · Import albums from NetEase Cloud Music or KHInsider, upload local audio with automatic `.lrc` matching, or build a custom album from tracks across albums. Albums don't have to be linked to a game.
+- **Player** · Mini, floating, and full-screen immersive players with synchronized lyrics in the top bar and a play queue. Choose Meting or Enhanced API for NetEase playback.
+- **Trailers** · Find trailers by game title, Steam AppID, or store URL, or upload local videos. Organize them with custom categories and play them from a game's detail page.
+- **Video parsing** · After installing yt-dlp and FFmpeg on demand, parse Bilibili and YouTube links, pick a quality, download MP4, and load danmaku or live chat replay.
 
-```bash
-git clone https://github.com/Halory-Ito/vnweb.git
-cd vnweb
-npm install
-npm run db:push
+### Records and fun
 
-# Development (http://localhost:3000)
-npm run dev
+- **Dashboard** · Play overview, daily and yearly goals, a monthly heatmap, today's character birthdays, and "On this day".
+- **Stats and reports** · Review totals, session length distribution, and rankings. Export weekly, monthly, and yearly report posters, or export your tracked sessions.
+- **Timeline** · Browse sessions, completions, library additions, and status changes by date in horizontal or vertical mode. The background follows the seasons or the current game as you scroll.
+- **Nine-cover collage** · Pick nine games, customize titles, ratio, and spacing, and export a PNG.
+- **Tier list** · Drag games into five tiers, reorder within a tier, undo changes, choose which games to rank, and export a PNG.
+- **Game awards** · Explore winners, podiums, and full rankings by year and award, and see which winners are already in your library.
 
-# Production (http://localhost:8999)
-npm run build && npm run start
-```
+### Appearance and data
 
-### Configuration
-
-- **Platform Credentials**: Configure Steam, Bangumi, VNDB, YMGal, SteamGridDB, Meting SDK, and Enhanced API under **Settings → Platform** (stored in `data/settings/platform.json`; templates live in `data/example/`).
-- **Database Path**: Defaults to `file:./local.db`. Update `dbFileName` in `data/settings/general.json` and restart to use another SQLite file.
+- **Personalization** · Customize fonts and sizes, theme colors, card and button backgrounds, opacity, and blur, and backgrounds from a local upload or your CG library, with seasonal backgrounds for the timeline. Change the app name and icon, set a startup animation, use the native title bar, and customize empty states.
+- **Privacy** · Spoiler protection blurs descriptions and tags, and NSFW content can be hidden in one click.
+- **Backup and sync** · Export local backups as ZIP, or sync through WebDAV or S3. Choose which content categories to include, preview totals before uploading or downloading, and follow transfer progress.
+- **Access control** · Listens on the local machine by default, shows LAN addresses, and restricts access with IP allowlists or blocklists.
+- **Run it your way** · Windows desktop app, command line, Docker, or plain Node.js.
 
 ## AI Assistant and WebMCP
 
-The top-bar **AI Assistant** (Chat / WebMCP / Provider Config) supports OpenAI-compatible streaming chat, collapsible reasoning, and image/text attachments (including pasted screenshots). Supported tools render interactive **Generative UI** cards whose selections are sent back to the model to continue the workflow.
+Connect an OpenAI-compatible service to chat with streaming replies and collapsible reasoning, and attach images or text files, including pasted screenshots. The assistant calls vnweb through WebMCP and renders candidates as interactive cards. Your selections are sent back so it can continue.
+
+For example, to fill in a game's soundtrack, ask the assistant to search for albums, then choose a whole album or specific tracks from the candidate cards in the chat.
+
+<details>
+<summary>WebMCP tools</summary>
 
 | Tool                   | Description                                                                                    |
 | ---------------------- | ---------------------------------------------------------------------------------------------- |
@@ -120,58 +110,20 @@ The top-bar **AI Assistant** (Chat / WebMCP / Provider Config) supports OpenAI-c
 | `import_game_guide`    | Parse uploaded guide text into structured JSON and import it into a target game                |
 | `export_quotes_xlsx`   | Filter quotes by keyword or creation date and export them to XLSX                              |
 
-## CLI
-
-`vnweb.bat` in the repository root launches the web server when called without arguments, or runs the CLI when given subcommands (recommended with the project root added to `PATH`).
-
-```sh
-vnweb --help              # Show command help
-vnweb list game           # List all games (alias: list g)
-vnweb list g -p 2 -s 10   # Paginate games (page 2, 10 items per page)
-vnweb list collection     # List all collections (alias: list c)
-vnweb open Favorites      # List games in a collection (by name or ID)
-vnweb search "White Album" # Search games by title (supports -p / -s)
-vnweb start 12            # Launch game #12 and track playtime (press q to stop; alias: s)
-vnweb start               # Quick-launch the most recently played game
-```
-
-## Tech Stack
-
-| Layer                | Technologies                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------ |
-| **Framework**        | Next.js 16 (App Router / Turbopack), React 19, TypeScript 5                                      |
-| **UI & Motion**      | Tailwind CSS 4, shadcn/ui (Radix UI), Lucide, Recharts, Motion                                   |
-| **Data & Storage**   | SQLite (libSQL), Drizzle ORM, TanStack Query 5, Jotai, axios                                     |
-| **Media, Sync & AI** | Shaka Player, `@meting/core`, ExcelJS, MDX / react-markdown, webdav, `@aws-sdk/client-s3`, `usewebmcp` |
-| **Tooling**          | oxlint, oxfmt, VitePress, `tsx`                                                                  |
-
-<details>
-<summary>Available Scripts</summary>
-
-| Script                                    | Description                                         |
-| ----------------------------------------- | --------------------------------------------------- |
-| `npm run dev`                             | Start the development server (`localhost:3000`)     |
-| `npm run build` / `npm run start`         | Build and start the production server (port `8999`) |
-| `npm run cli`                             | Run the CLI (`cmd/tui.ts`)                          |
-| `npm run db:push` / `npm run db:init`     | Push `db/schema.ts` to the SQLite database          |
-| `npm run db:studio`                       | Launch Drizzle Studio (`127.0.0.1:5123`)            |
-| `npm run lint` / `npm run lint:fix`       | Lint and auto-fix with oxlint                       |
-| `npm run fmt` / `npm run fmt:check`       | Format and verify formatting with oxfmt             |
-| `npm run docs:dev` / `npm run docs:build` | Preview or build the VitePress docs site (`docs/`)  |
-
 </details>
-
-## Roadmap
-
-The public roadmap includes a CG gallery and patch selection at launch. See the [roadmap](./ROADMAP.md) and follow individual tasks in [Issues](https://github.com/Halory-Ito/vnweb/issues).
 
 ## QQ Community
 
 Join the group to talk about vnweb and visual novels. Search for group number **1055570982** in QQ or scan the QR code below. Click the image to open it at full size.
 
+<details>
+<summary>Show QQ group QR code</summary>
+
 <a href="./images/qq-group.jpg">
   <img src="./images/qq-group.jpg" alt="QR code for the VNWeb QQ group (1055570982)" width="240" />
 </a>
+
+</details>
 
 ## Contributing
 
@@ -183,6 +135,6 @@ Licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](./LICENSE
 
 ## Acknowledgments
 
-Powered by metadata and guide sources from [VNDB](https://vndb.org/), [Bangumi](https://bgm.tv/), [Steam](https://store.steampowered.com/), [YMGal](https://www.ymgal.games/), [SteamGridDB](https://www.steamgriddb.com/), and [yjgalgame](https://www.yjgalgame.com/), alongside open-source tools including [Next.js](https://nextjs.org/), [React](https://react.dev/), [shadcn/ui](https://ui.shadcn.com/), and [Drizzle ORM](https://orm.drizzle.team/).
+Powered by metadata and guide sources from [VNDB](https://vndb.org/), [Bangumi](https://bgm.tv/), [Steam](https://store.steampowered.com/), [YMGal](https://www.ymgal.games/), [SteamGridDB](https://www.steamgriddb.com/), [HowLongToBeat](https://howlongtobeat.com/), [Anitabi](https://www.anitabi.cn/), and [yjgalgame](https://www.yjgalgame.com/), alongside open-source tools including [Next.js](https://nextjs.org/), [React](https://react.dev/), [shadcn/ui](https://ui.shadcn.com/), and [Drizzle ORM](https://orm.drizzle.team/).
 
 <p align="right">(<a href="#readme-top">Back to top</a>)</p>
