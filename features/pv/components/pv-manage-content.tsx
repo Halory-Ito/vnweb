@@ -1,9 +1,9 @@
 'use client'
 
 import { PvGridCard } from './pv-grid-card'
+import { PV_GRID_CLASS, PvGridSkeleton } from '@/components/pv-grid-skeleton'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
-import { Skeleton } from '@/components/ui/skeleton'
 import { enterCards } from '@/lib/content-entrance'
 
 import type { PvCategoryFilter } from '../lib/pv-library'
@@ -30,22 +30,7 @@ export function PvManageContent({
   onSelect,
   bottomRef,
 }: Props) {
-  const layout = 'grid min-w-0 grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'
-
-  if (isLoading)
-    return (
-      <div className={layout} aria-label="正在加载 PV">
-        {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton key={index} className="overflow-hidden rounded-xl border border-transparent">
-            <div className="aspect-video" />
-            <div className="space-y-2 p-3">
-              <div className="h-4 w-3/4 rounded" />
-              <div className="h-3 w-1/2 rounded" />
-            </div>
-          </Skeleton>
-        ))}
-      </div>
-    )
+  if (isLoading) return <PvGridSkeleton />
 
   if (isError && !items.length)
     return (
@@ -59,7 +44,10 @@ export function PvManageContent({
 
   if (!items.length)
     return (
-      <div className="text-muted-foreground flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center text-sm">
+      <div
+        data-page-empty
+        className="text-muted-foreground flex min-h-48 w-full flex-col items-center justify-center gap-3 py-6 text-center text-sm"
+      >
         <EmptyArtwork />
         当前条件下没有 PV
       </div>
@@ -67,7 +55,7 @@ export function PvManageContent({
 
   return (
     <section aria-label="PV 列表" className="flex min-w-0 flex-col gap-4">
-      <ul ref={enterCards} className={layout}>
+      <ul ref={enterCards} className={PV_GRID_CLASS}>
         {items.map((item) => (
           <li key={item.id} className="min-w-0">
             <PvGridCard item={item} activeCategory={activeCategory} onSelect={onSelect} />

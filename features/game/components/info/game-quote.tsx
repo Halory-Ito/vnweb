@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { QuoteIcon } from 'lucide-react'
 
+import { QuoteSkeleton } from './game-tab-skeletons'
 import { getGameQuotesByGameId } from '@/api'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
-import { LoadingRows } from '@/components/ui/loading'
 
 import type { QuoteManageItem } from '@/types'
 
@@ -23,17 +23,14 @@ export default function GameQuote({ gameId }: GameQuoteProps) {
 
   const items = data?.items ?? []
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <LoadingRows />
-      </div>
-    )
-  }
+  if (isLoading) return <QuoteSkeleton />
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-12 text-center">
+      <div
+        data-tab-empty
+        className="flex min-h-48 flex-col items-center justify-center gap-3 py-6 text-center"
+      >
         <EmptyArtwork className="mb-4" />
         <h3 className="mb-2 text-lg font-semibold">暂无台词摘录</h3>
         <p className="text-muted-foreground max-w-sm text-sm">

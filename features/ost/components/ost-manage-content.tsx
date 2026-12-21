@@ -51,15 +51,19 @@ export function OstManageContent({
     )
   }
 
-  const emptyState = (
-    <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-12 text-center">
-      <EmptyArtwork className="mb-3" />
-      <p className="text-sm font-medium">唱片架上还是空的</p>
-      <p className="text-muted-foreground mt-1 text-xs">
-        点击上方“新增 OST”，把喜欢的原声带放进唱片架吧
-      </p>
-    </div>
-  )
+  if (!items.length)
+    return (
+      <div
+        data-page-empty
+        className="flex min-h-48 w-full flex-col items-center justify-center py-6 text-center"
+      >
+        <EmptyArtwork className="mb-3" />
+        <p className="text-sm font-medium">唱片架上还是空的</p>
+        <p className="text-muted-foreground mt-1 text-xs">
+          点击上方“新增 OST”，把喜欢的原声带放进唱片架吧
+        </p>
+      </div>
+    )
 
   return (
     <div className="relative space-y-5">
@@ -71,8 +75,7 @@ export function OstManageContent({
       ) : null}
 
       {/* 上方 3D 展示台 */}
-      {items.length === 0 && emptyState}
-      {items.length > 0 && !batchSelection && (
+      {!batchSelection && (
         <OstShelfShowcase item={selectedItem} onEdit={onEdit} onDelete={onDelete} />
       )}
 

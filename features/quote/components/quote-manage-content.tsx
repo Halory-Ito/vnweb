@@ -67,7 +67,10 @@ export function QuoteManageContent({
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-12 text-center">
+      <div
+        data-page-empty
+        className="flex min-h-48 w-full flex-col items-center justify-center py-6 text-center"
+      >
         <EmptyArtwork className="mb-3" />
         <p className="text-sm font-medium">还没有贴上台词便利贴</p>
         <p className="text-muted-foreground mt-1 text-xs">

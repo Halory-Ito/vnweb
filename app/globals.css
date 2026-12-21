@@ -878,3 +878,27 @@
     animation-delay: 80ms;
   }
 }
+
+/* Let empty results fill the space left by wrapping toolbars and detail headers. */
+.manage-content:has([data-page-empty]),
+.game-detail-content:has([data-tab-empty]) {
+  display: flex;
+  min-height: 100cqh;
+  flex-direction: column;
+}
+
+.manage-content:has([data-page-empty]).flex-1 {
+  min-height: 0;
+}
+
+.manage-content :has([data-page-empty]),
+.game-detail-content :has([data-tab-empty]) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.manage-content [data-page-empty],
+.game-detail-content [data-tab-empty] {
+  flex: 1 0 auto;
+}

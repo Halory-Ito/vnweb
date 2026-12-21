@@ -2,38 +2,24 @@ import { RefreshCwIcon } from 'lucide-react'
 import Link from 'next/link'
 
 import { useGameAchievements } from '../../hooks/use-game-achievements'
+import { AchievementsSkeleton, ACHIEVEMENT_GRID_CLASS } from './game-tab-skeletons'
 import { SteamAchievementCard } from './steam-achievement-card'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Progress } from '@/components/ui/progress'
-import { Skeleton } from '@/components/ui/skeleton'
 import { getGuideProgressColor, GUIDE_PROGRESS_BAR_CLASS } from '@/features/guide'
 import { enterCards } from '@/lib/content-entrance'
 import { cn } from '@/lib/utils'
-
-const ACHIEVEMENT_GRID_CLASS =
-  'grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3 sm:gap-4'
 
 export default function GameAchievements({ gameId }: { gameId: number }) {
   const { data, isLoading, isError, isFetching, refresh, visibleItems, hasMore, loadMore } =
     useGameAchievements(gameId)
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-col gap-3" role="status" aria-label="正在加载 Steam 成就">
-        <Skeleton className="h-24 w-full rounded-xl" />
-        <div className={ACHIEVEMENT_GRID_CLASS}>
-          {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} className="h-28 rounded-xl" />
-          ))}
-        </div>
-      </div>
-    )
-  }
+  if (isLoading) return <AchievementsSkeleton />
 
   if (data === undefined) {
     return (
-      <Empty>
+      <Empty data-tab-empty className="min-h-48">
         <EmptyHeader>
           <EmptyTitle role="alert">加载 Steam 成就失败</EmptyTitle>
         </EmptyHeader>
@@ -54,7 +40,7 @@ export default function GameAchievements({ gameId }: { gameId: number }) {
 
   if (data === null) {
     return (
-      <Empty>
+      <Empty data-tab-empty className="min-h-48">
         <EmptyHeader>
           <EmptyTitle>此游戏尚未绑定 Steam</EmptyTitle>
         </EmptyHeader>
@@ -67,7 +53,7 @@ export default function GameAchievements({ gameId }: { gameId: number }) {
 
   if (!items.length) {
     return (
-      <Empty>
+      <Empty data-tab-empty className="min-h-48">
         <EmptyHeader>
           <EmptyTitle>{isEmpty ? '这款游戏暂无 Steam 成就' : '暂时无法获取 Steam 成就'}</EmptyTitle>
         </EmptyHeader>

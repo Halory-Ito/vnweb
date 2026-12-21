@@ -7,10 +7,10 @@ import { useGameMemoryBatchDelete } from '../../hooks/use-game-memory-batch-dele
 import { GameMemoryBatchControls } from './game-memory-batch-controls'
 import { GameMemoryCard } from './game-memory-card'
 import { GameMemoryFormDialog } from './game-memory-form-dialog'
+import { MemoryCardsSkeleton } from './game-tab-skeletons'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
-import { Skeleton } from '@/components/ui/skeleton'
 import { enterCards } from '@/lib/content-entrance'
 
 type GameMemoryProps = {
@@ -22,7 +22,7 @@ export default function GameMemory({ gameId }: GameMemoryProps) {
   const batch = useGameMemoryBatchDelete(gameId, memory.items)
 
   return (
-    <div className="space-y-5 pt-2 pb-40">
+    <div className="space-y-5 pt-2 pb-40 has-[>[data-tab-empty]]:pb-0">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 items-center gap-2 sm:max-w-md">
           <InputGroup className="flex-1">
@@ -60,21 +60,12 @@ export default function GameMemory({ gameId }: GameMemoryProps) {
       </div>
 
       {memory.isLoading ? (
-        <div className="@container">
-          <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2 @4xl:grid-cols-3">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="overflow-hidden rounded-xl border">
-                <Skeleton className="aspect-video w-full rounded-none" />
-                <div className="space-y-2 px-3.5 py-3">
-                  <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="h-3 w-1/3" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <MemoryCardsSkeleton />
       ) : memory.items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-12 text-center">
+        <div
+          data-tab-empty
+          className="flex min-h-48 flex-col items-center justify-center gap-3 py-6 text-center"
+        >
           <EmptyArtwork />
           <p className="text-sm font-medium">暂无回忆</p>
           <Button type="button" variant="outline" size="sm" onClick={memory.openCreateDialog}>

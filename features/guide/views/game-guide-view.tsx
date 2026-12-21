@@ -43,7 +43,10 @@ export default function GameGuideView({ gameId }: { gameId: number }) {
 
   if (!guide) {
     return (
-      <div className="flex min-h-48 flex-col items-center justify-center gap-3 py-6">
+      <div
+        data-tab-empty
+        className="flex min-h-48 flex-col items-center justify-center gap-3 py-6 text-center"
+      >
         <EmptyArtwork />
         <p className="text-muted-foreground text-sm">暂无攻略数据</p>
         <Button asChild variant="outline" size="sm">

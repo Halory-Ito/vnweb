@@ -28,7 +28,10 @@ export default function GamePV({ gameId }: { gameId: number }) {
   const selected = items.find((item) => item.id === selectedId)
   if (query.isSuccess && !items.length)
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+      <div
+        data-tab-empty
+        className="flex min-h-48 flex-col items-center justify-center gap-3 py-6 text-center"
+      >
         <EmptyArtwork />
         <p className="text-muted-foreground text-sm">暂无 PV</p>
       </div>

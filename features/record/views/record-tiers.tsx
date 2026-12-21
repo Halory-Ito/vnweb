@@ -57,7 +57,7 @@ export default function RecordTiers() {
           加载失败，重试
         </Button>
       ) : !t.query.data?.length ? (
-        <div className="text-center">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <EmptyArtwork />
           游戏库为空
         </div>

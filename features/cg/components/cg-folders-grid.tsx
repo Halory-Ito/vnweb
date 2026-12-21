@@ -78,7 +78,10 @@ export function CgFoldersGrid({
 
   if (!items.length) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-12 text-center">
+      <div
+        data-page-empty
+        className="flex min-h-48 w-full flex-col items-center justify-center gap-3 py-6 text-center"
+      >
         <EmptyArtwork />
         <p className="text-sm font-medium">
           {hasActiveFilter ? '没有匹配的游戏或 CG 文件夹' : '暂无已添加 CG 的游戏'}

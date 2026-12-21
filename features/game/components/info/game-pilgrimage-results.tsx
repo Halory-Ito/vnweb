@@ -3,14 +3,12 @@ import { useCallback, useRef, useState } from 'react'
 import { getPilgrimagePointName } from '../../lib/pilgrimage-point-details'
 import { GamePilgrimagePoint } from './game-pilgrimage-point'
 import { GamePilgrimagePointDialog } from './game-pilgrimage-point-dialog'
+import { PilgrimageSkeleton, GRID_CLASS } from './game-tab-skeletons'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyTitle } from '@/components/ui/empty'
-import { Skeleton } from '@/components/ui/skeleton'
 import { enterCards } from '@/lib/content-entrance'
 
 import type { useGamePilgrimage } from '../../hooks/use-game-pilgrimage'
-
-const GRID_CLASS = 'grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-3'
 
 export function GamePilgrimageResults({
   pilgrimage,
@@ -28,19 +26,11 @@ export function GamePilgrimageResults({
     setViewingPointId(id)
   }, [])
 
-  if (pilgrimage.isPending) {
-    return (
-      <div className={GRID_CLASS} aria-label="正在加载巡礼数据" aria-busy="true">
-        {[0, 1, 2].map((index) => (
-          <Skeleton key={index} className="aspect-video w-full rounded-xl" />
-        ))}
-      </div>
-    )
-  }
+  if (pilgrimage.isPending) return <PilgrimageSkeleton />
 
   if (pilgrimage.isError && !pilgrimage.count) {
     return (
-      <Empty showArtwork={false}>
+      <Empty data-tab-empty className="min-h-48" showArtwork={false}>
         <EmptyTitle role="alert">巡礼数据加载失败</EmptyTitle>
         <EmptyContent>
           <Button
@@ -59,7 +49,7 @@ export function GamePilgrimageResults({
 
   if (!pilgrimage.count) {
     return (
-      <Empty showArtwork={false}>
+      <Empty data-tab-empty className="min-h-48" showArtwork={false}>
         <EmptyTitle>
           {pilgrimage.showMap ? 'Anitabi 暂未收录这个条目的巡礼地点' : '暂无场景图片'}
         </EmptyTitle>

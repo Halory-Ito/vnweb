@@ -4,17 +4,15 @@ import { ImageIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 
+import { CgSkeleton, CG_GRID_CLASS } from './game-tab-skeletons'
 import { getGameCgsApi } from '@/api'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
-import { Skeleton } from '@/components/ui/skeleton'
 import { WindowedGrid } from '@/components/windowed-grid'
 import { CgGalleryDialog } from '@/features/cg'
 import { useApplyCgToGame } from '@/features/cg'
 import { getCgDisplayName } from '@/features/cg'
 import { buildGameImagePreviewUrl } from '@/lib/game-image-preview'
-
-const CG_GRID_CLASS = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
 
 export default function GameCg({ gameId }: { gameId: number }) {
   const [viewingId, setViewingId] = useState<number | null>(null)
@@ -33,15 +31,7 @@ export default function GameCg({ gameId }: { gameId: number }) {
     enabled: Boolean(gameId),
   })
 
-  if (isLoading) {
-    return (
-      <div className={CG_GRID_CLASS} aria-label="正在加载 CG 列表">
-        {Array.from({ length: 8 }, (_, index) => (
-          <Skeleton key={index} className="aspect-video w-full rounded-xl" />
-        ))}
-      </div>
-    )
-  }
+  if (isLoading) return <CgSkeleton />
 
   if (isError && !items.length) {
     return (
@@ -58,7 +48,10 @@ export default function GameCg({ gameId }: { gameId: number }) {
 
   if (!items.length) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+      <div
+        data-tab-empty
+        className="flex min-h-48 flex-col items-center justify-center gap-3 py-6 text-center"
+      >
         <EmptyArtwork />
         <p className="text-muted-foreground text-sm">暂无 CG</p>
         <Button asChild variant="outline" size="sm" className="rounded-full">

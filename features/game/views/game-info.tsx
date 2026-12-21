@@ -17,7 +17,7 @@ export default function GameInfo({ game }: GameInfoProps) {
 
   return (
     <>
-      <div className="w-full space-y-6 p-4 md:p-6">
+      <div className="game-detail-content w-full space-y-6 p-4 md:p-6">
         <GameInfoHeader {...info.headerProps} />
         <div className="game-info-enter-stats">
           <GameStats {...info.statsProps} />

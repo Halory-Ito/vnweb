@@ -71,7 +71,10 @@ export default function GuideCardList() {
             ))}
           </div>
         ) : !guides || guides.length === 0 ? (
-          <div className="flex min-h-48 flex-col items-center justify-center gap-3 py-4">
+          <div
+            data-page-empty
+            className="flex min-h-48 w-full flex-col items-center justify-center gap-3 py-6 text-center"
+          >
             <EmptyArtwork />
             <p className="text-muted-foreground text-sm">暂无攻略数据</p>
             <p className="text-muted-foreground text-xs">请先导入攻略</p>

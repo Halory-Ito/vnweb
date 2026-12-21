@@ -89,7 +89,7 @@ export function CharacterFolderDetailView({ gameId }: { gameId: number }) {
   return (
     <div
       className={cn(
-        'max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 pt-3 sm:p-5 sm:pt-4',
+        'manage-content max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 pt-3 sm:p-5 sm:pt-4',
         batch.selectedCount > 0 && 'pb-20',
       )}
     >

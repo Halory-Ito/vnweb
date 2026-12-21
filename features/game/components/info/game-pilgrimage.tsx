@@ -36,7 +36,7 @@ export default function GamePilgrimage({
 
   if (pilgrimage.bangumiId === null) {
     return (
-      <Empty showArtwork={false}>
+      <Empty data-tab-empty className="min-h-48" showArtwork={false}>
         <EmptyHeader>
           <EmptyTitle>尚未关联 Bangumi 条目</EmptyTitle>
           <EmptyDescription>可在游戏设置的「外部数据源 ID」中添加。</EmptyDescription>

@@ -12,7 +12,7 @@ export function QuoteManageView() {
   const manage = useQuoteManage()
 
   return (
-    <div className="h-full w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 pt-3 sm:p-5 sm:pt-4">
+    <div className="manage-content h-full w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 pt-3 sm:p-5 sm:pt-4">
       <div className="enter-page">
         <QuoteToolArea
           keywordInput={manage.keywordInput}

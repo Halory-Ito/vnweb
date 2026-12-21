@@ -6,10 +6,10 @@ import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 
+import { CharactersSkeleton, CHARACTER_GRID_CLASS } from './game-tab-skeletons'
 import { getVndbCharactersByGameId } from '@/api'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
-import { Skeleton } from '@/components/ui/skeleton'
 import { enterCards } from '@/lib/content-entrance'
 
 import type { VndbCharacterListItem } from '@/types'
@@ -17,9 +17,6 @@ import type { VndbCharacterListItem } from '@/types'
 type GameCharactersProps = {
   gameId: number
 }
-
-const CHARACTER_GRID_CLASS =
-  'grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7'
 
 const CharacterCard = ({ item, onClick }: { item: VndbCharacterListItem; onClick: () => void }) => {
   const displayName = item.name || item.original || item.id
@@ -74,15 +71,7 @@ export default function GameCharacters({ gameId }: GameCharactersProps) {
     toast.error(err.response?.data?.error || err.message || '加载人物信息失败')
   }, [error])
 
-  if (isLoading) {
-    return (
-      <div className={CHARACTER_GRID_CLASS} aria-label="正在加载角色列表">
-        {Array.from({ length: 7 }, (_, index) => (
-          <Skeleton key={index} className="aspect-9/16 w-full rounded-md" />
-        ))}
-      </div>
-    )
-  }
+  if (isLoading) return <CharactersSkeleton />
 
   if (isError) {
     return (
@@ -101,7 +90,10 @@ export default function GameCharacters({ gameId }: GameCharactersProps) {
 
   if (!items.length) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+      <div
+        data-tab-empty
+        className="flex min-h-48 flex-col items-center justify-center gap-3 py-6 text-center"
+      >
         <EmptyArtwork />
         <p className="text-muted-foreground text-sm">暂无角色</p>
         <Button asChild variant="outline" size="sm" className="rounded-full">

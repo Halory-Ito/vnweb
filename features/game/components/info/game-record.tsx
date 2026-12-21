@@ -16,6 +16,7 @@ import {
   YAxis,
 } from 'recharts'
 
+import { RecordChartSkeleton } from './game-tab-skeletons'
 import { getGameTimerRecordsById } from '@/api'
 import { Button } from '@/components/ui/button'
 import {
@@ -287,10 +288,7 @@ export default function GameRecord({ gameId }: GameRecordProps) {
       )}
 
       {isLoadingError ? null : isLoading ? (
-        <div className="space-y-3 rounded-md border p-4">
-          <Skeleton className="h-4 w-40" />
-          <Skeleton className="h-72 w-full" />
-        </div>
+        <RecordChartSkeleton />
       ) : (
         <ChartContainer config={chartConfig} className="enter-list h-72 w-full">
           {chartType === 'line' ? (

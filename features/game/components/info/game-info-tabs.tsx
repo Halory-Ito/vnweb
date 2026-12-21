@@ -4,27 +4,33 @@ import dynamic from 'next/dynamic'
 
 import { useGameInfoTabs } from '../../hooks/use-game-info-tabs'
 import GameOverview from './game-overview'
-import { Skeleton } from '@/components/ui/skeleton'
+import * as Loading from './game-tab-skeletons'
+import { PvGridSkeleton } from '@/components/pv-grid-skeleton'
+import { DetailSkeleton } from '@/components/ui/loading'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 import type { GameDetail } from '@/types'
 
-function TabLoading() {
-  return <Skeleton className="h-32 w-full rounded-lg" aria-busy="true" />
-}
-
-const GameAchievements = dynamic(() => import('./game-achievements'), { loading: TabLoading })
-const GameCg = dynamic(() => import('./game-cg'), { loading: TabLoading })
-const GameCharacters = dynamic(() => import('./game-characters'), { loading: TabLoading })
-const GameMemory = dynamic(() => import('./game-memory'), { loading: TabLoading })
-const GameOST = dynamic(() => import('./game-ost'), { loading: TabLoading })
-const GamePilgrimage = dynamic(() => import('./game-pilgrimage'), { loading: TabLoading })
-const GamePV = dynamic(() => import('./game-pv'), { loading: TabLoading })
-const GameQuote = dynamic(() => import('./game-quote'), { loading: TabLoading })
-const GameRecord = dynamic(() => import('./game-record'), { loading: TabLoading })
-const GameScreenshots = dynamic(() => import('./game-screenshots'), { loading: TabLoading })
+const GameAchievements = dynamic(() => import('./game-achievements'), {
+  loading: Loading.AchievementsSkeleton,
+})
+const GameCg = dynamic(() => import('./game-cg'), { loading: Loading.CgSkeleton })
+const GameCharacters = dynamic(() => import('./game-characters'), {
+  loading: Loading.CharactersSkeleton,
+})
+const GameMemory = dynamic(() => import('./game-memory'), { loading: Loading.MemorySkeleton })
+const GameOST = dynamic(() => import('./game-ost'), { loading: Loading.OSTSkeleton })
+const GamePilgrimage = dynamic(() => import('./game-pilgrimage'), {
+  loading: Loading.PilgrimageTabSkeleton,
+})
+const GamePV = dynamic(() => import('./game-pv'), { loading: PvGridSkeleton })
+const GameQuote = dynamic(() => import('./game-quote'), { loading: Loading.QuoteSkeleton })
+const GameRecord = dynamic(() => import('./game-record'), { loading: Loading.RecordSkeleton })
+const GameScreenshots = dynamic(() => import('./game-screenshots'), {
+  loading: Loading.ScreenshotsSkeleton,
+})
 const GameGuideView = dynamic(() => import('@/features/guide').then((mod) => mod.GameGuideView), {
-  loading: TabLoading,
+  loading: DetailSkeleton,
 })
 
 export default function GameInfoTabs({ game }: { game: GameDetail }) {

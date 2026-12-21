@@ -5,29 +5,16 @@ import { FolderOpenIcon, ImageIcon } from 'lucide-react'
 import { useGameScreenshots } from '../../hooks/use-game-screenshots'
 import { GameScreenshotViewerDialog } from './game-screenshot-viewer-dialog'
 import { GameScreenshotsToolbar } from './game-screenshots-toolbar'
+import { ScreenshotsSkeleton, SCREENSHOT_GRID_CLASS } from './game-tab-skeletons'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
-import { Skeleton } from '@/components/ui/skeleton'
 import { enterCards } from '@/lib/content-entrance'
-
-const SCREENSHOT_GRID_CLASS = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
 
 export default function GameScreenshots({ gameId }: { gameId: number }) {
   const screenshots = useGameScreenshots(gameId)
   const { data } = screenshots
 
-  if (screenshots.isLoading) {
-    return (
-      <div className="space-y-4" aria-label="正在加载截图列表">
-        <Skeleton className="h-9 w-full rounded-lg" />
-        <div className={SCREENSHOT_GRID_CLASS}>
-          {Array.from({ length: 8 }, (_, index) => (
-            <Skeleton key={index} className="aspect-video w-full rounded-xl" />
-          ))}
-        </div>
-      </div>
-    )
-  }
+  if (screenshots.isLoading) return <ScreenshotsSkeleton />
 
   if (screenshots.isError && !data) {
     return (
@@ -53,7 +40,10 @@ export default function GameScreenshots({ gameId }: { gameId: number }) {
 
   if (!rootDirectory) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+      <div
+        data-tab-empty
+        className="flex min-h-48 flex-col items-center justify-center gap-3 py-6 text-center"
+      >
         <EmptyArtwork />
         <p className="text-muted-foreground text-sm">尚未设置截图根目录</p>
         <Button
@@ -91,7 +81,10 @@ export default function GameScreenshots({ gameId }: { gameId: number }) {
       />
 
       {!directoryExists ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+        <div
+          data-tab-empty
+          className="flex min-h-48 flex-col items-center justify-center gap-3 py-6 text-center"
+        >
           <EmptyArtwork />
           <p className="text-muted-foreground text-sm">当前截图根目录不存在或无法访问</p>
           <Button
@@ -106,7 +99,10 @@ export default function GameScreenshots({ gameId }: { gameId: number }) {
           </Button>
         </div>
       ) : screenshots.visibleItems.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+        <div
+          data-tab-empty
+          className="flex min-h-48 flex-col items-center justify-center gap-3 py-6 text-center"
+        >
           <EmptyArtwork />
           <p className="text-muted-foreground text-sm">未匹配到游戏截图</p>
         </div>

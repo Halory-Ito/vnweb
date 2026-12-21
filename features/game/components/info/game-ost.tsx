@@ -4,9 +4,9 @@ import { Disc3Icon, ExternalLinkIcon } from 'lucide-react'
 import Link from 'next/link'
 
 import { useGameOst } from '../../hooks/use-game-ost'
+import { OSTSkeleton } from './game-tab-skeletons'
 import { Button } from '@/components/ui/button'
 import { EmptyArtwork } from '@/components/ui/empty-artwork'
-import { Skeleton } from '@/components/ui/skeleton'
 import { OstAlbumHero } from '@/features/ost'
 import { SongLyricDialog } from '@/features/ost'
 import { SongManageContent } from '@/features/ost'
@@ -37,20 +37,7 @@ export default function GameOST({
     backToAlbums,
   } = useGameOst(gameId, cover, bg)
 
-  if (albums.isPending) {
-    return (
-      <div className="@container">
-        <div className="grid grid-cols-2 gap-4 pt-2 pb-40 @lg:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-5">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="space-y-2 rounded-xl border p-2.5">
-              <Skeleton className="aspect-square w-full rounded-lg" />
-              <Skeleton className="mx-auto h-4 w-3/4" />
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
+  if (albums.isPending) return <OSTSkeleton />
 
   if (albums.isError) {
     return (
@@ -67,7 +54,10 @@ export default function GameOST({
 
   if (albumItems.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+      <div
+        data-tab-empty
+        className="flex min-h-48 flex-col items-center justify-center gap-3 py-6 text-center"
+      >
         <EmptyArtwork />
         <p className="text-muted-foreground text-sm">暂无 OST 专辑</p>
         <Button asChild variant="outline" size="sm" className="rounded-full">
@@ -138,7 +128,7 @@ export default function GameOST({
       />
 
       {tracks.isError ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-10 text-center">
+        <div className="flex min-h-48 flex-col items-center justify-center gap-3 py-6 text-center">
           <p role="alert" className="text-sm font-medium">
             曲目加载失败
           </p>
