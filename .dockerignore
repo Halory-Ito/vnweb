@@ -26,9 +26,9 @@ target
 crates
 Cargo.toml
 Cargo.lock
-win
 docs
-images
+images/*
+!images/qq-group.jpg
 video
 *.bat
 
