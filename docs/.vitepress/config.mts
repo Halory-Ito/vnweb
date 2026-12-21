@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitepress'
+import { defineConfig, type MarkdownRenderer } from 'vitepress'
 
 import { guideModules } from './guide-modules'
 
@@ -36,6 +36,24 @@ export default defineConfig({
     theme: {
       light: 'vitesse-light',
       dark: 'vitesse-dark',
+    },
+    config(md: MarkdownRenderer) {
+      const tableOpen = md.renderer.rules.table_open
+      const tableClose = md.renderer.rules.table_close
+
+      md.renderer.rules.table_open = (tokens, idx, options, env, self) =>
+        `<div class="docs-table-scroll">${
+          tableOpen
+            ? tableOpen(tokens, idx, options, env, self)
+            : self.renderToken(tokens, idx, options)
+        }`
+
+      md.renderer.rules.table_close = (tokens, idx, options, env, self) =>
+        `${
+          tableClose
+            ? tableClose(tokens, idx, options, env, self)
+            : self.renderToken(tokens, idx, options)
+        }</div>`
     },
   },
 

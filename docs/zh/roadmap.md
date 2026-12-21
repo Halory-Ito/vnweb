@@ -2,17 +2,32 @@
 
 ## 开始使用
 
-第一次用 vnweb，先[安装桌面端](./guide/intro/installation-and-configuration)。装好后，照着[快速开始](./guide/intro/quick-start)添加并启动第一款游戏。
+- [安装桌面端](./guide/intro/installation-and-configuration)
+- [快速开始](./guide/intro/quick-start)
+- [使用 vnweb](./guide/intro/what-is-vnweb)
+- [主页总览](./guide/feats/dashboard)
+- [全局命令面板](./guide/feats/command-palette)
 
-## 游玩时
+## 管理游戏
 
-- [看攻略并记录路线进度](./guide/feats/walkthroughs)
-- [收集台词、角色和回忆](./guide/feats/game-notes)
-- [查看时长和年度报告](./guide/feats/play-records)
+- [游戏库](./guide/feats/game-library)
+- [游戏详情页](./guide/feats/game-details)
+- [发现外部游戏](./guide/feats/discover)
+- [游戏资料](./guide/feats/platforms)
+- [游玩记录](./guide/feats/play-records)
+- [时间线与趣味记录](./guide/feats/record-fun)
+- [攻略与路线](./guide/feats/walkthroughs)
 
-## 管理资料
+## 收藏内容
 
-- [更新封面和作品资料](./guide/feats/platforms)
-- [调整字体与背景](./guide/feats/custom-theme)
-- [设置防剧透、软件名称与 Magpie](./guide/feats/general-settings)
-- [备份存档、迁移游戏库](./guide/feats/save-backup)
+- [视频与原声](./guide/feats/media)
+- [角色、摘录与回忆](./guide/feats/game-notes)
+
+## 设置与帮助
+
+- [通用设置](./guide/feats/general-settings)
+- [外观设置](./guide/feats/custom-theme)
+- [备份与恢复](./guide/feats/save-backup)
+- [WebMCP 工具](./guide/feats/ai-assistant)
+- [数据存放位置](./about)
+- [常见问题](./guide/advanced/faq)

@@ -20,27 +20,31 @@ hero:
 features:
   - icon: book
     title: 使用 vnweb
-    details: 从游戏详情打开攻略、摘录和游玩记录。
+    details: 了解功能模块、导航入口与推荐工作流程。
     link: /zh/guide/intro/what-is-vnweb
   - icon: gamepad
     title: 游戏库
-    details: 扫描本地游戏、整理收藏和更新游戏资料。
+    details: 扫描本地游戏、整理收藏夹、维护资料与美术资源。
     link: /zh/guide/feats/game-library
+  - icon: globe
+    title: 发现
+    details: 从 VNDB、Bangumi、Steam、YMGal 检索并导入游戏。
+    link: /zh/guide/feats/discover
   - icon: media
     title: PV 与 OST
-    details: 为游戏添加宣传视频和原声专辑。
+    details: 为游戏添加宣传视频、原声专辑与 CG。
     link: /zh/guide/feats/media
   - icon: chart
     title: 游玩记录
-    details: 启动游戏、记录游玩时长和查看统计报告。
+    details: 启动计时、统计报告导出、时间线与趣味功能。
     link: /zh/guide/feats/play-records
   - icon: shield
     title: 备份与同步
-    details: 备份存档与设置，或通过 WebDAV 和 S3 同步。
+    details: 备份存档与资料库，或通过 WebDAV 和 S3 同步。
     link: /zh/guide/feats/save-backup
   - icon: sparkles
     title: WebMCP
-    details: 查看 WebMCP 提供的游戏资料库工具。
+    details: 查看 WebMCP 提供的资料库工具与配置方式。
     link: /zh/guide/feats/ai-assistant#内置工具清单
   - icon: graph
     title: 攻略与路线

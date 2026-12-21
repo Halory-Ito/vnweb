@@ -1,18 +1,33 @@
 # User Guide
 
-## Get Started
+## Getting Started
 
-[Install the desktop app](./guide/intro/installation-and-configuration), then follow [Quick Start](./guide/intro/quick-start) to add and launch a game.
+- [Install the Desktop App](./guide/intro/installation-and-configuration)
+- [Quick Start](./guide/intro/quick-start)
+- [Using vnweb](./guide/intro/what-is-vnweb)
+- [Home Dashboard](./guide/feats/dashboard)
+- [Global Command Palette](./guide/feats/command-palette)
 
-## While Playing
+## Manage Games
 
-- [Follow a walkthrough and track route progress](./guide/feats/walkthroughs)
-- [Collect quotes, characters, and memories](./guide/feats/game-notes)
-- [Review playtime and yearly reports](./guide/feats/play-records)
+- [Game Library](./guide/feats/game-library)
+- [Game Details](./guide/feats/game-details)
+- [Discover Games](./guide/feats/discover)
+- [Game Metadata](./guide/feats/platforms)
+- [Play History](./guide/feats/play-records)
+- [Timeline and Fun Records](./guide/feats/record-fun)
+- [Walkthroughs and Routes](./guide/feats/walkthroughs)
 
-## Manage Your Library
+## Your Collections
 
-- [Update cover art and game details](./guide/feats/platforms)
-- [Change fonts and backgrounds](./guide/feats/custom-theme)
-- [Set spoiler protection, the app name, and Magpie](./guide/feats/general-settings)
-- [Back up saves or move your library](./guide/feats/save-backup)
+- [Videos and Soundtracks](./guide/feats/media)
+- [Characters, Quotes, and Memories](./guide/feats/game-notes)
+
+## Settings and Help
+
+- [General Settings](./guide/feats/general-settings)
+- [Appearance and Theme](./guide/feats/custom-theme)
+- [Backup and Restore](./guide/feats/save-backup)
+- [WebMCP Tools](./guide/feats/ai-assistant)
+- [Where Your Library Lives](./about)
+- [Common Questions](./guide/advanced/faq)

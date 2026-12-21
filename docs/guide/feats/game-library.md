@@ -1,46 +1,83 @@
 # Game Library
 
-## Why the Library Exists
+## Overview
 
-Once you have many local games, a folder name rarely tells you which edition it holds, where you left off, or which program to run. Game details bring those clues together. The cover helps identify the title, the executable starts it, and its status helps you find it again after a break.
-
-Scanning saves work when organizing a whole drive. Manual entry suits a single addition or a title with several editions to check. A collection serves a different purpose. You can put a game in a “Play This Year” collection and keep managing its installation folder on disk as before.
+The library manages games as entries: executable paths, play status, ratings, collection membership, and artwork such as covers, backgrounds, icons, and logos. Entries can come from local scanning, manual entry, or third-party platform imports.
 
 ## Scan a Folder
 
-1. Open **Scan → Add Scan Directory**, choose the parent folder containing your games, and select a metadata source.
-2. Choose **Hierarchical Scan** at level **0** if every game has its own folder. Use level **1** if there is a publisher folder in between. Choose executable scanning when folder depths vary.
-3. Exclude folders you want to skip. Save, start the scan, then open **Game Library** to review the new entries.
+### Add a Scan Directory
+
+1. Open **Scan** in the sidebar and choose **Add Scan Directory**.
+2. Select the parent folder that contains multiple games, such as `D:\Games`.
+3. Choose a metadata source. Sources must be enabled under **Settings → Platforms**.
+4. Select a scan mode based on the folder layout:
+
+| Mode | Use Case | Parameters |
+| --- | --- | --- |
+| Hierarchical Scan | Games are stored in subfolders at a fixed depth | Level `0`: each game is directly under the selected folder; level `1`: one extra publisher/series folder in between |
+| Executable Scan | Folder depths vary or install layouts are irregular | Finds executables inside the selected tree to identify games |
+
+5. Add folders to exclude, such as caches, tool directories, or separately managed titles.
+6. Save and start the scan, then review new entries in the **Game Library**.
+
+### Review Scan Results
+
+1. Open the directory under **Scan** to see successful and failed entries.
+2. If uninstallers, configuration tools, or unrelated folders were imported, edit the scan configuration, add exclusions, and scan again.
+3. For individual failures, open the failure list to check the reason, fix the cause, and retry those items. Games already imported remain available.
+4. Scanning and metadata matching are separate operations. If a match is wrong, verify the executable in game details, then update metadata from the context menu.
 
 ## Add One Game
 
-Open the library's add menu and enter a title manually or import it from a platform. In the new game's settings, select the program you launch on your PC. Update this path if you move the game.
+1. Open the library's add menu and choose one of the following:
+   - **Manual entry**: enter the title and details directly.
+   - **Search by name or platform ID**: pick an entry from an enabled platform source.
+   - **Import from a third-party platform**: read collections from a linked account (Bangumi, VNDB, YMGal, Steam).
+2. Check the title, edition, and executable path before saving.
+3. In the new entry's **Settings**, select the program on this PC. Update the path here if the game folder moves.
 
-## Organize Your Collection
+## Organize and Filter
 
-Search by name, filter by play status, or add favorites to a collection. To correct a title, edition, or cover, [update its metadata](./platforms).
+- **Search**: use the toolbar search box to find games by name, alias, or developer.
+- **Filter**: filter by play status, developer, collection, and related fields.
+- **Collections**: right-click a game in the library sidebar to open the collection menu and pick an existing collection or create one (e.g. "Play This Year"). A game can belong to multiple collections.
+- **Layout**: switch among folders, list, grid, and mixed views. Lists suit browsing by name; grids highlight covers.
+- **Grouping**: group games by developer.
+- **Sorting**: sort by name, rating, playtime, last launch time, and more.
 
-## Review Scan Results
+## Play Status and Rating
 
-1. Open Scan, find the directory, and review its successful and failed results.
-2. If the scan picked up uninstallers, configuration tools, or unrelated folders, edit the saved scan and add exclusions before scanning again.
-3. Open the failure list for individual errors. Fix the cause and retry just the affected items. Open the library to see games already imported.
-4. If a match is wrong, confirm the executable in the game's settings, then update its metadata from the context menu. Scanning and matching metadata are separate steps.
+1. Open game details, click the **Play Status** card, and choose a status such as Want to Play, Playing, or Completed.
+2. Click **My Rating** to rate the game.
+3. Play status is used as a library filter; ratings are used for sorting and reflected in play statistics and reports.
+4. Status names and colors can be customized under **Settings → Appearance**.
 
-## Add by Title or Platform ID
+## Cover, Background, Icon, and Logo
 
-Choose a metadata source in Add Game. Search by name and select the entry, or identify it directly with its platform ID. Check the title, edition, and path before saving. You can also enter details yourself in the add form for a single local game.
+1. Open the game's **Settings** and locate the image field to change.
+2. Image sources:
+   - Import from a local file
+   - Paste an image URL
+   - Import from the clipboard
+   - Use **Image Search** to search configured image sources (such as SteamGridDB) by keyword, with an NSFW filter
+3. Return to game details and check how the artwork displays.
 
-## Organize Collections and Update in Bulk
+## Bulk Update Metadata
 
-- Right-click a game in the library sidebar and open the collection menu. Pick an existing collection or create one, such as “Currently Playing.” Open that collection later to see its games together.
-- Use the layout selector to switch among folders, list, grid, and mixed views. Lists make names easy to scan and grids highlight covers.
-- To update several games at once, open **Bulk Update** from **Update Metadata**, select the titles and source, then review the updated, skipped, and failed counts. Fix questionable matches individually.
+1. In the library, open **Update Metadata** and choose **Bulk Update**.
+2. Select the games and data source.
+3. Run the update and review the updated, skipped, and failed counts.
+4. Fix mismatched entries individually with the metadata update dialog.
 
-## Set Play Status and Rating
+## Merge Duplicate Entries
 
-In game details, select the **Play Status** card and choose a status such as Want to Play, Playing, or Completed. Use **My Rating** to rate the game. Status is available as a library filter, and ratings are available for sorting and play reports.
+Duplicate entries can result from scanning or repeated imports:
 
-## Change Artwork
+1. Multi-select the entries to merge in the library.
+2. Choose **Merge** and select the target game to keep.
+3. Confirm; source entries are merged into the target and removed from the library. At least two games are required.
 
-Open the game's settings and find the cover, background, icon, or logo you want to replace. Import an image from a file, link, or the clipboard. Return to game details to check how the artwork displays.
+## Game Details
+
+The details page provides launch controls, settings, metadata, and all content tabs. See [Game Details](./game-details).

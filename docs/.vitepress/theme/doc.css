@@ -232,24 +232,23 @@
 }
 
 /* ---------- Tables (DESIGN.md Outlined Table + Tabular Nums) ---------- */
-.VPDoc .vp-doc table {
-  display: block;
-  width: 100%;
+.VPDoc .vp-doc .docs-table-scroll {
   margin-block: 1.5rem;
   overflow-x: auto;
   border: 1px solid var(--docs-border-strong);
   border-radius: var(--docs-radius-lg);
-  border-collapse: separate;
-  border-spacing: 0;
   background-color: var(--docs-card-surface);
   box-shadow: var(--docs-shadow-xs);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
 }
 
-.VPDoc .vp-doc thead,
-.VPDoc .vp-doc tbody {
+.VPDoc .vp-doc table {
+  display: table;
   width: 100%;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .VPDoc .vp-doc :is(th, td) {
@@ -429,7 +428,7 @@
 
 @media (forced-colors: active) {
   .VPDoc .vp-doc h1,
-  .VPDoc .vp-doc table,
+  .VPDoc .vp-doc .docs-table-scroll,
   .VPDoc .vp-doc .custom-block,
   .VPDoc .VPDocFooter a.pager-link {
     border-color: CanvasText;

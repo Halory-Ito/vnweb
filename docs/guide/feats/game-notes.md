@@ -1,42 +1,77 @@
 # Characters, Quotes, and Memories
 
-## Why These Features Exist
+## Overview
 
-After finishing a visual novel, you may have a game folder and a few scattered screenshots. Finding a particular line, remembering a supporting character, or rediscovering why an ending stayed with you can mean replaying a whole scene.
+Characters, quotes, and memories are stored per game and each has a global page for cross-game organization.
 
-vnweb keeps those pieces with the game. **Characters** help you remember who someone is. **Quotes** keep a line together with its speaker and scene. **Memories** give you a place to write down what that part of the story meant to you. Use any of the three on its own or use them together for the same scene.
-
-| What you want to keep | Where to put it |
-| --- | --- |
-| A supporting character's name and portrait | Sync characters and revisit their cards later |
-| One line you want to remember | Save a quote with the speaker and a short scene cue |
-| How a route felt when you finished it | Write a memory and add a screenshot or a track if you like |
+| Content | Data | Global Entry |
+| --- | --- | --- |
+| Characters | Name, aliases, portraits, source platform | **Characters** in the sidebar |
+| Quotes | Original line, speaker, context, game | **Quotes** in the sidebar |
+| Memories | Title, body, screenshots, music, custom metadata | Game details → **Memories** |
 
 ## Characters
 
-Visual novel characters may have translated names, aliases, or several different looks. Keeping their profiles and portraits with the game helps you recognize them when coming back to a story. The global Characters screen is useful for organizing multiple games.
+### Sync Characters
 
-1. In game details, open **Related Characters → Character Sync Settings**.
-2. Choose a source and verify the game's platform ID. If several releases share a title, confirm the edition on the source platform first.
-3. To see portraits offline, choose to save character images locally. Save and inspect the names and portraits on the resulting cards.
-4. To organize several games, open batch import from the global Characters screen and verify the games and sources before syncing.
+1. In game details, open **Related Characters** and click **Character Sync Settings**.
+2. Choose a source (Bangumi / VNDB / YMGal) and verify the game ID on that source. For same-name or remastered titles, confirm the entry on the source site.
+3. To view portraits offline, enable **Save Character Images Locally**.
+4. Save and check names and portraits on the cards.
 
 If the cast looks wrong, return to the game's character sync settings and check the source and game ID.
 
+### Batch Import
+
+1. Open the global **Characters** page from the sidebar and start batch import.
+2. Check the selected games and sources for each item.
+3. Run the sync and review results.
+
+### Character Cards and Birthdays
+
+Character cards show name, aliases, portrait, and game. When synced character data includes birthdays, the home page's **Character Birthdays** section shows reminders on and around the birthday; see [Home Dashboard](./dashboard).
+
 ## Quotes
 
-A line pulled from a story can lose its context. A quote keeps the original text together with the speaker and a scene cue so you can find it again by game or character.
+### Add a Quote
 
-1. Open the game's **Quotes** tab, use the add control, and enter the line. You can also add it from the global Quotes screen and select the game there.
-2. Choose the speaker if known. Add a short cue such as “their first promise to meet,” or just the route name if you want to keep spoiler details in a private memory.
-3. Once saved, search or filter the global Quotes screen by keyword, game, or character. Select the line to copy it or use the edit button on the card to correct the speaker or context.
-4. For a spreadsheet, choose **Export XLSX**, select the games to include, and save the file.
+1. Open the game's **Quotes** tab and add a line; alternatively add it from the global **Quotes** page and select the game.
+2. Choose the speaker if known.
+3. Enter a short cue in **Context**, such as "first promised meeting" or the route name.
+4. After saving, search or filter by keyword, game, or character on the global **Quotes** page.
+
+### View and Edit
+
+- Click a quote card to copy the original text.
+- Use the card's edit action to fix the speaker, context, or text.
+
+### Import and Export
+
+| Operation | Description |
+| --- | --- |
+| Export XLSX | Click **Export XLSX** on the Quotes page, select games, and save the spreadsheet |
+| Import XLSX | Click **Import XLSX** and choose a file; the result reports imported, duplicate, and skipped counts |
+| Random Quote | The home page shows a random saved quote |
 
 ## Memories
 
-Playtime tells you how long a game lasted. A memory records what you thought when you reached a particular scene. Write a post-game reflection or note why a choice, image, or piece of music stood out while you play.
+### Create a Memory
 
-1. Create an entry in **Game Details → Memories** and enter a title and body. Include the route or ending in the title to tell entries from different playthroughs apart.
-2. Add a screenshot if it helps. To bring back the mood of a scene, save a track under [OST](./media), then choose it using the OST picker in the memory editor.
-3. Save and open the entry to check the text, pictures, and music. To play music only on request, turn off auto-play on entry under **Settings → Memories**.
-4. For details you record repeatedly, such as the edition played, add fields under memory metadata in **Settings → Memories** and fill them in on each entry.
+1. In **Game Details → Memories**, create an entry with a title and body. Use the route or ending name in the title to distinguish playthroughs.
+2. Upload screenshots if needed.
+3. To add background music, add tracks to [OST](./media) first, then choose **Select OST** in the editor.
+
+### View Memories
+
+1. Save and open the entry to check text, images, and music.
+2. Configure playback under **Settings → Memory**:
+   - Auto-play on entering the detail page
+   - Auto-play mode
+   - Whether switching memories interrupts currently playing music
+   - Whether playback stops when leaving the page
+
+### Memory Metadata
+
+1. Open **Settings → Memory** and add custom fields under **Memory Metadata**.
+2. Each field has a display name, frontmatter key, input hint, and icon.
+3. These fields appear in the metadata section when creating or editing memories.

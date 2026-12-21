@@ -20,34 +20,38 @@ hero:
 features:
   - icon: book
     title: Using vnweb
-    details: Find walkthroughs, quotes, and play history for each game.
+    details: Learn the modules, entry points, and recommended workflow.
     link: /guide/intro/what-is-vnweb
   - icon: gamepad
     title: Game library
-    details: Scan local games, organize your library, and update metadata.
+    details: Scan local games, organize collections, and manage metadata and artwork.
     link: /guide/feats/game-library
+  - icon: globe
+    title: Discover
+    details: Search and import games from VNDB, Bangumi, Steam, and YMGal.
+    link: /guide/feats/discover
   - icon: media
     title: PV & OST
-    details: Add trailers and soundtracks to your games.
+    details: Add trailers, soundtracks, and CG to your games.
     link: /guide/feats/media
   - icon: chart
     title: Play history
-    details: Launch games, track sessions, and review your play reports.
+    details: Track sessions, export reports, and browse timelines and fun tools.
     link: /guide/feats/play-records
   - icon: shield
     title: Backup & sync
-    details: Back up saves and settings, or sync them with WebDAV and S3.
+    details: Back up saves and library data, or sync them with WebDAV and S3.
     link: /guide/feats/save-backup
   - icon: sparkles
     title: WebMCP
-    details: See which game library tools are available through WebMCP.
+    details: Review available library tools and model provider setup.
     link: /guide/feats/ai-assistant#built-in-tools
   - icon: graph
     title: Walkthroughs
-    details: Import a walkthrough and track progress toward each ending.
+    details: Import walkthroughs, tick off steps, and track ending progress.
     link: /guide/feats/walkthroughs
   - icon: layers
     title: FAQ
-    details: Find answers about setup, scanning, backups, and more.
+    details: Find solutions for installation, scanning, backup, and network issues.
     link: /guide/advanced/faq
 ---

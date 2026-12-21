@@ -1,37 +1,75 @@
 # Videos and Soundtracks
 
-## Why Media Lives with the Game
+## Overview
 
-A trailer, a familiar track, or a CG can bring back the mood of a story. Keeping media with each game makes it easy to revisit from game details. Each kind also has a dedicated screen for organizing it across games.
+PV, OST, and CG are stored per game and each has a global page for cross-game management.
 
-- **PV** is for trailers and opening videos. Keeping the original link lets you return to the source if embedded playback fails.
-- **OST** organizes soundtracks for repeated listening. Group tracks into albums or use a track as music for a memory, such as pairing a reflection on an ending with its credits song.
-- **CG** is for artwork and scenes you want to revisit. Organize images by game and category, find a scene by its thumbnail, then browse the gallery.
+| Type | Purpose | Global Entry |
+| --- | --- | --- |
+| PV | Trailers, opening videos, and promotional videos | **PV** in the sidebar |
+| OST | Album and track search, import, playback, and management | **OST** in the sidebar |
+| CG | Image collections grouped by game and category | **CG** in the sidebar |
 
-## Add a Trailer
+## PV
 
-In **PV**, add an entry, choose the game, and enter a title. Paste a Bilibili, YouTube, or direct video link, or upload a local video. Save and select it to play. If embedded playback fails, open the original link.
+### Add a Trailer
 
-## Add a Soundtrack
+1. Open **PV**, add an entry, choose the game, and enter a title.
+2. Choose the source:
+   - Paste a Bilibili or YouTube link or a direct video URL
+   - Use **Upload Local Video** for a local file
+   - Use video search to find a video
+3. Save and click the entry to play.
+4. If embedded playback fails, click **Open Original Link**.
 
-In **OST**, select **Add OST** and choose the game. Search by album name, check the track list, and save. If a translated title gives no results, try the original name or a NetEase Music album ID.
+PV playback uses the built-in player rather than the official Bilibili or YouTube players. The page also provides category management and danmaku-related settings.
 
-## Play and Organize Tracks
+## OST
 
-Select a track in the album to play it. Use the global player to open the queue, change playback mode, or expand lyrics. To add a missing track, select **Add Song** in the album, enter its title and audio URL, and include lyrics if available.
+### Add an Album
 
-If the music is already on your PC, open the game's **OST** tab and choose **Local Import**. You can select audio and existing LRC lyric files together. Play one track afterward to check the title and lyrics.
+1. In **OST**, choose **Add OST** and link a game.
+2. Search by album name, check the track list, and save.
+3. If a translated title returns nothing, try the original name or a NetEase Music album ID.
+4. Audio sources are configured under **Settings → Platforms** (Meting, Enhanced, etc.).
 
-## Browse CG Artwork
+### Play and Organize
 
-Open **CG** and select the game's folder. Choose **Import CG** to add artwork, then filter by category or change the sort order. Select an image to open the gallery. Use the arrows to move between images or start the slideshow.
+- Open an album and click a track to play.
+- The global player supports the queue, playback modes, and lyrics.
+- Use **Add Song** in the album to add a track manually with a title, audio URL, and lyrics.
+- Batch import and track conversion are available.
 
-## Fix Video Links or Audio Sources
+### Local Import
 
-- If a trailer opens but will not play, select **Open Original Link**. Check playback on the source site before retrying the embedded video. You can also use a local file.
-- Search soundtracks by the album's original title. Compare the edition and track list before importing the whole album or choosing individual tracks.
-- If an imported song will not play, check the source in platform settings, then try a track you know is available. For manually added songs, confirm the audio address. Add lyrics from an LRC file or paste the text.
+1. Open the game's **OST** tab and choose **Local Import**.
+2. Select audio files and existing LRC lyric files together.
+3. Play one track afterward to check that titles and lyrics match.
 
-## Choose a CG Import Method
+## CG
 
-Open **Import CG** in the game's CG folder. Choose local upload, folder import, online search, or image URL. For example, use folder import when the artwork is already grouped on disk. To save just a few pictures, select individual files or choose specific search results. Use **Batch Management** after importing to organize several images together.
+### Import CG
+
+In the game's CG folder, click **Import CG** and choose a source:
+
+| Method | Description |
+| --- | --- |
+| Local Upload | Pick image files from this PC |
+| Folder Import | Import an existing folder of organized images |
+| Online Search | Pick images from search results |
+| Image URL | Enter an image URL directly |
+
+### Browse and Manage
+
+1. Filter by category or change the sort order after importing.
+2. Click a thumbnail to open the gallery; use the arrows or start the slideshow.
+3. Use **Batch Management** to multi-select and organize images together.
+
+## Troubleshooting
+
+| Symptom | Resolution |
+| --- | --- |
+| A video does not play in vnweb | Click **Open Original Link** to check the source site, or switch to a local video file |
+| Soundtrack search returns nothing | Retry with the original album title; when there are many results, compare edition and track list |
+| Imported tracks do not play | Check audio source settings in platform settings and try a known-working track |
+| A manually added song does not play | Verify the audio URL; lyrics can come from an LRC file or pasted text |

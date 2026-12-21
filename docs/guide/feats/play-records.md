@@ -1,42 +1,63 @@
 # Play History
 
-## Why Play History Exists
+## Overview
 
-This feature grew out of repeatedly taking breaks from games. When you come back months later, the last launch date and session length help you decide which title to resume. To find your place within a route, check the steps you marked in its walkthrough.
-
-A session entry, a monthly report, and a yearly report answer different questions. Check a session to see how long you played yesterday, a month to see when you played most often, or a year to see which titles took up the most time. You can choose the tracking target separately because a launcher may exit as soon as it opens the game, leaving most of the session uncounted.
-
-## Record a Session
-
-Choose the executable in the game's settings and click **Start Game**. After exiting normally, open the game's **Records** tab to see the session duration. If timing stops when a launcher closes, check that the tracking target in game settings points to the game itself.
-
-Find **Start Game** and **Settings** below the game title. After exiting, select **Records** from the tabs farther down the page.
+Play history handles launching, session tracking, statistics, and report exports. Timing starts when a game launches and ends when the game exits normally or is stopped manually.
 
 ![Game details with Start Game, Settings, and the Records tab](/overview.png)
 
-## View Statistics
+## Record a Session
 
-A game's **Records** tab shows its own history. Open **Records** in the top bar for your whole library, including days played, hours, and rankings by month or year.
+1. Select the executable in the game's **Settings**.
+2. Return to game details and click **Start Game**. **Start Game** and **Settings** appear below the title.
+3. After exiting normally, open the game's **Records** tab to check the duration.
+4. Click **End Game** in game details to stop tracking manually.
+
+If timing stops right after a launcher exits, adjust the tracking target as described below.
+
+## Tracking Modes
+
+Open the game's **Settings**, verify **Executable Path**, then configure **Tracking Mode** and **Tracking Target**:
+
+| Mode | What to Enter | When to Use |
+| --- | --- | --- |
+| By File (`file`) | Path to the main game executable | A single fixed executable |
+| By Directory (`directory`) | Folder containing the game executables | Multiple entries in a dedicated folder, or launcher and game in one folder; common helper processes such as uninstallers and crash handlers are ignored |
+| By Process (`process`) | Process name such as `Game.exe`; separate multiple names with commas | Launchers exit quickly and timing must follow the real game process |
+
+Save, launch the game once, exit normally, and verify the duration in **Records**.
+
+**Settings → General** provides **Only Track While Game Window Is Active**.
+
+## Statistics Pages
+
+| Page | Content |
+| --- | --- |
+| Overview | Game count, total playtime, play days, session count, character count, OST count, PV count, quote count, session duration and time-of-day distribution charts, and rankings by playtime and rating |
+| Week / Month / Year | Play days, playtime, session counts, and rankings for the period, with trend charts; the yearly report highlights the main games of the year |
+| Timeline | Play sessions, status changes, and library additions by date; see [Timeline and Fun Records](./record-fun) |
+| Export Report | Generate a yearly or summary poster as PNG |
+| Data | Review local static asset usage and clean up unused assets |
+| Fun | Game Collage, Game Awards, Tier List; see [Timeline and Fun Records](./record-fun) |
+
+The **Records** tab in game details covers one game; **Records** in the top bar covers the whole library.
 
 ## Export a Report
 
-Open **Export Report** in Records, choose a year, template, and number of games, then preview and save the poster as a PNG.
+1. Open **Records → Export Report**.
+2. Choose the year and included content.
+3. Select one of 6 templates: Classic Black & Gold, Aurora Glass, Movie Ticket, Cyber Terminal, Japanese Editorial, Stardust Album.
+4. Set the poster aspect ratio, number of games, displayed fields (playtime, rating, developer, genres, etc.), and custom subtitle.
+5. Preview and save the PNG (exported at 2x resolution).
 
-## Choose How to Track Playtime
+Templates also expose style options such as accent colors and decorative toggles.
 
-Open the game's settings, verify its executable path, then choose a tracking mode and target. If a launcher closes as soon as it opens the game, track the game file or process itself.
+## Data Cleanup
 
-| Tracking mode | What to enter |
-| --- | --- |
-| File | Select the actual game program. This suits a game that always runs the same executable. |
-| Directory | Select the folder containing the game's executables. This suits a dedicated folder with several possible entries. |
-| Process | Enter the game's process name, such as `Game.exe`. Separate multiple names with commas. |
+1. Open **Records → Data** to view local storage usage and image breakdown.
+2. Click **Rescan Local Assets** to refresh statistics.
+3. Click **Clean Unused**, review the confirmation dialog, and confirm to remove unused static assets.
 
-Save, launch the game once, exit normally, and check its Records tab. Select **End Game** in game details when you want vnweb to stop tracking.
+## Home and Goals
 
-## Read the Dashboard and Reports
-
-- Home shows playtime in the last seven days, your streak, total playtime, and completed games. Use **Edit Goals** to set daily playtime and a yearly completion target. Use Recent Visits to reopen a title.
-- **Records → Overview** summarizes the whole library. **Monthly** shows how much you played each day of a selected month. **Yearly** shows monthly totals and the titles you spent the most time with.
-- To share a recap, go to **Records → Export Report**, choose the year, template, item count, and fields, then generate and save the PNG.
-- To review storage usage, open **Records → Data**. Before cleaning unused resources, review what the confirmation describes.
+Set and view the daily playtime and yearly completion goals on the [Home Dashboard](./dashboard).

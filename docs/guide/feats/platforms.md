@@ -1,35 +1,64 @@
 # Game Metadata
 
-## Why Platform Data Is Connected to the Library
+## Overview
 
-A local folder tells you where the game lives. Platform entries can add release details, cast, and artwork. Adding that information to the existing library entry helps you recognize a title by its cover or look up its developer and cast from game details.
+Metadata features write external platform data into the local library: release info, developer, tags, artwork, characters, and play progress. Supported platforms are enabled and configured under **Settings → Platforms**.
 
-Choose the operation that fits the task. **Update metadata** fills in an existing entry. **Import a collection** brings platform titles into the library. **Sync play status** updates progress for a linked platform entry. If a remaster pulled the wrong cover, for example, you can correct the metadata match and keep using the game's existing launch path.
+## Data Sources and Uses
+
+| Source | Uses | Account / Credentials |
+| --- | --- | --- |
+| Bangumi | Search entries, import collections, sync play status, sync characters, pilgrimage data | Linking an account is required for collections and status sync |
+| VNDB | Search entries, update metadata, sync play status, sync characters | Linking an account is required for collections and status sync |
+| YMGal | Search entries, import collections, sync characters | Linking an account is required for collections |
+| Steam | Search entries, import Steam collection, sync playtime, read achievements | Steam credentials and account linking required |
+| SteamGridDB | Search covers, backgrounds, icons, logos | API credentials required |
+| Meting / Enhanced | NetEase Music and other audio sources for OST search and playback | Fill in fields as required by the source |
+| Video parsing | PV parsing configuration on the platform settings page | Fill in fields as prompted |
+
+Public search and personal collection access may require different settings. If a collection is missing, confirm the account is linked and readable.
 
 ## Connect a Platform
 
-Open **Settings → Platforms** and enable a source. Use Bangumi, VNDB, or YMGal for visual novels, Steam for Steam titles, and SteamGridDB for artwork. To read a personal collection, connect the corresponding account when prompted and save.
+1. Open **Settings → Platforms** and enable the needed sources in **Platform Visibility**.
+2. Complete account linking where required (Bangumi, VNDB, YMGal, Steam).
+3. Fill in credentials or form fields for sources that require them and save.
+4. For Bangumi / VNDB, configure status mappings between local statuses and platform statuses, including "Do not sync".
 
 ## Update a Game
 
-Open the context menu in game details and select **Update Metadata**. Search by title and check the edition, artwork, and developer before applying a match. If several titles share a name, search with the entry ID from its platform page.
+1. Choose **Update Metadata** from the context menu or actions in game details.
+2. Search by name and select an entry; for titles with multiple editions, search with the entry ID from the platform page.
+3. Check the edition, artwork, and developer before applying.
 
-## Import a Collection
+Updating metadata only changes metadata and keeps the existing executable path. Re-match to fix a wrong cover.
 
-In **Game Library → Add → Import from a Third Party**, choose the platform, select the games you want, and confirm. To launch an installed game, open its settings and select the executable on your PC.
+## Import a Platform Collection
+
+1. Open **Game Library → Add → Import from a Third Party** and choose a platform.
+2. Select games and confirm.
+3. For games installed on disk, select the local executable in the game's **Settings**.
 
 ## Sync Play Status
 
-Connect your Bangumi or VNDB account in **Settings → Platforms**, then choose how local statuses such as *Playing* or *Completed* map to the platform. Link the correct entry in game details, edit your status, and confirm the update. To sync Steam playtime, open the Steam account card in platform settings.
+1. Link a Bangumi or VNDB account under **Settings → Platforms** and configure status mappings.
+2. Link the correct platform entry in game details (via external source IDs in game settings).
+3. Edit the play status and confirm pushing it to the platform.
+4. Enable Steam playtime sync on the Steam account card in platform settings.
 
-## Choose a Platform and Prepare Credentials
+## Choose a Source by Task
 
-| Task | Where to go and what to do |
+| Goal | Setup and Next Step |
 | --- | --- |
-| Look up visual novels | Enable Bangumi, VNDB, or YMGal in Settings → Platforms, then update the game in its details. |
-| Import Steam games or read playtime | Open the Steam settings, enter the requested credentials, and link your account. Start collection import and playtime sync from their respective screens. |
-| Change a cover, background, or icon | Set up SteamGridDB and open the corresponding image picker in the game's settings. |
-| Sync characters | Under Related Characters in game details, choose Bangumi, VNDB, or YMGal and verify the game's ID for that source. |
-| Play tracks from NetEase Music | Check the Meting or Enhanced source under platform settings and try one playable album before importing several. |
+| Search visual novel metadata | Enable Bangumi, VNDB, or YMGal and update metadata in game details |
+| Import Steam games or read playtime | Configure Steam credentials, link the account, then import collections or sync playtime from the corresponding entry |
+| Change cover, background, or icon | Configure SteamGridDB and use image selection or image search in game settings |
+| Sync characters | Under Related Characters in game details, choose Bangumi, VNDB, or YMGal and verify the game ID for that source |
+| Play NetEase Music tracks | Configure Meting or Enhanced in platform settings; test a playable album before batch import |
 
-Public search and access to a personal collection may require different settings. If your collection is missing, check that the account is linked and the collection can be read. For games with multiple editions, match by entry ID and try one update before running a batch.
+## Image Search and External Source IDs
+
+- **Image Search**: In game **Settings**, search images from configured sources by keyword with an NSFW filter and image type/source selection.
+- **External Source IDs**: Maintain per-platform entry IDs in game settings for precise matching, character sync, Steam achievements, and pilgrimage.
+
+See [Game Library](./game-library) for bulk import and updates, and [Discover Games](./discover) for browsing external entries.

@@ -1,33 +1,45 @@
 # Using vnweb
 
-Keep your visual novels and single-player games in one library. Open a game to play it, follow a walkthrough, or revisit the quotes and memories you saved along the way.
+vnweb targets visual novels and single-player games, keeping local games, play tracking, walkthroughs, quotes, memories, characters, PV, OST, and CG in one local library.
 
 ![Game details with cover art, playtime, and tabs for related content](/overview.png)
 
-## Why vnweb Was Built
+## Feature Scope
 
-The project grew out of several unfinished visual novels. Returning to a story after a long break made it hard to remember where play had stopped. In some games, reaching a bad ending revealed that there was no save before the choice that mattered. Finishing other stories brought a different feeling: wanting somewhere to keep a thought about what had just happened.
-
-Those experiences shaped the main entry points. Recent visits and records help you find the game you last opened, and the walkthrough helps you resume the route. Quotes, screenshots, and reflections can stay with the game they came from. Collections, statuses, and covers help you find those games as the library grows.
+| Module | Description |
+| --- | --- |
+| Home | Random quote, play stats strip, character birthdays and "On This Day", play goals, yearly heatmap |
+| Game Library | Scan or import local games; manage collections, play status, ratings, and artwork |
+| Discover | Browse VNDB, Bangumi, Steam, and YMGal entries and import them into the library |
+| Records | Playtime statistics, weekly/monthly/yearly reports, timeline, poster export, and cleanup |
+| Characters / Walkthroughs / CG / PV / OST / Quotes | Per-game collections of related content |
+| Scan | Manage scan directories, data sources, exclusions, and scan errors |
+| Settings | General, Appearance, Theme, Memory, Backup, Platforms, About |
 
 ## First Launch
 
-[Install the desktop app](./installation-and-configuration), then follow [Quick Start](./quick-start) to scan a folder and launch a game.
+1. Install the desktop app via [Install the Desktop App](./installation-and-configuration).
+2. Follow [Quick Start](./quick-start) to import or scan games.
+3. Verify the executable path under **Settings** on the game's details page, then click **Start Game**.
 
 ## Continue Playing
 
-Choose a title in the [game library](../feats/game-library) and select **Start Game**. After you exit, check your [play history](../feats/play-records). For games with multiple endings, tick off completed steps in a [walkthrough](../feats/walkthroughs).
+Open a title in the [Game Library](../feats/game-library) and click **Start Game**; after exiting, check **Records** for the session. For multi-ending routes, tick completed steps in [Walkthroughs and Routes](../feats/walkthroughs), or review past sessions in [Timeline and Fun Records](../feats/record-fun).
 
 ## Find the Right Screen
 
-| What you want to do | Where to go |
+| Goal | Entry Point |
 | --- | --- |
-| Return to a recent game or check today's goal | Home, under Recent Visits or play goals |
-| Import games from disk or find a saved title | Scan or Game Library |
-| Change a game's executable, save folder, or artwork | Settings in that game's details |
-| Check how long you played one game | Records in that game's details |
-| Review a whole month or year | Records in the top bar, then Overview, Monthly, or Yearly |
-| Browse all soundtracks, artwork, characters, quotes, or guides | The corresponding content screen in the top bar |
-| Change fonts, enable spoiler protection, or move your library | Settings |
-
-To resume a route, for example, open the game from Recent Visits, go to Walkthroughs, and select the route and ending you played last. Continue from the first unchecked step. After closing the game, check Records for the latest session.
+| Check today's progress, goals, and yearly heatmap | **Home** in the sidebar |
+| Resume the last opened game | Recent visits on **Home**, or **Game Library** |
+| Quickly search games, characters, memories, walkthroughs, OST, or quotes | Press `Ctrl + K` for the [Global Command Palette](../feats/command-palette) |
+| Import games from local folders | **Scan** in the sidebar |
+| Search and import from external platforms | **Discover** in the sidebar |
+| Change an executable, save folder, tracking mode, or artwork | Game details → **Settings** |
+| Check playtime and stats for one game | Game details → **Records** and **Overview** |
+| View library-wide stats, monthly/yearly reports, and timeline | **Records** in the sidebar |
+| Browse characters, walkthroughs, CG, PV, OST, or quotes | The corresponding sidebar entry |
+| Adjust fonts, backgrounds, layout, or startup animation | **Settings → Appearance** |
+| Customize theme CSS | **Settings → Theme** |
+| Configure platform accounts and sources | **Settings → Platforms** |
+| Back up, restore, or sync data | **Settings → Backup** |
