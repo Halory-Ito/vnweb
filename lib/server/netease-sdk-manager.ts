@@ -189,7 +189,10 @@ Promise.resolve(api.serveNcmApi({ port, host: '127.0.0.1' })).catch((err) => {
 
   let stderrBuffer = ''
   child.stderr?.on('data', (chunk: Buffer) => {
-    stderrBuffer += chunk.toString('utf-8').slice(-500)
+    const text = chunk.toString('utf-8')
+    stderrBuffer += text.slice(-500)
+    const trimmed = text.trim()
+    if (trimmed) console.warn('[netease-sdk]', trimmed)
   })
 
   child.on('exit', (code) => {

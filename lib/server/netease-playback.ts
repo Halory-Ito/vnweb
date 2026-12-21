@@ -21,14 +21,16 @@ export async function getNeteaseEnhancedService() {
 export async function getNeteasePlaybackUrl(id: string) {
   const service = await getNeteaseEnhancedService()
   if (service) {
+    const standard = service.quality === 'standard'
+    const endpoint = service.apiBase + (standard ? '/song/url' : '/song/url/v1')
     try {
       // The standard bitrate also works on services whose v1 endpoint is unavailable.
-      const standard = service.quality === 'standard'
       const { data } = await api.request<{
-        data?: Array<{ url?: string | null; freeTrialInfo?: unknown }>
+        code?: number
+        data?: Array<{ url?: string | null; freeTrialInfo?: unknown; fee?: number }>
       }>({
         method: 'GET',
-        url: service.apiBase + (standard ? '/song/url' : '/song/url/v1'),
+        url: endpoint,
         params: {
           id,
           ...(standard ? { br: 128000 } : { level: service.quality }),
@@ -45,9 +47,27 @@ export async function getNeteasePlaybackUrl(id: string) {
           return song.url
         }
       }
-    } catch {
+      console.warn('[netease-playback] Enhanced API returned no playable url', {
+        id,
+        endpoint,
+        quality: service.quality,
+        code: data.code,
+        hasUrl: Boolean(song?.url),
+        hasFreeTrial: Boolean(song?.freeTrialInfo),
+        fee: song?.fee,
+      })
+    } catch (error) {
+      const err = error as { message?: string; response?: { status?: number } }
+      console.warn('[netease-playback] Enhanced API request failed', {
+        id,
+        endpoint,
+        status: err.response?.status,
+        message: err.message,
+      })
       // Enhanced API 不可达或异常时自动降级回退到本地 Meting SDK
     }
+  } else {
+    console.warn('[netease-playback] Enhanced API unavailable or skipped', { id })
   }
 
   if (!(await isPlatformEnabledOnServer('meting', 'music-service'))) return null

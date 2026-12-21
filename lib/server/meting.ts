@@ -117,7 +117,16 @@ export async function readMetingMedia(server: MetingServer, type: MetingMediaTyp
   const json =
     type === 'pic' ? await sdk.pic(id, settings.coverSize) : await sdk.url(id, settings.bitrate)
   const data = JSON.parse(json)
-  return isHttpUrl(data?.url) ? data.url : ''
+  if (!isHttpUrl(data?.url)) {
+    console.warn('[meting] Returned no playable url', {
+      server,
+      type,
+      id,
+      bitrate: settings.bitrate,
+    })
+    return ''
+  }
+  return data.url
 }
 
 export async function metingDetails(
