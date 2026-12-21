@@ -1,5 +1,6 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
+import { createConnection } from 'node:net'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
@@ -145,6 +146,27 @@ export async function stopNeteaseSdk(): Promise<NeteaseSdkStatus> {
   return getNeteaseSdkStatus()
 }
 
+export async function resumeNeteaseSdk() {
+  const { enhanced } = await readPlatformSettings()
+  if (!enhanced.useLocalSdk) return
+  const { isPlatformEnabledOnServer } = await import('./platform-visibility')
+  if (!(await isPlatformEnabledOnServer('enhanced', 'music-service'))) return
+  await startNeteaseSdk()
+}
+
+function canConnect(port: number) {
+  return new Promise<boolean>((resolve) => {
+    const socket = createConnection(port, '127.0.0.1')
+    function finish(connected: boolean) {
+      socket.destroy()
+      resolve(connected)
+    }
+    socket.once('connect', () => finish(true))
+    socket.once('error', () => finish(false))
+    socket.setTimeout(300, () => finish(false))
+  })
+}
+
 export async function startNeteaseSdk(port?: number): Promise<NeteaseSdkStatus> {
   const runtime = getRuntime()
   const status = getNeteaseSdkStatus()
@@ -168,6 +190,7 @@ export async function startNeteaseSdk(port?: number): Promise<NeteaseSdkStatus> 
     await stopNeteaseSdk()
   }
 
+  if (await canConnect(targetPort)) throw new Error('SDK 端口已被占用')
   runtime.lastError = null
   runtime.port = targetPort
 
@@ -183,16 +206,22 @@ Promise.resolve(api.serveNcmApi({ port, host: '127.0.0.1' })).catch((err) => {
   const child = spawn(process.execPath, ['-e', bootstrapScript], {
     cwd: getSdkDir(),
     env: { ...process.env, PORT: String(targetPort), HOST: '127.0.0.1' },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', 'ignore', 'pipe'],
     windowsHide: true,
   })
 
   let stderrBuffer = ''
   child.stderr?.on('data', (chunk: Buffer) => {
     const text = chunk.toString('utf-8')
-    stderrBuffer += text.slice(-500)
+    stderrBuffer = (stderrBuffer + text).slice(-500)
     const trimmed = text.trim()
     if (trimmed) console.warn('[netease-sdk]', trimmed)
+  })
+
+  child.once('error', (error) => {
+    if (runtime.process !== child) return
+    runtime.process = null
+    runtime.lastError = error.message
   })
 
   child.on('exit', (code) => {
@@ -206,23 +235,24 @@ Promise.resolve(api.serveNcmApi({ port, host: '127.0.0.1' })).catch((err) => {
 
   runtime.process = child
 
-  // 等待一小段时间确认进程未立即崩溃
-  await new Promise((resolve) => setTimeout(resolve, 1200))
-  if (!isProcessAlive(child)) {
-    runtime.process = null
-    const reason = stderrBuffer.trim() || '服务启动后立即退出，请检查端口是否被占用'
-    runtime.lastError = reason
-    throw new Error(reason)
-  }
-
   try {
-    await updatePlatformSettings('enhanced', { sdkPort: targetPort })
+    const deadline = Date.now() + 10_000
+    while (runtime.process === child && isProcessAlive(child)) {
+      if (await canConnect(targetPort)) {
+        if (runtime.process !== child) break
+        if (enhanced.sdkPort !== targetPort) {
+          await updatePlatformSettings('enhanced', { sdkPort: targetPort })
+        }
+        return getNeteaseSdkStatus()
+      }
+      if (Date.now() >= deadline) throw new Error('SDK 启动超时，端口未就绪')
+      await new Promise((resolve) => setTimeout(resolve, 150))
+    }
+    throw new Error(runtime.lastError || 'SDK 启动期间已退出')
   } catch (error) {
     if (runtime.process === child) await stopNeteaseSdk()
     throw error
   }
-
-  return getNeteaseSdkStatus()
 }
 
 export async function uninstallNeteaseSdk(): Promise<NeteaseSdkStatus> {

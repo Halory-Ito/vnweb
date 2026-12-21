@@ -1,6 +1,9 @@
 declare module '@meting/core' {
   export default class Meting {
     constructor(server: string)
+    readonly raw: string | null
+    readonly info: { statusCode: number } | null
+    readonly error: string | null
     format(enabled: boolean): this
     cookie(value: string): this
     search(

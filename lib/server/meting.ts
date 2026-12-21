@@ -105,6 +105,24 @@ export async function requestMeting(input: MetingInput): Promise<MetingSong[]> {
   })
 }
 
+function neteaseDiagnostics(sdk: Meting) {
+  if (sdk.error) return { reason: sdk.error === 'TIMEOUT' ? 'timeout' : 'network-error' }
+  if (!sdk.raw) return { reason: 'empty-response' }
+  try {
+    const response = JSON.parse(sdk.raw)
+    const track = response?.data?.[0]
+    return {
+      reason: track ? 'no-valid-url' : 'missing-track',
+      code: typeof response?.code === 'number' ? response.code : null,
+      trackCode: typeof track?.code === 'number' ? track.code : null,
+      fee: typeof track?.fee === 'number' ? track.fee : null,
+      hasFreeTrial: Boolean(track?.freeTrialInfo),
+    }
+  } catch {
+    return { reason: 'invalid-json' }
+  }
+}
+
 export async function readMetingMedia(server: MetingServer, type: MetingMediaType, id: string) {
   const { sdk, settings } = await createMetingClient(server)
   if (type === 'lyric') {
@@ -114,19 +132,27 @@ export async function readMetingMedia(server: MetingServer, type: MetingMediaTyp
       .join('\n')
   }
 
-  const json =
-    type === 'pic' ? await sdk.pic(id, settings.coverSize) : await sdk.url(id, settings.bitrate)
-  const data = JSON.parse(json)
-  if (!isHttpUrl(data?.url)) {
-    console.warn('[meting] Returned no playable url', {
+  const logFailure = (event: string) => {
+    console.warn('[meting]', event, {
       server,
       type,
       id,
-      bitrate: settings.bitrate,
+      httpStatus: sdk.info?.statusCode ?? null,
+      bitrate: type === 'url' ? settings.bitrate : undefined,
+      ...(server === 'netease' && type === 'url' ? neteaseDiagnostics(sdk) : {}),
     })
-    return ''
   }
-  return data.url
+  try {
+    const json =
+      type === 'pic' ? await sdk.pic(id, settings.coverSize) : await sdk.url(id, settings.bitrate)
+    const data = JSON.parse(json)
+    if (isHttpUrl(data?.url)) return data.url
+    logFailure('No media URL')
+    return ''
+  } catch (error) {
+    logFailure('Media request failed')
+    throw error
+  }
 }
 
 export async function metingDetails(
