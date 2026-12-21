@@ -1,4 +1,4 @@
-export const DEFAULT_ALLOWED_IPS: string[] = []
+export const DEFAULT_ALLOWED_IPS: string[] = ['*']
 export const MAX_ALLOWED_IP_RULES = 200
 
 const IPV4_OCTET_RE = /^(0|[1-9]\d{0,2})$/
@@ -328,7 +328,9 @@ export function validateAllowedIpsArray(
 }
 
 export function readIpAccessRules(settings: Record<string, unknown>) {
-  const allowed = validateAllowedIpsArray(settings.allowedIps ?? [])
+  const allowed = validateAllowedIpsArray(
+    settings.allowedIps === undefined ? DEFAULT_ALLOWED_IPS : settings.allowedIps,
+  )
   const blocked = validateAllowedIpsArray(
     settings.blockedIps === undefined ? [] : settings.blockedIps,
   )

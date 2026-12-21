@@ -60,7 +60,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   spoilerProtection: false,
   trackActiveWindowOnly: true,
   allowedIps: DEFAULT_ALLOWED_IPS,
-  restrictedAllowedIps: DEFAULT_ALLOWED_IPS,
+  restrictedAllowedIps: [],
   blockedIps: [],
 }
 
@@ -169,7 +169,7 @@ export function normalizeAppSettings(input: unknown): AppSettings {
     blockedIps,
     restrictedAllowedIps: allowedIps.includes('*')
       ? normalizeAllowedIps(source.restrictedAllowedIps).filter((rule) => rule !== '*')
-      : DEFAULT_ALLOWED_IPS,
+      : [],
   }
 }
 

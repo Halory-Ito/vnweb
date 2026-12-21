@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { getDataSettingsDir } from '@/lib/server/runtime-paths.mjs'
-import { isIpAllowed, readIpAccessRules } from '@/lib/settings/ip-allowlist'
+import { DEFAULT_ALLOWED_IPS, isIpAllowed, readIpAccessRules } from '@/lib/settings/ip-allowlist'
 
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { Duplex } from 'node:stream'
@@ -75,7 +75,7 @@ function readIpAccessRulesSync(): IpAccessRules {
     return state.cache.rules
   }
 
-  const fallback: IpAccessRules = { allowedIps: [], blockedIps: [] }
+  const fallback: IpAccessRules = { allowedIps: DEFAULT_ALLOWED_IPS, blockedIps: [] }
   let rules = fallback
   if (mtimeMs !== null) {
     try {
