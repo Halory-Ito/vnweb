@@ -73,7 +73,13 @@ export async function GET(req: NextRequest) {
       })
       .from(GameQuoteTable)
       .innerJoin(GameInfoTable, eq(GameQuoteTable.gameId, GameInfoTable.id))
-      .leftJoin(CharacterTable, eq(GameQuoteTable.characterId, CharacterTable.vndbId))
+      .leftJoin(
+        CharacterTable,
+        and(
+          eq(GameQuoteTable.gameId, CharacterTable.gameId),
+          eq(GameQuoteTable.characterId, CharacterTable.vndbId),
+        ),
+      )
       .where(conditions.length > 0 ? and(...conditions) : undefined)
       .orderBy(GameQuoteTable.id)
 

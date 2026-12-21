@@ -71,7 +71,9 @@ export function QuoteManageView() {
 
       <QuoteExportDialog
         open={manage.exportDialog.open}
-        gameOptions={manage.gameOptions}
+        search={manage.exportDialog.search}
+        onSearch={manage.exportDialog.setSearch}
+        gameOptions={manage.exportDialog.filteredGames}
         selectedGameIds={manage.exportDialog.selectedGameIds}
         method={manage.exportDialog.method}
         isExporting={manage.exportDialog.isExporting}

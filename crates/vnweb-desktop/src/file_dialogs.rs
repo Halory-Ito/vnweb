@@ -38,6 +38,7 @@ pub async fn save_export(
         .into_owned();
     let (filter, extension) = match file_name.rsplit_once('.').map(|(_, ext)| ext) {
         Some("xlsx") => ("Excel 工作簿", "xlsx"),
+        Some("json") => ("JSON 攻略", "json"),
         Some("zip") => ("ZIP 压缩文件", "zip"),
         Some("png") => ("PNG 图像", "png"),
         _ => return Err("不支持的导出文件类型".into()),

@@ -1,4 +1,4 @@
-import { PvGameSelect } from './pv-game-select'
+import { GameSelect } from '@/components/game-select'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
@@ -27,7 +27,12 @@ export function PvBasicFields({
         <FieldLabel htmlFor="pv-game">游戏</FieldLabel>
         <div className="flex min-w-0 items-center gap-2">
           <div className="min-w-0 flex-1">
-            <PvGameSelect games={gameOptions} value={form.gameId} onChange={onGameIdChange} />
+            <GameSelect
+              id="pv-game"
+              games={gameOptions}
+              value={form.gameId}
+              onChange={onGameIdChange}
+            />
           </div>
           {search}
         </div>

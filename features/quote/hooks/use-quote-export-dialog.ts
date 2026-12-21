@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useExportQuoteXlsx } from '@/features/quote/hooks/use-export-quote-xlsx'
@@ -20,10 +20,20 @@ export const useQuoteExportDialog = (gameOptions: GameOption[]) => {
   const [selectedGameIds, setSelectedGameIds] = useState<string[]>([])
   const [method, setMethod] = useState<QuoteExportMethod>('xlsx')
 
-  const allSelected = gameOptions.length > 0 && selectedGameIds.length === gameOptions.length
-  const someSelected = selectedGameIds.length > 0 && !allSelected
+  const [search, setSearch] = useState('')
+  const filteredGames = useMemo(() => {
+    const keyword = search.trim().toLowerCase()
+    return keyword
+      ? gameOptions.filter((game) => game.label.toLowerCase().includes(keyword))
+      : gameOptions
+  }, [gameOptions, search])
+  const selected = new Set(selectedGameIds)
+  const allSelected =
+    filteredGames.length > 0 && filteredGames.every((game) => selected.has(game.id))
+  const someSelected = !allSelected && filteredGames.some((game) => selected.has(game.id))
 
   const openDialog = () => {
+    setSearch('')
     setSelectedGameIds(gameOptions.map((game) => game.id))
     setMethod('xlsx')
     setOpen(true)
@@ -36,9 +46,14 @@ export const useQuoteExportDialog = (gameOptions: GameOption[]) => {
   }
 
   const toggleAll = () => {
-    setSelectedGameIds((prev) =>
-      prev.length === gameOptions.length ? [] : gameOptions.map((game) => game.id),
-    )
+    setSelectedGameIds((prev) => {
+      const next = new Set(prev)
+      for (const game of filteredGames) {
+        if (allSelected) next.delete(game.id)
+        else next.add(game.id)
+      }
+      return [...next]
+    })
   }
 
   const submit = async () => {
@@ -59,6 +74,9 @@ export const useQuoteExportDialog = (gameOptions: GameOption[]) => {
   }
 
   return {
+    search,
+    setSearch,
+    filteredGames,
     open,
     setOpen,
     method,

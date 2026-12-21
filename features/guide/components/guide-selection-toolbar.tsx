@@ -1,6 +1,13 @@
 'use client'
 
-import { CheckIcon, Trash2Icon, XIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ClipboardCopyIcon,
+  DownloadIcon,
+  Trash2Icon,
+  XIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 
 import {
@@ -14,12 +21,20 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu'
 import { BusyLabel } from '@/components/ui/loading'
 
 type GuideSelectionToolbarProps = {
   selectedCount: number
   totalCount: number
   isDeleting: boolean
+  isExporting: boolean
+  onExport: (target: 'file' | 'clipboard') => void
   onSelectAll: () => void
   onClear: () => void
   /** 确认删除，返回是否成功（成功后自动关闭确认框） */
@@ -30,6 +45,8 @@ export default function GuideSelectionToolbar({
   selectedCount,
   totalCount,
   isDeleting,
+  isExporting,
+  onExport,
   onSelectAll,
   onClear,
   onConfirmDelete,
@@ -45,18 +62,39 @@ export default function GuideSelectionToolbar({
 
   return (
     <>
-      <div className="bg-background/95 fixed bottom-4 left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg border p-2 shadow-lg backdrop-blur">
+      <div className="bg-background/95 fixed bottom-4 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg border p-2 shadow-lg backdrop-blur">
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Button
             variant="destructive"
             size="sm"
-            disabled={isDeleting}
+            disabled={isDeleting || isExporting}
             onClick={() => setConfirmOpen(true)}
           >
             <Trash2Icon className="size-4" />
             删除
           </Button>
 
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" disabled={isDeleting || isExporting}>
+                <BusyLabel busy={isExporting}>
+                  <DownloadIcon />
+                  导出
+                  <ChevronDownIcon />
+                </BusyLabel>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="center">
+              <DropdownMenuItem onSelect={() => onExport('file')}>
+                <DownloadIcon />
+                导出到文件
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onExport('clipboard')}>
+                <ClipboardCopyIcon />
+                复制到剪贴板
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="outline" size="sm" onClick={onClear}>
             <XIcon className="size-4" />
             取消

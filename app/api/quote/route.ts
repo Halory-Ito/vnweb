@@ -65,7 +65,13 @@ const getQuoteList = async (req: NextRequest) => {
       .select({ count: sql<number>`count(*)` })
       .from(GameQuoteTable)
       .innerJoin(GameInfoTable, eq(GameQuoteTable.gameId, GameInfoTable.id))
-      .leftJoin(CharacterTable, eq(GameQuoteTable.characterId, CharacterTable.vndbId))
+      .leftJoin(
+        CharacterTable,
+        and(
+          eq(GameQuoteTable.gameId, CharacterTable.gameId),
+          eq(GameQuoteTable.characterId, CharacterTable.vndbId),
+        ),
+      )
       .where(whereClause)
 
     const total = countResult[0]?.count ?? 0
@@ -89,7 +95,13 @@ const getQuoteList = async (req: NextRequest) => {
       })
       .from(GameQuoteTable)
       .innerJoin(GameInfoTable, eq(GameQuoteTable.gameId, GameInfoTable.id))
-      .leftJoin(CharacterTable, eq(GameQuoteTable.characterId, CharacterTable.vndbId))
+      .leftJoin(
+        CharacterTable,
+        and(
+          eq(GameQuoteTable.gameId, CharacterTable.gameId),
+          eq(GameQuoteTable.characterId, CharacterTable.vndbId),
+        ),
+      )
       .where(whereClause)
       .orderBy(GameQuoteTable.id)
       .limit(pageSize)

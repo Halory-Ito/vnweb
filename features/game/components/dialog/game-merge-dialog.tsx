@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { GameSelect } from '@/components/game-select'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -15,13 +16,6 @@ import {
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { BusyLabel } from '@/components/ui/loading'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { api } from '@/lib/request-utils'
 
 type GameMergeDialogProps = {
@@ -105,18 +99,12 @@ export default function GameMergeDialog({
 
           <div className="space-y-2">
             <Label>目标游戏（保留此游戏）</Label>
-            <Select value={targetId} onValueChange={setTargetId}>
-              <SelectTrigger>
-                <SelectValue placeholder="选择要保留的游戏" />
-              </SelectTrigger>
-              <SelectContent>
-                {gameIds.map((id) => (
-                  <SelectItem key={id} value={id}>
-                    {gameNames[id] || `游戏 #${id}`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <GameSelect
+              games={gameIds.map((id) => ({ id, title: gameNames[id] }))}
+              value={targetId}
+              onChange={setTargetId}
+              placeholder="选择要保留的游戏"
+            />
           </div>
         </div>
 

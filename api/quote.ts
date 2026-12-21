@@ -1,5 +1,7 @@
+import { resolveDownloadFileName } from '@/lib/download-file-name'
 import { api } from '@/lib/request-utils'
 
+import type { QuoteImportResult } from '@/types'
 import type { QuoteManageItem } from '@/types/quote'
 
 export const getQuoteManageList = async (params?: {
@@ -83,19 +85,6 @@ export const deleteQuoteManageItem = async (id: number) => {
   }
 }
 
-const resolveDownloadFileName = (headers: Record<string, unknown>, fallback: string) => {
-  const contentDisposition =
-    (headers['content-disposition'] as string | undefined) ??
-    (headers['Content-Disposition'] as string | undefined)
-
-  if (!contentDisposition) {
-    return fallback
-  }
-
-  const match = contentDisposition.match(/filename\*?=(?:UTF-8''|"?)([^";]+)/i)
-  return match?.[1] ? decodeURIComponent(match[1].replace(/"/g, '')) : fallback
-}
-
 export const exportQuoteXlsxApi = async (params?: {
   keyword?: string
   dateFrom?: string
@@ -146,4 +135,16 @@ export const getRandomQuoteApi = async (params?: { includeNsfw?: boolean }) => {
     },
   })
   return (response.data as { data: { item: QuoteManageItem | null } }).data.item
+}
+
+export async function importQuoteXlsxApi(file: File) {
+  const res = await api.request<QuoteImportResult>({
+    method: 'POST',
+    url: '/quote/import-xlsx',
+    data: file,
+    headers: {
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    },
+  })
+  return res.data
 }

@@ -10,7 +10,7 @@ import { MagpieSettingsSection } from './magpie-settings-section'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
-export function GeneralSettings() {
+export function GeneralSettings({ showPortSettings }: { showPortSettings: boolean }) {
   const editor = useAppSettingsEditor()
   const magpie = useMagpieSettings()
   const { query, savedSettings } = editor
@@ -19,7 +19,7 @@ export function GeneralSettings() {
     return (
       <div className="space-y-6">
         <Skeleton className="h-52 w-full rounded-xl" />
-        <Skeleton className="h-48 w-full rounded-xl" />
+        {showPortSettings && <Skeleton className="h-48 w-full rounded-xl" />}
         <Skeleton className="h-44 w-full rounded-xl" />
       </div>
     )
@@ -57,26 +57,28 @@ export function GeneralSettings() {
         onResetIcon={editor.handleResetIcon}
       />
 
-      <AppPortSection
-        portInput={editor.portInput}
-        savedPort={savedSettings.port}
-        runtimePort={editor.runtimePort}
-        runtimeHost={editor.runtimeHost}
-        lanUrls={editor.lanUrls}
-        savedAllowedIps={savedSettings.allowedIps}
-        savedBlockedIps={savedSettings.blockedIps}
-        canRestartServer={editor.canRestartServer}
-        hasPortChanges={editor.hasPortChanges}
-        hasCustomPort={editor.hasCustomPort}
-        isBusy={editor.isBusy}
-        isSavingPort={editor.isSavingPort}
-        isRestarting={editor.isRestarting}
-        onPortChange={editor.setPortDraft}
-        onSavePort={editor.handleSavePort}
-        onResetPort={editor.handleResetPort}
-        onRestartServer={editor.handleRestartServer}
-        onSettingsUpdated={editor.applyUpdatedResponse}
-      />
+      {showPortSettings && (
+        <AppPortSection
+          portInput={editor.portInput}
+          savedPort={savedSettings.port}
+          runtimePort={editor.runtimePort}
+          runtimeHost={editor.runtimeHost}
+          lanUrls={editor.lanUrls}
+          savedAllowedIps={savedSettings.allowedIps}
+          savedBlockedIps={savedSettings.blockedIps}
+          canRestartServer={editor.canRestartServer}
+          hasPortChanges={editor.hasPortChanges}
+          hasCustomPort={editor.hasCustomPort}
+          isBusy={editor.isBusy}
+          isSavingPort={editor.isSavingPort}
+          isRestarting={editor.isRestarting}
+          onPortChange={editor.setPortDraft}
+          onSavePort={editor.handleSavePort}
+          onResetPort={editor.handleResetPort}
+          onRestartServer={editor.handleRestartServer}
+          onSettingsUpdated={editor.applyUpdatedResponse}
+        />
+      )}
 
       <AppSpoilerSection />
 

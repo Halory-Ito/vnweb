@@ -2,6 +2,7 @@
 
 import { ImportIcon } from 'lucide-react'
 
+import { GameSelect } from '@/components/game-select'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,13 +14,6 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { BusyLabel } from '@/components/ui/loading'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import ImportJsonTab from '@/features/guide/components/import-json-tab'
 import OverwriteGuideAlert from '@/features/guide/components/overwrite-guide-alert'
 import { useImportGuide } from '@/features/guide/hooks/use-import-guide'
@@ -69,18 +63,12 @@ export default function ImportGuide() {
             {/* 绑定游戏 */}
             <div className="space-y-2">
               <div className="text-sm font-medium">绑定游戏</div>
-              <Select value={selectedGameId} onValueChange={setSelectedGameId}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="请选择要绑定的游戏" />
-                </SelectTrigger>
-                <SelectContent>
-                  {gameCards.map((game) => (
-                    <SelectItem key={game.id} value={game.id}>
-                      {game.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <GameSelect
+                games={gameCards}
+                value={selectedGameId}
+                onChange={setSelectedGameId}
+                placeholder="请选择要绑定的游戏"
+              />
             </div>
           </div>
 

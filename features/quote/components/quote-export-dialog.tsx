@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { BusyLabel } from '@/components/ui/loading'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
@@ -24,6 +25,8 @@ import type { QuoteExportMethod } from '@/features/quote/hooks/use-quote-export-
 import type { GameOption } from '@/features/quote/types'
 
 type QuoteExportDialogProps = {
+  search: string
+  onSearch: (value: string) => void
   open: boolean
   gameOptions: GameOption[]
   selectedGameIds: string[]
@@ -39,6 +42,8 @@ type QuoteExportDialogProps = {
 }
 
 export function QuoteExportDialog({
+  search,
+  onSearch,
   open,
   gameOptions,
   selectedGameIds,
@@ -54,7 +59,7 @@ export function QuoteExportDialog({
 }: QuoteExportDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>导出摘录</DialogTitle>
           <DialogDescription className="sr-only">选择游戏与导出方式后导出摘录</DialogDescription>
@@ -63,26 +68,35 @@ export function QuoteExportDialog({
         <div className="space-y-5">
           {/* 选择游戏 */}
           <div className="space-y-2">
-            <div className="text-sm font-medium">选择游戏</div>
+            <div className="text-sm font-medium">选择游戏（已选 {selectedGameIds.length} 项）</div>
+            <Input
+              type="search"
+              className="h-9"
+              placeholder="搜索游戏名称"
+              aria-label="搜索游戏名称"
+              value={search}
+              onChange={(event) => onSearch(event.target.value)}
+            />
 
             <div className="rounded-lg border">
               <div className="flex items-center gap-3 border-b px-3 py-2.5">
                 <Checkbox
                   id="quote-export-game-all"
                   checked={someSelected ? 'indeterminate' : allSelected}
+                  disabled={!gameOptions.length}
                   onCheckedChange={onToggleAll}
                 />
                 <label
                   htmlFor="quote-export-game-all"
                   className="flex-1 cursor-pointer text-sm font-medium"
                 >
-                  全部游戏
+                  {search.trim() ? '全选搜索结果' : '全部游戏'}
                 </label>
               </div>
 
               {gameOptions.length === 0 ? (
                 <p className="text-muted-foreground px-3 py-6 text-center text-sm">
-                  暂无可导出的游戏
+                  {search.trim() ? '未找到匹配的游戏' : '暂无可导出的游戏'}
                 </p>
               ) : (
                 <ScrollArea className="h-56">

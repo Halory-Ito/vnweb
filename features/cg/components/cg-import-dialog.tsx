@@ -4,6 +4,7 @@ import { CgImportDirectoryTab } from './cg-import-directory-tab'
 import { CgImportSearchTab } from './cg-import-search-tab'
 import { CgImportUploadTab } from './cg-import-upload-tab'
 import { CgImportUrlTab } from './cg-import-url-tab'
+import { GameSelect } from '@/components/game-select'
 import {
   Dialog,
   DialogContent,
@@ -19,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Spinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCgImport, type CgImportTab } from '@/features/cg/hooks/use-cg-import'
 import { CG_CATEGORY_OPTIONS } from '@/features/cg/lib/cg-format'
@@ -69,26 +69,14 @@ export function CgImportDialog({
           {!fixedGameId ? (
             <div className="space-y-1.5">
               <Label>目标游戏</Label>
-              <Select
-                value={imp.selectedGameId || undefined}
-                disabled={imp.isBusy || imp.isLoadingGames}
-                onValueChange={imp.setSelectedGameId}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue
-                    placeholder={
-                      imp.isLoadingGames ? <Spinner aria-label="加载游戏列表中" /> : '选择游戏'
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {imp.games.map((game) => (
-                    <SelectItem key={game.id} value={game.id}>
-                      {game.title || game.originalTitle}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <GameSelect
+                games={imp.games}
+                value={imp.selectedGameId}
+                disabled={imp.isBusy}
+                loading={imp.isLoadingGames}
+                onChange={imp.setSelectedGameId}
+                placeholder="选择游戏"
+              />
             </div>
           ) : null}
 

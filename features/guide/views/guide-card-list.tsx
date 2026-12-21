@@ -40,6 +40,8 @@ export default function GuideCardList() {
   const {
     selectedIds,
     isDeleting,
+    isExporting,
+    exportSelected,
     isSelectionMode,
     toggleSelect,
     clearSelection,
@@ -118,6 +120,8 @@ export default function GuideCardList() {
                 selectedCount={selectedIds.length}
                 totalCount={total}
                 isDeleting={isDeleting}
+                isExporting={isExporting}
+                onExport={exportSelected}
                 onSelectAll={() => selectAll(allItems.map((item) => item.id))}
                 onClear={clearSelection}
                 onConfirmDelete={deleteSelected}

@@ -3,6 +3,7 @@
 import {
   CheckIcon,
   FileSpreadsheetIcon,
+  UploadIcon,
   Loader2Icon,
   PlusIcon,
   SearchIcon,
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react'
 import { motion } from 'motion/react'
 
+import { useImportQuoteXlsx } from '../hooks/use-import-quote-xlsx'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -54,14 +56,15 @@ export function QuoteToolArea({
   onExport,
   onToggleManage,
 }: QuoteToolAreaProps) {
+  const upload = useImportQuoteXlsx()
   return (
     <motion.div
-      className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
       variants={containerVariants}
       initial="hidden"
       animate="visible"
     >
-      <motion.div className="relative flex-1 sm:max-w-md" variants={itemVariants}>
+      <motion.div className="relative min-w-0 flex-1 lg:max-w-md" variants={itemVariants}>
         <Input
           className="pr-4 pl-10"
           placeholder="搜一搜游戏名 / 台词 / 角色..."
@@ -97,7 +100,21 @@ export function QuoteToolArea({
           {isManaging ? '完成' : '管理'}
         </Button>
 
-        <Button type="button" onClick={onExport} variant="outline" disabled={isExporting}>
+        <input type="file" hidden ref={upload.input} accept=".xlsx" onChange={upload.selectFile} />
+        <Button
+          type="button"
+          variant="outline"
+          disabled={upload.isPending || isExporting}
+          onClick={() => upload.input.current?.click()}
+        >
+          {upload.isPending ? <Loader2Icon className="animate-spin" /> : <UploadIcon />}导入 XLSX
+        </Button>
+        <Button
+          type="button"
+          onClick={onExport}
+          variant="outline"
+          disabled={isExporting || upload.isPending}
+        >
           {isExporting ? <Loader2Icon className="animate-spin" /> : <FileSpreadsheetIcon />}
           {'导出 XLSX'}
         </Button>

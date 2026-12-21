@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 
 import { getVndbCharactersByGameId } from '@/api'
+import { GameSelect } from '@/components/game-select'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -112,20 +113,7 @@ export function QuoteFormDialog({
             <div className="text-sm font-medium">
               游戏 <span className="text-destructive">*</span>
             </div>
-            <Select value={form.gameId} onValueChange={handleGameIdChange}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="请选择游戏" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {gameOptions.map((game) => (
-                    <SelectItem key={game.id} value={game.id}>
-                      {game.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            <GameSelect games={gameOptions} value={form.gameId} onChange={handleGameIdChange} />
           </div>
 
           <div className="space-y-2">

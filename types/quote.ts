@@ -12,3 +12,10 @@ export type QuoteManageItem = {
   gameNameCn: string
   gameCover: string
 }
+
+export type QuoteImportResult = {
+  imported: number
+  duplicates: number
+  skipped: number
+  issues: string[]
+}

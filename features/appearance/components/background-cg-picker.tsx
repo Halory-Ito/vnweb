@@ -2,18 +2,11 @@ import { Loader2Icon } from 'lucide-react'
 
 import { useBackgroundCgPicker } from '../hooks/use-background-cg-picker'
 import { BackgroundCgOption } from './background-cg-option'
+import { GameSelect } from '@/components/game-select'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Empty, EmptyTitle } from '@/components/ui/empty'
 import { BusyLabel } from '@/components/ui/loading'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { getCgGameTitle } from '@/features/cg'
 
 export function BackgroundCgPicker({
@@ -34,28 +27,18 @@ export function BackgroundCgPicker({
   return (
     <>
       {picker.folders.length > 0 ? (
-        <Select
+        <GameSelect
+          games={picker.folders.map((folder) => ({
+            id: folder.gameId,
+            title: getCgGameTitle(folder.gameName, folder.gameNameCn),
+            originalTitle: folder.gameName,
+          }))}
           value={picker.gameId}
-          onValueChange={(value) => picker.selectGame(Number(value))}
           disabled={isSaving}
-        >
-          <SelectTrigger aria-label="选择游戏" className="w-full min-w-0 shrink-0 sm:max-w-xs">
-            <SelectValue placeholder="选择游戏" />
-          </SelectTrigger>
-          <SelectContent className="max-w-(--radix-select-content-available-width)">
-            <SelectGroup>
-              {picker.folders.map((folder) => (
-                <SelectItem
-                  key={folder.gameId}
-                  value={String(folder.gameId)}
-                  className="wrap-anywhere whitespace-normal"
-                >
-                  {getCgGameTitle(folder.gameName, folder.gameNameCn)}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+          onChange={(value) => picker.selectGame(Number(value))}
+          placeholder="选择游戏"
+          className="shrink-0 sm:max-w-xs"
+        />
       ) : null}
       {activeQuery.isLoading ? (
         <div role="status" className="text-muted-foreground flex items-center gap-2 py-5 text-sm">

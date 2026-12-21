@@ -1,6 +1,7 @@
 'use client'
 
 import { CharacterFormFields } from './character-form-fields'
+import { GameSelect } from '@/components/game-select'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,13 +13,6 @@ import {
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { BusyLabel } from '@/components/ui/loading'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { useCharacterForm } from '@/features/character/hooks/use-character-form'
 
 import type { CharacterRecord } from '@/types/character'
@@ -82,22 +76,12 @@ function CharacterFormDialogBody({
               <Label>
                 所属游戏 <span className="text-destructive">*</span>
               </Label>
-              <Select
-                value={form.gameId || undefined}
+              <GameSelect
+                games={gameOptions ?? []}
+                value={form.gameId}
                 disabled={isSubmitting}
-                onValueChange={(value) => updateField('gameId', value)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="请选择游戏" />
-                </SelectTrigger>
-                <SelectContent>
-                  {gameOptions?.map((game) => (
-                    <SelectItem key={game.id} value={String(game.id)}>
-                      {game.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(value) => updateField('gameId', value)}
+              />
             </div>
           ) : null}
 

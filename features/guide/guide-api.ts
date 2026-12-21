@@ -1,4 +1,5 @@
 import { validateGuideJson } from './import-guide-schema'
+import { resolveDownloadFileName } from '@/lib/download-file-name'
 import { api } from '@/lib/request-utils'
 
 import type { GuideJsonInput } from './import-guide-schema'
@@ -384,3 +385,21 @@ export async function getGameCharactersApi(
 }
 
 export { validateGuideJson, type GuideJsonInput }
+
+export async function exportGuidesApi(ids: number[]) {
+  const response = await api.request<Blob>({
+    method: 'POST',
+    url: '/guide/export',
+    data: { ids },
+    responseType: 'blob',
+    validateStatus: (status) => status === 200 || status === 409 || status === 422,
+  })
+  if (response.status !== 200) throw new Error(JSON.parse(await response.data.text()).error)
+  return {
+    blob: response.data,
+    fileName: resolveDownloadFileName(
+      response.headers as Record<string, unknown>,
+      ids.length === 1 ? 'vnweb-guide.json' : 'vnweb-guides.json',
+    ),
+  }
+}

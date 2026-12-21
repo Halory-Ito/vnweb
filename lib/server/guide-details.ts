@@ -1,13 +1,17 @@
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 
 import { GuideRouteTable, GuideEndingTable, GuideStepTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
 
-export async function loadGuideEndings(scope: { guideId: number } | { routeId: number }) {
+export async function loadGuideEndings(
+  scope: { guideIds: number[] } | { guideId: number } | { routeId: number },
+) {
   const filter =
-    'guideId' in scope
-      ? eq(GuideRouteTable.guideId, scope.guideId)
-      : eq(GuideRouteTable.id, scope.routeId)
+    'guideIds' in scope
+      ? inArray(GuideRouteTable.guideId, scope.guideIds)
+      : 'guideId' in scope
+        ? eq(GuideRouteTable.guideId, scope.guideId)
+        : eq(GuideRouteTable.id, scope.routeId)
   const rows = await db
     .select({ ending: GuideEndingTable, step: GuideStepTable })
     .from(GuideRouteTable)
