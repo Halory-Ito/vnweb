@@ -38,7 +38,6 @@ COPY --from=builder /app/node_modules/@libsql ./node_modules/@libsql
 # For self-hosted setups where /data is chowned to 1000:1000, you may switch to `USER node`.
 RUN mkdir -p /data
 
-VOLUME ["/data"]
 EXPOSE 8999
 
 CMD ["node", "server.js"]
