@@ -1,0 +1,50 @@
+# VCS & IDE/agent metadata
+.git
+.github
+.husky
+.agents
+.claude
+.workbuddy
+.DS_Store
+
+# Dependencies & build outputs
+node_modules
+.next
+out
+build
+dist
+coverage
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Desktop / Rust / Docs / Video (not needed for web container)
+target
+crates
+Cargo.toml
+Cargo.lock
+win
+docs
+images
+video
+*.bat
+
+# Environment & secrets
+.env*
+*.pem
+
+# Local user data & assets (must not be baked into image)
+local.db*
+backups
+temp-backup
+assets
+public/assets
+public/fonts/*_*.*
+app/config.json
+app/webdav-config.json
+data/*
+!data/example
+!data/example/**
