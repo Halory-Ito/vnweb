@@ -134,15 +134,29 @@ export const GAME_IMAGE_TYPE_TO_FEATURE_CATEGORY: Record<GameImageType, Platform
 
 const PLATFORM_VISIBILITY_KEY_SET = new Set<string>(platformVisibilityKeys)
 
-const CREDENTIAL_REQUIRED_PLATFORMS = new Set<PlatformVisibilityKey>([
-  'ymgal',
+const IMAGE_FEATURE_CATEGORIES = new Set<PlatformFeatureCategory>([
+  'game-cover',
+  'game-bg',
+  'game-icon',
+  'game-logo',
+])
+
+const DEFAULT_ENABLED_METADATA_PLATFORMS = new Set<PlatformVisibilityKey>([
+  'bangumi',
+  'vndb',
+  'steam',
+])
+
+const DEFAULT_ENABLED_CHARACTER_PLATFORMS = new Set<PlatformVisibilityKey>(['vndb', 'bangumi'])
+
+const DEFAULT_ENABLED_IMAGE_PLATFORMS = new Set<PlatformVisibilityKey>([
   'steamgriddb',
-  'igdb',
-  'rawg',
-  'thegamesdb',
-  'giantbomb',
-  'danbooru',
-  'gelbooru',
+  'vndb',
+  'steam',
+  'bangumi',
+  'yandere',
+  'konachan',
+  'safebooru',
   'wallhaven',
 ])
 
@@ -215,14 +229,17 @@ export function resolvePlatformFeatureRule(
 
   const legacyValue = visibility?.[platform]
   if (typeof legacyValue === 'boolean') return legacyValue
-  if (category === 'video-service') return false
 
-  // Steam 库导入需要 API Key。YMGal 库导入跟随账号，资料查询则需要客户端凭据。
+  // Steam 库导入需要 API Key。Bangumi / VNDB / YMGal 的导入与同步跟随账号绑定状态。
   if (category === 'library-import' || category === 'status-sync' || category === 'rating-sync') {
     if (platform === 'bangumi' || platform === 'vndb' || platform === 'ymgal') return platform
     return false
   }
-  return !CREDENTIAL_REQUIRED_PLATFORMS.has(platform)
+  if (category === 'game-metadata') return DEFAULT_ENABLED_METADATA_PLATFORMS.has(platform)
+  if (category === 'character-metadata') return DEFAULT_ENABLED_CHARACTER_PLATFORMS.has(platform)
+  if (IMAGE_FEATURE_CATEGORIES.has(category)) return DEFAULT_ENABLED_IMAGE_PLATFORMS.has(platform)
+  if (category === 'music-service' || category === 'video-service') return true
+  return false
 }
 
 export function isPlatformFeatureEnabled(
