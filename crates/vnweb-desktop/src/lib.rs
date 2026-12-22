@@ -103,6 +103,14 @@ async fn restart_desktop_server(
     .map_err(|error| error.to_string())?
 }
 
+#[tauri::command]
+fn quit_desktop_app(app: AppHandle) {
+    let state = app.state::<AppState>();
+    state.is_quitting.store(true, Ordering::SeqCst);
+    state.server.stop();
+    app.exit(0);
+}
+
 pub fn show_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
@@ -139,7 +147,8 @@ pub fn run() {
             file_dialogs::open_exported_file,
             sync_app_branding,
             get_desktop_runtime_info,
-            restart_desktop_server
+            restart_desktop_server,
+            quit_desktop_app
         ])
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main_window(app);

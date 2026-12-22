@@ -5,13 +5,20 @@ import {
   type ProjectUpdate,
 } from '@/features/settings/lib/project-update'
 
+import type { z } from 'zod'
+
 const UPDATE_CACHE_TTL_MS = 2 * 60 * 1000
 
-let cachedUpdate: { value: ProjectUpdate; expiresAt: number } | null = null
+type CachedRelease =
+  | { kind: 'unpublished'; expiresAt: number }
+  | { kind: 'release'; release: z.infer<typeof githubReleaseSchema>; expiresAt: number }
 
-function setCachedUpdate(value: ProjectUpdate): ProjectUpdate {
-  cachedUpdate = { value, expiresAt: Date.now() + UPDATE_CACHE_TTL_MS }
-  return value
+let cachedRelease: CachedRelease | null = null
+
+function resolveCachedUpdate(): ProjectUpdate | null {
+  if (!cachedRelease || cachedRelease.expiresAt <= Date.now()) return null
+  if (cachedRelease.kind === 'unpublished') return { status: 'unpublished' }
+  return getProjectUpdate(cachedRelease.release)
 }
 
 function getRateLimitMessage(response: Response): string {
@@ -27,8 +34,9 @@ function getRateLimitMessage(response: Response): string {
 }
 
 export async function GET() {
-  if (cachedUpdate && cachedUpdate.expiresAt > Date.now()) {
-    return Response.json(cachedUpdate.value)
+  const cached = resolveCachedUpdate()
+  if (cached) {
+    return Response.json(cached)
   }
 
   try {
@@ -43,7 +51,8 @@ export async function GET() {
     })
 
     if (response.status === 404) {
-      return Response.json(setCachedUpdate({ status: 'unpublished' }))
+      cachedRelease = { kind: 'unpublished', expiresAt: Date.now() + UPDATE_CACHE_TTL_MS }
+      return Response.json({ status: 'unpublished' } satisfies ProjectUpdate)
     }
 
     if (
@@ -55,7 +64,8 @@ export async function GET() {
 
     if (response.ok) {
       const release = githubReleaseSchema.parse(await response.json())
-      return Response.json(setCachedUpdate(getProjectUpdate(release)))
+      cachedRelease = { kind: 'release', release, expiresAt: Date.now() + UPDATE_CACHE_TTL_MS }
+      return Response.json(getProjectUpdate(release))
     }
   } catch (error) {
     console.error('Check vnweb update failed:', error)

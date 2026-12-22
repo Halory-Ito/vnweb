@@ -1,61 +1,102 @@
 'use client'
 
-import { ArrowUpRightIcon, DownloadIcon, RefreshCwIcon } from 'lucide-react'
+import { CheckIcon, DownloadIcon, RefreshCwIcon, RotateCwIcon } from 'lucide-react'
 
 import { useProjectUpdate } from '../hooks/use-project-update'
-import { ProjectUpdateNotesDialog } from './project-update-notes-dialog'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 
-export function ProjectUpdateControls() {
-  const { check, isError, isPending, release, statusText } = useProjectUpdate()
+const RING_SIZE = 18
+const RING_STROKE = 2.2
+const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
+
+function CircularDownloadRing({ percent, determinate }: { percent: number; determinate: boolean }) {
+  const clamped = Math.max(0, Math.min(100, percent))
+  const offset = determinate ? RING_CIRCUMFERENCE * (1 - clamped / 100) : RING_CIRCUMFERENCE * 0.72
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:justify-end">
-      <Button type="button" variant="outline" size="sm" disabled={isPending} onClick={check}>
-        {isPending ? (
-          <Spinner data-icon="inline-start" aria-hidden="true" />
-        ) : (
-          <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
-        )}
-        {'检查更新'}
+    <svg
+      width={RING_SIZE}
+      height={RING_SIZE}
+      viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
+      aria-hidden="true"
+      className={cn('-rotate-90', !determinate && 'animate-spin')}
+    >
+      <circle
+        cx={RING_SIZE / 2}
+        cy={RING_SIZE / 2}
+        r={RING_RADIUS}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={RING_STROKE}
+        className="opacity-20"
+      />
+      <circle
+        cx={RING_SIZE / 2}
+        cy={RING_SIZE / 2}
+        r={RING_RADIUS}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={RING_STROKE}
+        strokeLinecap="round"
+        strokeDasharray={RING_CIRCUMFERENCE}
+        strokeDashoffset={offset}
+        className="transition-[stroke-dashoffset] duration-300 ease-out"
+      />
+    </svg>
+  )
+}
+
+export function ProjectUpdateControls() {
+  const { phase, percent, hasTotal, onAction } = useProjectUpdate()
+
+  if (phase === 'downloading') {
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        size="icon-sm"
+        disabled
+        role="progressbar"
+        aria-label="正在下载最新版本"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={hasTotal ? percent : undefined}
+        className="size-8 rounded-full disabled:opacity-100"
+      >
+        <CircularDownloadRing percent={percent} determinate={hasTotal} />
       </Button>
-      <span role="status" className={cn('text-sm empty:absolute', isError && 'text-destructive')}>
-        {statusText}
-      </span>
-      {release && (
-        <>
-          <a
-            href={release.url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline"
-          >
-            <span>{release.version}</span>
-            <ArrowUpRightIcon
-              aria-hidden="true"
-              className="text-muted-foreground size-3.5 shrink-0"
-            />
-          </a>
-          {release.notes && (
-            <ProjectUpdateNotesDialog
-              version={release.version}
-              notes={release.notes}
-              url={release.url}
-              downloadUrl={release.status === 'available' ? release.downloadUrl : undefined}
-            />
-          )}
-          {release.status === 'available' && release.downloadUrl && (
-            <Button type="button" variant="outline" size="sm" asChild>
-              <a href={release.downloadUrl} target="_blank" rel="noreferrer">
-                <DownloadIcon data-icon="inline-start" aria-hidden="true" />
-                下载安装包
-              </a>
-            </Button>
-          )}
-        </>
+    )
+  }
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={phase === 'checking' || phase === 'installing'}
+      onClick={onAction}
+    >
+      {phase === 'checking' || phase === 'installing' ? (
+        <Spinner data-icon="inline-start" aria-hidden="true" />
+      ) : phase === 'current' ? (
+        <CheckIcon data-icon="inline-start" aria-hidden="true" />
+      ) : phase === 'available' ? (
+        <DownloadIcon data-icon="inline-start" aria-hidden="true" />
+      ) : phase === 'ready' ? (
+        <RotateCwIcon data-icon="inline-start" aria-hidden="true" />
+      ) : (
+        <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
       )}
-    </div>
+      {phase === 'current'
+        ? '当前已经最新版本'
+        : phase === 'available'
+          ? '下载最新版本'
+          : phase === 'ready' || phase === 'installing'
+            ? '安装'
+            : '检查更新'}
+    </Button>
   )
 }

@@ -38,7 +38,10 @@ export function probeVideoApi(url: string) {
 }
 
 import type { ProjectUpdate } from './lib/project-update'
+import type { UpdateDownloadSourceId, UpdateDownloadState } from '@/lib/server/update-downloader'
 import type { LocalResourcesResponse } from '@/types/local-resource'
+
+export type { UpdateDownloadSourceId, UpdateDownloadState }
 
 export type {
   LocalResourceItem,
@@ -60,6 +63,54 @@ export async function checkProjectUpdateApi(): Promise<ProjectUpdate> {
     url: '/settings/about/update',
   })
   return response.data
+}
+
+export async function getUpdateDownloadStatusApi(version?: string): Promise<UpdateDownloadState> {
+  const response = await api.request<UpdateDownloadState>({
+    method: 'GET',
+    url: '/settings/about/update/download',
+    params: version ? { version } : undefined,
+  })
+  return response.data
+}
+
+export async function startUpdateDownloadApi(data: {
+  url: string
+  version: string
+  sourceId: UpdateDownloadSourceId
+  force?: boolean
+}): Promise<UpdateDownloadState> {
+  const response = await api.request<UpdateDownloadState>({
+    method: 'POST',
+    url: '/settings/about/update/download',
+    data: { action: 'start', ...data },
+  })
+  return response.data
+}
+
+export async function cancelUpdateDownloadApi(): Promise<UpdateDownloadState> {
+  const response = await api.request<UpdateDownloadState>({
+    method: 'POST',
+    url: '/settings/about/update/download',
+    data: { action: 'cancel' },
+  })
+  return response.data
+}
+
+export async function revealUpdateInstallerApi(): Promise<void> {
+  await api.request({
+    method: 'POST',
+    url: '/settings/about/update/download',
+    data: { action: 'reveal' },
+  })
+}
+
+export async function launchUpdateInstallerApi(): Promise<void> {
+  await api.request({
+    method: 'POST',
+    url: '/settings/about/update/download',
+    data: { action: 'launch' },
+  })
 }
 
 export async function getLocalResourcesApi(): Promise<Omit<LocalResourcesResponse, 'items'>> {

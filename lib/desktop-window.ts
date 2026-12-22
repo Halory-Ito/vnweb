@@ -209,3 +209,9 @@ export async function restartDesktopServer(returnPath?: string): Promise<number>
     returnPath: returnPath ?? null,
   })
 }
+
+export async function quitDesktopApp(): Promise<void> {
+  const core = window.__TAURI__?.core
+  if (!core) return
+  await core.invoke('quit_desktop_app', {})
+}
