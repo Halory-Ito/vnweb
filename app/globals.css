@@ -227,10 +227,9 @@
   background-repeat: no-repeat;
   background-size: cover;
   filter: blur(var(--app-glass-blur));
+  scale: 1.08;
   transform-origin: center;
   will-change: opacity, transform;
-  /* transform: scale(1.06); */
-  /* transform-origin: center; */
 }
 
 .app-bg-image-layer-enter-center-fade {
