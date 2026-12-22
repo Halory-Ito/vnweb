@@ -1,7 +1,7 @@
 'use client'
 
 import { ListMusic } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { PlayerQueue } from './player-queue'
 import { Button } from '@/components/ui/button'
@@ -28,10 +28,17 @@ export function PlayerImmersiveQueuePopover({
   onSelect,
   onOpenChange,
 }: PlayerImmersiveQueuePopoverProps) {
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null)
   const isLiquid = form === 'liquid-glass'
 
   const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      setPortalContainer(
+        triggerRef.current?.closest<HTMLElement>('[data-slot="dialog-content"]') ?? null,
+      )
+    }
     setOpen(nextOpen)
     onOpenChange?.(nextOpen)
   }
@@ -40,6 +47,7 @@ export function PlayerImmersiveQueuePopover({
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <Button
+          ref={triggerRef}
           type="button"
           variant="ghost"
           size="icon-sm"
@@ -61,6 +69,7 @@ export function PlayerImmersiveQueuePopover({
         </Button>
       </PopoverTrigger>
       <PopoverContent
+        container={portalContainer ?? undefined}
         side="top"
         align="end"
         sideOffset={10}

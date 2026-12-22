@@ -1,42 +1,11 @@
-export type CanvasParticle = {
-  x: number
-  y: number
-  r: number
-  vx: number
-  vy: number
-  alpha: number
-  colorIdx: number
-}
+import type { VisualizerCanvasState } from './visualizer-canvas-types'
 
-export type FireworkSpark = {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  life: number
-  maxLife: number
-  size: number
-  color: string
-}
-
-export type VisualizerCanvasState = {
-  particles: CanvasParticle[]
-  sparks: FireworkSpark[]
-  lastBurstAt: number
-}
-
-export function createCanvasState(width: number, height: number): VisualizerCanvasState {
-  const particles: CanvasParticle[] = Array.from({ length: 34 }, (_, i) => ({
-    x: (((i * 197.3) % 1000) / 1000) * width,
-    y: (((i * 353.7) % 1000) / 1000) * height,
-    r: 1.4 + (i % 5) * 0.9,
-    vx: ((i % 7) - 3) * 0.14,
-    vy: 0.14 + (i % 4) * 0.16,
-    alpha: 0.2 + (i % 5) * 0.1,
-    colorIdx: i % 4,
-  }))
-  return { particles, sparks: [], lastBurstAt: 0 }
-}
+export type {
+  CanvasParticle,
+  FireworkSpark,
+  VisualizerCanvasState,
+} from './visualizer-canvas-types'
+export { createCanvasState } from './visualizer-canvas-types'
 
 export function spawnFireworkBurst(
   state: VisualizerCanvasState,
@@ -95,7 +64,6 @@ export function drawMonetCanvas(
     ctx.fill()
   }
 
-  // 底部 48 根动态音频频谱柱
   const bars = 48
   const maxBarH = Math.min(72, height * 0.12)
   const step = width / bars
@@ -128,14 +96,42 @@ export function drawLumiereCanvas(
   state: VisualizerCanvasState,
   palette: [string, string, string, string],
 ) {
-  ctx.clearRect(0, 0, width, height)
-  // 顶部左上角斜射 4 道体积光束
+  // Folia 绘光暗场底（darkField）：衬托体积光束与舞台烟雾
+  const stageGrad = ctx.createRadialGradient(
+    width * 0.5,
+    height * 0.15,
+    0,
+    width * 0.5,
+    height * 0.6,
+    Math.max(width, height) * 0.85,
+  )
+  stageGrad.addColorStop(0, '#141724')
+  stageGrad.addColorStop(0.6, '#090b12')
+  stageGrad.addColorStop(1, '#040508')
+  ctx.fillStyle = stageGrad
+  ctx.fillRect(0, 0, width, height)
+
+  // 舞台烟雾层
+  for (let i = 0; i < 3; i++) {
+    const sx = width * (0.25 + i * 0.25 + Math.sin(phase * 0.18 + i * 1.4) * 0.08)
+    const sy = height * (0.55 + Math.cos(phase * 0.14 + i) * 0.12)
+    const sr = Math.max(width, height) * 0.34
+    const fog = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr)
+    fog.addColorStop(0, `${palette[2]}14`)
+    fog.addColorStop(1, 'transparent')
+    ctx.fillStyle = fog
+    ctx.beginPath()
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // 顶部斜射 4 道舞台体积光束
   for (let i = 0; i < 4; i++) {
-    const sway = Math.sin(phase * (0.28 + i * 0.07) + i * 1.1) * (width * 0.06)
-    const topX = width * (0.08 + i * 0.16) + sway * 0.35
-    const botX = topX + width * (0.24 + i * 0.05) + sway
-    const spreadTop = 36 + i * 14
-    const spreadBot = 160 + i * 42
+    const sway = Math.sin(phase * (0.28 + i * 0.07) + i * 1.1) * (width * 0.07)
+    const topX = width * (0.1 + i * 0.22) + sway * 0.3
+    const botX = topX + width * (0.18 + (i % 2) * 0.08) + sway
+    const spreadTop = 28 + i * 12
+    const spreadBot = 170 + i * 44
 
     ctx.beginPath()
     ctx.moveTo(topX - spreadTop, 0)
@@ -145,17 +141,17 @@ export function drawLumiereCanvas(
     ctx.closePath()
 
     const grad = ctx.createLinearGradient(topX, 0, botX, height)
-    grad.addColorStop(0, `${palette[i % 4]}34`)
-    grad.addColorStop(0.6, `${palette[i % 4]}12`)
+    grad.addColorStop(0, `${palette[i % 4]}44`)
+    grad.addColorStop(0.55, `${palette[i % 4]}18`)
     grad.addColorStop(1, 'transparent')
     ctx.fillStyle = grad
     ctx.fill()
   }
 
   for (const p of state.particles) {
-    p.x = (p.x + p.vx * 0.9 + width) % width
+    p.x = (p.x + p.vx * 0.85 + width) % width
     p.y = (p.y - p.vy * 0.55 + height) % height
-    ctx.fillStyle = `${palette[p.colorIdx]}88`
+    ctx.fillStyle = `${palette[p.colorIdx]}99`
     ctx.beginPath()
     ctx.arc(p.x, p.y, p.r * 0.65, 0, Math.PI * 2)
     ctx.fill()
@@ -228,8 +224,23 @@ export function drawHanabiCanvas(
   palette: [string, string, string, string],
   isPlaying: boolean,
 ) {
-  ctx.clearRect(0, 0, width, height)
-  if (isPlaying && performance.now() - state.lastBurstAt > 3200 && state.sparks.length < 18) {
+  // Folia 花火深邃夜空底（#0b0d24）+ 持续上升环境星尘
+  const sky = ctx.createLinearGradient(0, 0, 0, height)
+  sky.addColorStop(0, '#07091b')
+  sky.addColorStop(0.65, '#0f1330')
+  sky.addColorStop(1, '#1a1438')
+  ctx.fillStyle = sky
+  ctx.fillRect(0, 0, width, height)
+
+  for (const p of state.particles) {
+    p.y = (p.y - p.vy * (isPlaying ? 1.15 : 0.2) + height) % height
+    ctx.fillStyle = `${palette[p.colorIdx]}48`
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, p.r * 0.7, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  if (isPlaying && performance.now() - state.lastBurstAt > 2600 && state.sparks.length < 22) {
     spawnFireworkBurst(state, width, height, palette)
   }
 
@@ -240,17 +251,143 @@ export function drawHanabiCanvas(
       state.sparks.splice(i, 1)
       continue
     }
+    const prevX = s.x
+    const prevY = s.y
     s.vx *= 0.985
     s.vy = s.vy * 0.985 + 0.032
     s.x += s.vx
     s.y += s.vy
 
     const alpha = Math.max(0, 1 - s.life / s.maxLife)
-    ctx.globalAlpha = alpha * (0.65 + 0.35 * Math.sin(phase * 12 + i))
+    ctx.globalAlpha = alpha * (0.7 + 0.3 * Math.sin(phase * 12 + i))
+    ctx.strokeStyle = s.color
+    ctx.lineWidth = Math.max(1, s.size * 0.75 * alpha)
+    ctx.beginPath()
+    ctx.moveTo(prevX, prevY)
+    ctx.lineTo(s.x, s.y)
+    ctx.stroke()
+
     ctx.fillStyle = s.color
     ctx.beginPath()
     ctx.arc(s.x, s.y, s.size * (0.6 + 0.4 * alpha), 0, Math.PI * 2)
     ctx.fill()
   }
   ctx.globalAlpha = 1
+}
+
+export function drawClassicCanvas(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  phase: number,
+  state: VisualizerCanvasState,
+  palette: [string, string, string, string],
+) {
+  ctx.clearRect(0, 0, width, height)
+  for (let i = 0; i < 3; i++) {
+    const cx = width * (0.3 + i * 0.22 + Math.sin(phase * 0.22 + i * 1.9) * 0.12)
+    const cy = height * (0.48 + Math.cos(phase * 0.18 + i * 2.1) * 0.16)
+    const r = Math.min(width, height) * (0.34 + i * 0.06)
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
+    grad.addColorStop(0, `${palette[i % 4]}34`)
+    grad.addColorStop(1, 'transparent')
+    ctx.fillStyle = grad
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  for (const p of state.particles) {
+    p.x = (p.x + Math.sin(phase + p.y * 0.01) * 0.3 + width) % width
+    p.y = (p.y - p.vy * 0.5 + height) % height
+    ctx.fillStyle = `${palette[p.colorIdx]}66`
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, p.r * 0.55, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+
+export function drawCadenzaCanvas(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  phase: number,
+  state: VisualizerCanvasState,
+  palette: [string, string, string, string],
+) {
+  ctx.clearRect(0, 0, width, height)
+  const cx = width * 0.5 + Math.sin(phase * 0.25) * width * 0.08
+  const cy = height * 0.48 + Math.cos(phase * 0.2) * height * 0.06
+  for (let i = 0; i < 3; i++) {
+    const radius = Math.min(width, height) * (0.18 + i * 0.12) + Math.sin(phase * 0.7 + i) * 14
+    ctx.strokeStyle = `${palette[i % 4]}26`
+    ctx.lineWidth = 1.25
+    ctx.beginPath()
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+
+  for (const p of state.particles) {
+    p.x = (p.x + p.vx * 0.55 + width) % width
+    p.y = (p.y + Math.sin(phase * 0.6 + p.x * 0.01) * 0.28 + height) % height
+    ctx.fillStyle = `${palette[p.colorIdx]}70`
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, p.r * 0.7, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+
+export function drawTiltCanvas(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  phase: number,
+  palette: [string, string, string, string],
+) {
+  ctx.clearRect(0, 0, width, height)
+  ctx.save()
+  ctx.translate(width * 0.5, height * 0.5)
+  ctx.rotate(-0.14 + Math.sin(phase * 0.2) * 0.03)
+  for (let i = -2; i <= 2; i++) {
+    const y = i * (height * 0.16) + Math.sin(phase * 0.45 + i) * 18
+    const grad = ctx.createLinearGradient(-width, y, width, y)
+    grad.addColorStop(0, 'transparent')
+    grad.addColorStop(0.5, `${palette[(i + 4) % 4]}26`)
+    grad.addColorStop(1, 'transparent')
+    ctx.fillStyle = grad
+    ctx.fillRect(-width, y - 34, width * 2, 68)
+  }
+  ctx.restore()
+}
+
+export function drawCappellaCanvas(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  phase: number,
+  state: VisualizerCanvasState,
+  palette: [string, string, string, string],
+) {
+  ctx.clearRect(0, 0, width, height)
+  for (let i = 0; i < 4; i++) {
+    const cx = width * (0.18 + i * 0.22)
+    const cy = height * (0.28 + ((i + 1) % 2) * 0.42 + Math.sin(phase * 0.35 + i) * 0.06)
+    const r = Math.min(width, height) * (0.16 + (i % 2) * 0.08)
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
+    grad.addColorStop(0, `${palette[i % 4]}2c`)
+    grad.addColorStop(1, 'transparent')
+    ctx.fillStyle = grad
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  for (const p of state.particles) {
+    p.y = (p.y - p.vy * 0.6 + height) % height
+    ctx.strokeStyle = `${palette[p.colorIdx]}40`
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, p.r * 2.2, 0, Math.PI * 2)
+    ctx.stroke()
+  }
 }

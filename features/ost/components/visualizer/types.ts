@@ -8,6 +8,9 @@ export type VisualizerStageProps = {
   album?: PlayerAlbum
   cues: LrcCue[]
   activeIndex: number
+  audioTime: number
+  lineStart: number
+  lineEnd: number
   lineProgress: number
   duration: number
   isPlaying: boolean
@@ -27,4 +30,17 @@ export function getNeighborCueText(cue: LrcCue, tracks: LyricTrackVisibility): s
   if (tracks.translation && cue.translation) return cue.translation
   if (tracks.romaji && cue.romaji) return cue.romaji
   return cue.original
+}
+
+/** 根据 CSS 变量 `--line-progress` 生成 60fps 硬件加速文本扫光样式 */
+export function buildSweepTextStyle(
+  activeColor = 'var(--foreground)',
+  trailColor = 'color-mix(in oklch, var(--foreground) 26%, transparent)',
+) {
+  return {
+    backgroundImage: `linear-gradient(90deg, ${activeColor} 0%, ${activeColor} var(--line-progress, 0%), ${trailColor} calc(var(--line-progress, 0%) + 12%), ${trailColor} 100%)`,
+    WebkitBackgroundClip: 'text',
+    backgroundClip: 'text',
+    color: 'transparent',
+  } as const
 }

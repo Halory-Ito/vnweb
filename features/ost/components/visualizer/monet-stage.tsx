@@ -2,10 +2,21 @@
 
 import { Disc3 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
+import { useRef } from 'react'
 
+import { useSmoothLineProgress } from '../../hooks/use-smooth-line-progress'
 import { CueTimePill } from './cue-time-pill'
-import { getNeighborCueText, resolveCueTracks, type VisualizerStageProps } from './types'
+import { buildSweepTextStyle, resolveCueTracks, type VisualizerStageProps } from './types'
 import { cn } from '@/lib/utils'
+
+const RAIL_OFFSETS = [-2, -1, 0, 1, 2] as const
+const TRACK_Y: Record<number, number> = {
+  [-2]: -128,
+  [-1]: -70,
+  [0]: 0,
+  [1]: 76,
+  [2]: 134,
+}
 
 export function MonetStage({
   songId,
@@ -13,140 +24,136 @@ export function MonetStage({
   album,
   cues,
   activeIndex,
-  lineProgress,
+  audioTime,
+  lineStart,
+  lineEnd,
   duration,
   isPlaying,
   tracks,
   onSeek,
 }: VisualizerStageProps) {
+  const stageRef = useRef<HTMLDivElement>(null)
   const safeIndex = activeIndex >= 0 ? activeIndex : 0
-  const activeCue = cues[safeIndex]
-  if (!activeCue) return null
 
-  const prevCue = safeIndex > 0 ? cues[safeIndex - 1] : undefined
-  const nextCues = cues.slice(safeIndex + 1, safeIndex + 3)
-  const sweepPercent = Math.round(Math.max(0, Math.min(1, lineProgress)) * 100)
-  const { hasRomaji, hasTranslation, renderOriginal } = resolveCueTracks(activeCue, tracks)
+  useSmoothLineProgress(stageRef, audioTime, lineStart, lineEnd, isPlaying, activeIndex >= 0)
+
+  if (cues.length === 0) return null
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
-      {/* 左栏：画廊海报歌词轨 */}
-      <div className="space-y-6 text-center lg:col-span-7 lg:text-left">
-        <div className="text-muted-foreground flex items-center justify-center gap-3 text-xs tracking-widest uppercase tabular-nums lg:justify-start">
-          <span>
-            {String(safeIndex + 1).padStart(2, '0')} / {String(cues.length).padStart(2, '0')}
-          </span>
-          <span className="bg-border h-px w-10" aria-hidden="true" />
+    <div
+      ref={stageRef}
+      className="mx-auto flex w-full max-w-6xl items-center justify-between gap-8 px-4 sm:px-8 lg:gap-12"
+    >
+      {/* 左栏：Folia 莫奈海报刊头 + 固定轨道弹簧歌词栏 */}
+      <div className="flex min-w-0 flex-1 flex-col items-center text-center lg:items-start lg:text-left">
+        <div className="mb-4 flex flex-col items-center space-y-1.5 lg:items-start">
+          {album?.name ? (
+            <p className="text-foreground/80 max-w-md truncate text-sm italic sm:text-base">
+              {album.name}
+            </p>
+          ) : null}
+          <span
+            aria-hidden="true"
+            className="from-foreground/60 h-10 w-px rounded-full bg-gradient-to-b to-transparent"
+          />
+          <h2 className="text-foreground line-clamp-2 max-w-xl text-2xl leading-[1.08] font-semibold tracking-tight sm:text-3xl">
+            {songName}
+          </h2>
         </div>
 
-        {prevCue ? (
-          <button
-            type="button"
-            disabled={!duration || prevCue.time > duration}
-            onClick={() => onSeek(prevCue.time)}
-            className="group/cue text-foreground/30 hover:text-foreground/70 inline-flex max-w-full cursor-pointer items-center gap-2 text-base font-medium transition-colors sm:text-lg"
-          >
-            <span className="truncate">{getNeighborCueText(prevCue, tracks)}</span>
-            {duration && prevCue.time <= duration ? <CueTimePill time={prevCue.time} /> : null}
-          </button>
-        ) : (
-          <div className="h-7" aria-hidden="true" />
-        )}
+        {/* 固定轨道歌词滚动区（零回流跳动） */}
+        <div className="relative h-72 w-full max-w-2xl overflow-visible sm:h-80">
+          <AnimatePresence initial={false}>
+            {RAIL_OFFSETS.map((offset) => {
+              const realIndex = safeIndex + offset
+              const cue = cues[realIndex]
+              if (!cue) return null
 
-        <div className="min-h-28 sm:min-h-36">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`monet-${songId}-${activeCue.time}-${safeIndex}`}
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-              className="space-y-2.5"
-            >
-              {hasRomaji ? (
-                <p className="text-foreground/65 text-sm font-medium tracking-wide sm:text-base">
-                  {activeCue.romaji}
-                </p>
-              ) : null}
+              const isCurrent = offset === 0
+              const dist = Math.abs(offset)
+              const disabled = !duration || cue.time > duration
+              const { hasRomaji, hasTranslation, renderOriginal } = resolveCueTracks(cue, tracks)
 
-              {renderOriginal ? (
-                <p
-                  style={{
-                    backgroundImage: `linear-gradient(90deg, var(--foreground) 0%, var(--foreground) ${sweepPercent}%, color-mix(in oklch, var(--foreground) 30%, transparent) ${Math.min(100, sweepPercent + 10)}%, color-mix(in oklch, var(--foreground) 30%, transparent) 100%)`,
-                    WebkitBackgroundClip: 'text',
-                    backgroundClip: 'text',
-                    color: 'transparent',
+              return (
+                <motion.button
+                  key={`monet-${songId}-${realIndex}-${cue.time}`}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onSeek(cue.time)}
+                  initial={{ opacity: 0, y: TRACK_Y[offset] + (offset >= 0 ? 36 : -36) }}
+                  animate={{
+                    opacity: isCurrent ? 1 : dist === 1 ? 0.44 : 0.2,
+                    y: TRACK_Y[offset],
+                    scale: isCurrent ? 1 : dist === 1 ? 0.92 : 0.85,
                   }}
-                  className="text-3xl leading-snug font-bold tracking-tight text-balance sm:text-5xl"
-                >
-                  {activeCue.original}
-                </p>
-              ) : null}
-
-              {hasTranslation ? (
-                <p
+                  exit={{ opacity: 0, y: offset <= 0 ? -168 : 172 }}
+                  transition={{ type: 'spring', stiffness: 210, damping: 28, mass: 0.9 }}
                   className={cn(
-                    'leading-relaxed text-balance',
-                    renderOriginal
-                      ? 'text-foreground/75 text-base font-medium sm:text-xl'
-                      : 'text-foreground text-3xl font-bold sm:text-5xl',
+                    'group/cue absolute inset-x-0 top-1/2 flex -translate-y-1/2 cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-center transition-opacity hover:!opacity-95 disabled:cursor-default lg:origin-left lg:items-start lg:text-left',
+                    isCurrent && 'z-10',
                   )}
                 >
-                  {activeCue.translation}
-                </p>
-              ) : null}
-            </motion.div>
-          </AnimatePresence>
-        </div>
+                  {hasRomaji && isCurrent ? (
+                    <span className="text-foreground/65 text-xs font-medium tracking-wide sm:text-sm">
+                      {cue.romaji}
+                    </span>
+                  ) : null}
 
-        <div className="flex flex-col items-center gap-2.5 lg:items-start">
-          {nextCues.map((cue, i) => {
-            const disabled = !duration || cue.time > duration
-            return (
-              <button
-                key={`${cue.time}-${i}`}
-                type="button"
-                disabled={disabled}
-                onClick={() => onSeek(cue.time)}
-                className={cn(
-                  'group/cue inline-flex max-w-full cursor-pointer items-center gap-2 font-medium transition-colors hover:text-foreground/85',
-                  i === 0
-                    ? 'text-foreground/45 text-base sm:text-lg'
-                    : 'text-foreground/25 text-sm sm:text-base',
-                )}
-              >
-                <span className="truncate">{getNeighborCueText(cue, tracks)}</span>
-                {!disabled ? <CueTimePill time={cue.time} /> : null}
-              </button>
-            )
-          })}
+                  <span
+                    className={cn(
+                      'inline-flex flex-wrap items-center justify-center gap-2 leading-snug tracking-tight text-balance lg:justify-start',
+                      isCurrent
+                        ? 'text-foreground text-2xl font-bold sm:text-4xl'
+                        : 'text-foreground/85 truncate text-base font-medium sm:text-xl',
+                    )}
+                  >
+                    <span style={isCurrent && renderOriginal ? buildSweepTextStyle() : undefined}>
+                      {renderOriginal
+                        ? cue.original
+                        : hasTranslation
+                          ? cue.translation
+                          : (cue.romaji ?? cue.original)}
+                    </span>
+                    {!disabled ? <CueTimePill time={cue.time} /> : null}
+                  </span>
+
+                  {hasTranslation && renderOriginal && isCurrent ? (
+                    <span className="text-foreground/75 text-sm font-medium text-balance sm:text-lg">
+                      {cue.translation}
+                    </span>
+                  ) : null}
+                </motion.button>
+              )
+            })}
+          </AnimatePresence>
         </div>
       </div>
 
-      {/* 右栏：印象派画框海报 */}
-      <div className="hidden justify-end lg:col-span-5 lg:flex">
-        <div
-          className={cn(
-            'bg-background/60 w-full max-w-[330px] rounded-2xl border p-3.5 shadow-[0_28px_70px_-18px_rgba(0,0,0,0.4)] backdrop-blur-xl transition-transform duration-700 ease-out',
-            isPlaying ? 'scale-100' : 'scale-[0.96]',
-          )}
+      {/* 右栏：莫奈悬浮肖像画框 */}
+      <div className="hidden shrink-0 items-center justify-end lg:flex">
+        <motion.div
+          animate={{
+            y: isPlaying ? [-4, 4, -4] : 0,
+            scale: isPlaying ? 1 : 0.96,
+          }}
+          transition={
+            isPlaying
+              ? {
+                  y: { repeat: Infinity, duration: 7.5, ease: 'easeInOut' },
+                  scale: { duration: 0.6 },
+                }
+              : { duration: 0.5 }
+          }
+          className="bg-muted/40 border-foreground/15 aspect-square w-[clamp(240px,26vw,360px)] overflow-hidden rounded-2xl border shadow-[0_32px_80px_-20px_rgba(0,0,0,0.48)]"
         >
-          <div className="bg-muted aspect-square w-full overflow-hidden rounded-xl border">
-            {album?.cover ? (
-              <img src={album.cover} alt={songName} className="size-full object-cover" />
-            ) : (
-              <div className="text-muted-foreground flex size-full items-center justify-center">
-                <Disc3 className="size-16 opacity-35" aria-hidden="true" />
-              </div>
-            )}
-          </div>
-          <div className="mt-3 space-y-0.5 px-1 text-right">
-            <p className="truncate text-sm font-semibold">{songName}</p>
-            {album?.name ? (
-              <p className="text-muted-foreground truncate text-xs">{album.name}</p>
-            ) : null}
-          </div>
-        </div>
+          {album?.cover ? (
+            <img src={album.cover} alt={songName} className="size-full object-cover" />
+          ) : (
+            <div className="text-muted-foreground flex size-full items-center justify-center">
+              <Disc3 className="size-16 opacity-35" aria-hidden="true" />
+            </div>
+          )}
+        </motion.div>
       </div>
     </div>
   )

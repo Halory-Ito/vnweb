@@ -6,7 +6,7 @@ import { ListMusic, MicVocal } from 'lucide-react'
 import { useState } from 'react'
 
 import { useIdleVisibility } from '../hooks/use-idle-visibility'
-import { immersiveThemeAtom, resolveImmersiveThemeId } from '../lib/immersive-themes'
+import { getImmersiveTheme, immersiveCinemaAtom, immersiveThemeAtom } from '../lib/immersive-themes'
 import { PlayerFullscreenBackdrop } from './player-fullscreen-backdrop'
 import { PlayerFullscreenHeader } from './player-fullscreen-header'
 import { PlayerFullscreenStage } from './player-fullscreen-stage'
@@ -42,6 +42,7 @@ export function PlayerFullscreen({
 }: PlayerFullscreenProps) {
   const [immersive, setImmersive] = useAtom(immersiveModeAtom)
   const immersiveTheme = useAtomValue(immersiveThemeAtom)
+  const immersiveCinema = useAtomValue(immersiveCinemaAtom)
   const [sidePanel, setSidePanel] = useState<SidePanel>('lyrics')
   const [mobileTab, setMobileTab] = useState<MobileTab>('stage')
   const idle = useIdleVisibility(open && immersive)
@@ -49,7 +50,13 @@ export function PlayerFullscreen({
   if (!selection) return null
 
   const { song, album, items } = selection
-  const hideAlbumBackdrop = immersive && resolveImmersiveThemeId(immersiveTheme) === 'backdrop'
+  const resolvedThemeMeta = getImmersiveTheme(immersiveTheme)
+  const hideAlbumBackdrop =
+    immersive &&
+    (Boolean(resolvedThemeMeta.selfBackground) ||
+      Boolean(resolvedThemeMeta.darkStage) ||
+      immersiveCinema)
+  const forceDarkChrome = immersive && (immersiveCinema || Boolean(resolvedThemeMeta.darkStage))
   const isLiquid = form === 'liquid-glass'
 
   return (
@@ -59,17 +66,23 @@ export function PlayerFullscreen({
         data-player-form={form}
         onPointerMove={idle.notifyActivity}
         onKeyDown={idle.notifyActivity}
-        className="ost-fullscreen-sheet bg-background inset-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-none border-0 p-0 sm:max-w-none"
+        className={cn(
+          'ost-fullscreen-sheet bg-background inset-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-none border-0 p-0 sm:max-w-none',
+          forceDarkChrome && 'dark bg-[#06070b] text-slate-100',
+        )}
       >
         <DialogTitle className="sr-only">全屏音乐播放器</DialogTitle>
         <DialogDescription className="sr-only">
           沉浸式音乐播放视图，支持封面展示、实时歌词同步、沉浸歌词剧场与待播队列切换
         </DialogDescription>
 
-        {/* 专辑氛围背景层（映景模式由对应游戏详情背景接管，不透出专辑封面） */}
-        {!hideAlbumBackdrop ? (
-          <PlayerFullscreenBackdrop cover={album?.cover} immersive={immersive} form={form} />
-        ) : null}
+        {/* 专辑氛围背景层（常驻挂载，切换至独立深色/映景模式时平滑隐去避免卸载重绘） */}
+        <PlayerFullscreenBackdrop
+          cover={album?.cover}
+          immersive={immersive}
+          form={form}
+          hidden={hideAlbumBackdrop}
+        />
 
         <PlayerFullscreenHeader
           songName={song.name}

@@ -1,118 +1,104 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { memo, useRef } from 'react'
 
-import { getImmersiveTheme, type ImmersiveThemeId } from '../../lib/immersive-themes'
+import { useVisualizerCanvasLoop } from '../../hooks/use-visualizer-canvas-loop'
 import {
-  createCanvasState,
-  drawFumeCanvas,
-  drawHanabiCanvas,
-  drawLumiereCanvas,
-  drawMonetCanvas,
-  drawPartitaCanvas,
-  spawnFireworkBurst,
-  type VisualizerCanvasState,
-} from '../../lib/visualizer-renderers'
+  getImmersiveTheme,
+  type ImmersiveBackgroundId,
+  type ImmersiveThemeId,
+} from '../../lib/immersive-themes'
 
 type VisualizerCanvasProps = {
-  theme: Exclude<ImmersiveThemeId, 'backdrop'>
+  theme: ImmersiveThemeId
+  background: ImmersiveBackgroundId
   isPlaying: boolean
   activeIndex: number
+  cover?: string
+  contained?: boolean
 }
 
-export function VisualizerCanvas({ theme, isPlaying, activeIndex }: VisualizerCanvasProps) {
+function ActiveVisualizerCanvas({
+  canvasKey,
+  theme,
+  background,
+  isPlaying,
+  activeIndex,
+  posClass,
+}: Omit<VisualizerCanvasProps, 'cover' | 'contained'> & {
+  canvasKey: string
+  posClass: string
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const refresh = useRef<() => void>(() => {})
-  const playingRef = useRef(isPlaying)
-  const stateRef = useRef<VisualizerCanvasState | null>(null)
-  const sizeRef = useRef({ width: 0, height: 0 })
+  useVisualizerCanvasLoop(canvasRef, canvasKey, theme, background, isPlaying, activeIndex)
+  return <canvas ref={canvasRef} aria-hidden="true" className={`${posClass} size-full`} />
+}
 
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const palette = getImmersiveTheme(theme).palette
-    let rafId = 0
-    let phase = 0
-
-    let previous = 0
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-      const width = canvas.clientWidth || window.innerWidth
-      const height = canvas.clientHeight || window.innerHeight
-      sizeRef.current = { width, height }
-      canvas.width = Math.floor(width * dpr)
-      canvas.height = Math.floor(height * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      stateRef.current = createCanvasState(width, height)
-      refresh.current()
-    }
-
-    resize()
-    window.addEventListener('resize', resize)
-
-    const render = (now: number) => {
-      const { width, height } = sizeRef.current
-      const state = stateRef.current
-      if (!state) return
-
-      if (previous && now - previous < 1000 / 60 - 1) {
-        rafId = window.requestAnimationFrame(render)
-        return
-      }
-      phase += previous ? Math.min(0.05, (now - previous) / 1000) : 0
-      previous = now
-      if (theme === 'monet') {
-        drawMonetCanvas(ctx, width, height, phase, palette, playingRef.current)
-      } else if (theme === 'lumiere') {
-        drawLumiereCanvas(ctx, width, height, phase, state, palette)
-      } else if (theme === 'fume') {
-        drawFumeCanvas(ctx, width, height, phase, state, palette)
-      } else if (theme === 'partita') {
-        drawPartitaCanvas(ctx, width, height, phase, palette)
-      } else {
-        drawHanabiCanvas(ctx, width, height, phase, state, palette, playingRef.current)
-      }
-      if (playingRef.current && !reduceMotion && !document.hidden)
-        rafId = window.requestAnimationFrame(render)
-    }
-
-    const restart = () => {
-      window.cancelAnimationFrame(rafId)
-      previous = 0
-      if (!document.hidden) render(performance.now())
-    }
-    refresh.current = restart
-    document.addEventListener('visibilitychange', restart)
-    restart()
-    return () => {
-      refresh.current = () => {}
-      document.removeEventListener('visibilitychange', restart)
-      window.removeEventListener('resize', resize)
-      window.cancelAnimationFrame(rafId)
-    }
-  }, [theme])
-
-  useEffect(() => {
-    playingRef.current = isPlaying
-    refresh.current()
-  }, [isPlaying])
-
-  useEffect(() => {
-    if (theme !== 'hanabi' || !isPlaying || !stateRef.current) return
-    const { width, height } = sizeRef.current
-    const palette = getImmersiveTheme('hanabi').palette
-    spawnFireworkBurst(stateRef.current, width, height, palette)
-  }, [activeIndex, isPlaying, theme])
+export const VisualizerCanvas = memo(function VisualizerCanvas({
+  theme,
+  background,
+  isPlaying,
+  activeIndex,
+  cover,
+  contained = false,
+}: VisualizerCanvasProps) {
+  const themeMeta = getImmersiveTheme(theme)
+  const showMonetCoverDrift = !themeMeta.selfBackground && background === 'monet-bg'
+  const skipCanvas = Boolean(themeMeta.noCanvas) || showMonetCoverDrift
+  const posClass = contained
+    ? 'pointer-events-none absolute inset-0 z-0'
+    : 'pointer-events-none fixed inset-0 z-0'
+  const layerKey = showMonetCoverDrift
+    ? `monet-bg-${cover ?? ''}`
+    : skipCanvas
+      ? 'none'
+      : themeMeta.selfBackground || background === 'auto'
+        ? `theme-${theme}`
+        : `bg-${background}`
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 size-full"
-    />
+    <AnimatePresence initial={false}>
+      {showMonetCoverDrift ? (
+        <motion.div
+          key={layerKey}
+          aria-hidden="true"
+          initial={{ opacity: 0, filter: 'blur(8px)', scale: 1.02 }}
+          animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+          exit={{ opacity: 0, filter: 'blur(8px)', scale: 1.02 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className={`${posClass} overflow-hidden`}
+        >
+          {cover ? (
+            <img
+              src={cover}
+              alt=""
+              style={{ animationPlayState: isPlaying ? 'running' : 'paused' }}
+              className="ost-backdrop-kenburns size-full scale-110 object-cover opacity-55 blur-xl saturate-150 dark:opacity-45"
+            />
+          ) : null}
+          <div className="bg-background/35 absolute inset-0" />
+        </motion.div>
+      ) : !skipCanvas ? (
+        <motion.div
+          key={layerKey}
+          aria-hidden="true"
+          initial={{ opacity: 0, filter: 'blur(6px)', scale: 1.02 }}
+          animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+          exit={{ opacity: 0, filter: 'blur(6px)', scale: 1.02 }}
+          transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+          className={`${posClass} overflow-hidden`}
+        >
+          <ActiveVisualizerCanvas
+            canvasKey={layerKey}
+            theme={theme}
+            background={background}
+            isPlaying={isPlaying}
+            activeIndex={activeIndex}
+            posClass="pointer-events-none absolute inset-0"
+          />
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   )
-}
+})

@@ -47,7 +47,8 @@ export function PlayerFullscreenHeader({
       onMouseEnter={() => onHoverChange(true)}
       onMouseLeave={() => onHoverChange(false)}
       className={cn(
-        'relative z-20 flex items-center justify-between gap-3 px-4 pt-4 pb-2 transition-opacity duration-500 sm:px-8 sm:pt-6',
+        'flex items-center justify-between gap-3 px-4 pt-4 pb-2 transition-opacity duration-500 sm:px-8 sm:pt-6',
+        immersive ? 'absolute inset-x-0 top-0 z-30' : 'relative z-20',
         isIdle && 'pointer-events-none opacity-0',
       )}
     >

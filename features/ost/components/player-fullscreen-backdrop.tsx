@@ -1,5 +1,7 @@
 'use client'
 
+import { memo } from 'react'
+
 import { cn } from '@/lib/utils'
 
 import type { PlayerFormId } from '../lib/player-forms'
@@ -8,17 +10,25 @@ type PlayerFullscreenBackdropProps = {
   cover?: string
   immersive: boolean
   form: PlayerFormId
+  hidden?: boolean
 }
 
-export function PlayerFullscreenBackdrop({
+export const PlayerFullscreenBackdrop = memo(function PlayerFullscreenBackdrop({
   cover,
   immersive,
   form,
+  hidden = false,
 }: PlayerFullscreenBackdropProps) {
   const isLiquid = form === 'liquid-glass'
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div
+      aria-hidden="true"
+      className={cn(
+        'pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-500',
+        hidden ? 'opacity-0' : 'opacity-100',
+      )}
+    >
       {cover ? (
         <img
           src={cover}
@@ -68,4 +78,4 @@ export function PlayerFullscreenBackdrop({
       />
     </div>
   )
-}
+})
