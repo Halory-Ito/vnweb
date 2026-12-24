@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, MonitorUpIcon, Plus } from 'lucide-react'
 import { memo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -25,6 +25,8 @@ function gameTitle(game: GameOption) {
 
 export const GameSelect = memo(function GameSelect({
   id,
+  addButton = false,
+  startButton = false,
   disabled,
   loading,
   className,
@@ -34,6 +36,8 @@ export const GameSelect = memo(function GameSelect({
   value,
   onChange,
 }: {
+  addButton?: boolean
+  startButton?: boolean
   id?: string
   disabled?: boolean
   loading?: boolean
@@ -61,21 +65,50 @@ export const GameSelect = memo(function GameSelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className={cn('h-9 w-full min-w-0 justify-between font-normal', className)}
+          title={addButton ? placeholder : undefined}
+          size={addButton ? 'icon' : 'default'}
+          className={cn(
+            addButton
+              ? 'size-9'
+              : startButton
+                ? 'h-9'
+                : 'h-9 w-full min-w-0 justify-between font-normal',
+            className,
+          )}
         >
-          <span className="truncate">
-            {loading ? (
-              <Spinner aria-label="加载游戏列表中" />
-            ) : selected ? (
-              gameTitle(selected)
+          {startButton ? (
+            <>
+              <MonitorUpIcon />
+              {placeholder}
+            </>
+          ) : addButton ? (
+            loading ? (
+              <Spinner />
             ) : (
-              (unlinkedLabel ?? placeholder)
-            )}
-          </span>
-          <ChevronDown className="text-muted-foreground size-4" />
+              <Plus />
+            )
+          ) : (
+            <>
+              <span className="truncate">
+                {loading ? (
+                  <Spinner aria-label="加载游戏列表中" />
+                ) : selected ? (
+                  gameTitle(selected)
+                ) : (
+                  (unlinkedLabel ?? placeholder)
+                )}
+              </span>
+              <ChevronDown className="text-muted-foreground size-4" />
+            </>
+          )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
+      <PopoverContent
+        align={addButton || startButton ? 'end' : 'start'}
+        className={
+          addButton ? 'w-80 max-w-[calc(100vw-2rem)] p-0' : 'w-(--radix-popover-trigger-width) p-0'
+        }
+      >
         <Command>
           <CommandInput placeholder="搜索游戏名称" aria-label="搜索游戏名称" />
           <CommandList className="max-h-[min(18rem,calc(var(--radix-popover-content-available-height)-3rem))] overscroll-contain">
