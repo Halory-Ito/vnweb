@@ -1,11 +1,16 @@
 'use client'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { getAlbumDetails, type OstService } from '../lib/ost-utils'
 import { METING_ID_PATTERN } from '../meting-types'
-import { searchOstAlbumsPage } from '../ost-api'
+import {
+  listNeteaseSubscribedAlbumsPage,
+  listNeteaseUserPlaylistsPage,
+  searchOstAlbumsPage,
+} from '../ost-api'
 import { useOstCustomTracks } from './use-ost-custom-tracks'
 import { DEFAULT_OST_SEARCH_PAGE_SIZE, type OstSearchSession } from './use-ost-search-results'
 import { useEnabledPlatforms } from '@/hooks/use-enabled-platforms'
@@ -70,7 +75,7 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
     ? service
     : (availableServices[0]?.value ?? '')
   const [server, setServer] = useState<MetingServer>('netease')
-  const [mode, setMode] = useState<'search' | 'album'>('search')
+  const [mode, setMode] = useState<'search' | 'album' | 'playlist' | 'collection'>('search')
   const [searchSession, setSearchSession] = useState<OstSearchSession | null>(null)
   const [showResults, setShowResults] = useState(false)
   const [trackPickerOpen, setTrackPickerOpen] = useState(false)
@@ -135,7 +140,11 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
     Boolean(activeService) &&
     (mode === 'search'
       ? keyword.length > 0 && keyword.length <= 200
-      : ids.length > 0 && !hasInvalidIds)
+      : mode === 'album'
+        ? ids.length > 0 && !hasInvalidIds
+        : mode === 'playlist' || mode === 'collection'
+          ? !keyword || validId.test(keyword)
+          : false)
 
   const loadAlbums = useMutation({
     mutationFn: async (
@@ -151,8 +160,13 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
         if (current !== version.current) return
         try {
           const details = await getAlbumDetails(activeService, id)
-          if (!details.songs.length) throw new Error('专辑没有曲目')
-          loaded.push({ ...details, name: name || details.name, cover: cover || details.cover })
+          if (!details.songs.length) throw new Error('没有可导入的曲目')
+          loaded.push({
+            ...details,
+            name: name || details.name,
+            cover: cover || details.cover,
+            sourceRef: id,
+          })
         } catch {
           failed.push(label)
         }
@@ -160,7 +174,7 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
       if (current !== version.current) return
       setAlbums(loaded)
       if (failed.length) {
-        toast.error(`${failed.length} 张专辑读取失败`, { description: failed.join('、') })
+        toast.error(`${failed.length} 项读取失败`, { description: failed.join('、') })
       }
     },
   })
@@ -182,6 +196,7 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
         if (current !== version.current) return
         if (result.items.length > 0) {
           setSearchSession({
+            kind: 'album',
             service: platform,
             id: ++searchSessionId.current,
             keyword: targetKeyword,
@@ -198,7 +213,94 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
     },
   })
 
-  const isBusy = search.isPending || loadAlbums.isPending || customTracks.isUploadingAudio
+  const listPlaylists = useMutation({
+    mutationFn: async () => {
+      const current = ++version.current
+      if (!activeService) return
+      const platform = activeService === 'enhanced-api' ? 'enhanced' : 'meting'
+      const targetUid = keyword
+      setAlbums([])
+      setSearchSession(null)
+      try {
+        const result = await listNeteaseUserPlaylistsPage({
+          uid: targetUid,
+          service: platform,
+          page: 1,
+          pageSize: DEFAULT_OST_SEARCH_PAGE_SIZE,
+        })
+        if (current !== version.current) return
+        if (result.items.length > 0) {
+          setSearchSession({
+            kind: 'playlist',
+            service: platform,
+            id: ++searchSessionId.current,
+            keyword: targetUid,
+            initialPage: result,
+            fetchedAt: Date.now(),
+          })
+          setShowResults(true)
+        } else {
+          toast.info('未找到歌单')
+        }
+      } catch (error) {
+        if (current !== version.current) return
+        const message =
+          isAxiosError<{ error?: unknown }>(error) &&
+          typeof error.response?.data?.error === 'string'
+            ? error.response.data.error
+            : '读取歌单失败，请稍后重试'
+        toast.error(message)
+      }
+    },
+  })
+
+  const listCollections = useMutation({
+    mutationFn: async () => {
+      const current = ++version.current
+      if (!activeService) return
+      const platform = activeService === 'enhanced-api' ? 'enhanced' : 'meting'
+      const targetUid = keyword
+      setAlbums([])
+      setSearchSession(null)
+      try {
+        const result = await listNeteaseSubscribedAlbumsPage({
+          uid: targetUid,
+          service: platform,
+          page: 1,
+          pageSize: DEFAULT_OST_SEARCH_PAGE_SIZE,
+        })
+        if (current !== version.current) return
+        if (result.items.length > 0) {
+          setSearchSession({
+            kind: 'collection',
+            service: platform,
+            id: ++searchSessionId.current,
+            keyword: targetUid,
+            initialPage: result,
+            fetchedAt: Date.now(),
+          })
+          setShowResults(true)
+        } else {
+          toast.info('未找到收藏的专辑')
+        }
+      } catch (error) {
+        if (current !== version.current) return
+        const message =
+          isAxiosError<{ error?: unknown }>(error) &&
+          typeof error.response?.data?.error === 'string'
+            ? error.response.data.error
+            : '读取收藏专辑失败，请稍后重试'
+        toast.error(message)
+      }
+    },
+  })
+
+  const isBusy =
+    search.isPending ||
+    listPlaylists.isPending ||
+    listCollections.isPending ||
+    loadAlbums.isPending ||
+    customTracks.isUploadingAudio
   const isCustomCreate = !editingItem && createTab === 'custom'
   const parsedGameId = form.gameId === '' ? -1 : Number(form.gameId)
   const hasValidGameId = Number.isInteger(parsedGameId) && parsedGameId >= 0
@@ -213,11 +315,14 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
   const runSearch = () => {
     if (!canSearch || isBusy) return
     if (mode === 'search') search.mutate()
+    else if (mode === 'playlist') listPlaylists.mutate()
+    else if (mode === 'collection') listCollections.mutate()
     else loadAlbums.mutate(ids.map((id) => ({ id: `${server}:album:${id}`, label: id })))
   }
 
   const changeSearchInput = (value: string) => {
-    if (mode === 'album' && albums.length) resetResults()
+    if ((mode === 'album' || mode === 'playlist' || mode === 'collection') && albums.length)
+      resetResults()
     setForm((previous) => ({ ...previous, searchKeyword: value }))
   }
 
@@ -262,10 +367,11 @@ export function useOstForm({ open, editingItem, onSubmit }: OstFormDialogProps) 
 
     onSubmit({
       gameId,
-      albums: albums.map(({ name, cover, source, songs }) => ({
+      albums: albums.map(({ name, cover, source, sourceRef, songs }) => ({
         name: name.trim(),
         cover: cover.trim(),
         resource: source,
+        sourceRef,
         songs,
       })),
     })

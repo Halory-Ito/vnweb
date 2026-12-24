@@ -1,17 +1,22 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
-import { searchOstAlbumsPage, type OstAlbumSearchPage } from '../ost-api'
+import {
+  searchOstAlbumsPage,
+  type OstAlbumSearchPage,
+  type OstPlaylistSearchPage,
+} from '../ost-api'
 
 import type { UnifiedSearchResult } from '../types'
 
 export const DEFAULT_OST_SEARCH_PAGE_SIZE = 10
 
 export type OstSearchSession = {
+  kind: 'album' | 'playlist' | 'collection'
   service: 'enhanced' | 'meting'
   id: number
   keyword: string
-  initialPage: OstAlbumSearchPage
+  initialPage: OstAlbumSearchPage | OstPlaylistSearchPage
   fetchedAt: number
 }
 
@@ -24,6 +29,7 @@ export function useOstSearchResults(session: OstSearchSession, open: boolean) {
   const [pageSize, setPageSize] = useState(session.initialPage.pageSize)
   const [selected, setSelected] = useState<UnifiedSearchResult[]>([])
   const scrollRef = useRef<HTMLDivElement>(null)
+  const enabled = open && session.kind === 'album' && Boolean(session.keyword)
 
   const isInitialQuery =
     page === session.initialPage.page && pageSize === session.initialPage.pageSize
@@ -32,7 +38,7 @@ export function useOstSearchResults(session: OstSearchSession, open: boolean) {
     queryKey: ['ost-album-search', session.id, session.service, session.keyword, page, pageSize],
     queryFn: ({ signal }) =>
       searchOstAlbumsPage(session.keyword, { page, pageSize, service: session.service }, signal),
-    enabled: open && Boolean(session.keyword),
+    enabled,
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
     ...(isInitialQuery

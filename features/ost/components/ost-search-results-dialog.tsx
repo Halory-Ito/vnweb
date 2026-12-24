@@ -1,25 +1,17 @@
-import { ImageIcon, Loader2Icon } from 'lucide-react'
+import { Loader2Icon } from 'lucide-react'
 
+import { useOstPlaylistResults } from '../hooks/use-ost-playlist-results'
 import { type OstSearchSession, useOstSearchResults } from '../hooks/use-ost-search-results'
+import { OstSearchResultsTable } from './ost-search-results-table'
 import { Pagination } from '@/components/custom-pagination'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from '@/components/ui/dialog'
-import {
-  Table,
-  TableHeader,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-} from '@/components/ui/table'
-import { cn } from '@/lib/utils'
 
 import type { UnifiedSearchResult } from '../types'
 
@@ -34,28 +26,27 @@ export function OstSearchResultsDialog({
   onOpenChange: (open: boolean) => void
   onSelect: (albums: UnifiedSearchResult[]) => void
 }) {
-  const {
-    page,
-    pageSize,
-    total,
-    totalPages,
-    showPagination,
-    pageResults,
-    isFetching,
-    isError,
-    retry,
-    selected,
-    isSelected,
-    scrollRef,
-    changePage,
-    changePageSize,
-    toggleAlbum,
-    reset,
-  } = useOstSearchResults(session, open)
+  const isPlaylist = session.kind === 'playlist'
+  const isLibrary = session.kind !== 'album'
+  const albumState = useOstSearchResults(session, open)
+  const playlistState = useOstPlaylistResults(session, open)
+  const selected = isLibrary ? playlistState.selected : albumState.selected
+  const isFetching = isLibrary ? playlistState.isFetching : albumState.isFetching
   const close = () => {
-    reset()
+    albumState.reset()
+    playlistState.reset()
     onOpenChange(false)
   }
+  const playlistUser = isLibrary ? playlistState.user : undefined
+  const title = isPlaylist
+    ? playlistUser?.nickname
+      ? `${playlistUser.nickname} 的歌单`
+      : '歌单列表'
+    : session.kind === 'collection'
+      ? playlistUser?.nickname
+        ? `${playlistUser.nickname} 收藏的专辑`
+        : '收藏的专辑'
+      : '搜索结果'
 
   return (
     <Dialog open={open} onOpenChange={(value) => (value ? onOpenChange(value) : close())}>
@@ -65,7 +56,7 @@ export function OstSearchResultsDialog({
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <span>搜索结果</span>
+            <span>{title}</span>
             {isFetching ? (
               <Loader2Icon
                 className="text-muted-foreground size-4 animate-spin"
@@ -74,83 +65,52 @@ export function OstSearchResultsDialog({
             ) : null}
           </DialogTitle>
         </DialogHeader>
-        <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-          <Table className="table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-12">选择</TableHead>
-                <TableHead className="w-14 sm:w-16">封面</TableHead>
-                <TableHead>专辑名称</TableHead>
-                <TableHead className="w-1/4 sm:w-1/3">艺术家</TableHead>
-                <TableHead className="w-16 text-right">曲目数</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className={cn(isFetching && 'opacity-60 transition-opacity')}>
-              {isError ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center">
-                    <div className="flex flex-col items-center gap-3">
-                      <span className="text-muted-foreground text-sm">加载搜索结果失败</span>
-                      <Button type="button" variant="outline" size="sm" onClick={retry}>
-                        重试
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : pageResults.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground py-8 text-center text-sm">
-                    当前页暂无更多专辑
-                  </TableCell>
-                </TableRow>
-              ) : (
-                pageResults.map((album) => (
-                  <TableRow className="enter-dialog" key={`${album.source}-${album.id}`}>
-                    <TableCell>
-                      <Checkbox
-                        aria-label={`选择 ${album.name}`}
-                        checked={isSelected(album)}
-                        onCheckedChange={(checked) => toggleAlbum(album, checked === true)}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      {album.cover ? (
-                        <img
-                          src={album.cover}
-                          alt={album.name}
-                          className="size-10 rounded-md border object-cover sm:size-12"
-                        />
-                      ) : (
-                        <ImageIcon className="text-muted-foreground size-5" />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="truncate" title={album.name}>
-                        {album.name}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="truncate" title={album.artist}>
-                        {album.artist || '-'}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">{album.songCount ?? '-'}</TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+        <div
+          ref={isLibrary ? playlistState.scrollRef : albumState.scrollRef}
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto"
+        >
+          <OstSearchResultsTable
+            isPlaylist={isPlaylist}
+            items={isLibrary ? playlistState.items : albumState.pageResults}
+            isFetching={isFetching}
+            isError={isLibrary ? playlistState.isError : albumState.isError}
+            emptyText={
+              isPlaylist ? '暂无歌单' : isLibrary ? '暂无收藏的专辑' : '当前页暂无更多专辑'
+            }
+            isSelected={isLibrary ? playlistState.isSelected : albumState.isSelected}
+            onToggle={isLibrary ? playlistState.toggleAlbum : albumState.toggleAlbum}
+            onRetry={isLibrary ? playlistState.retry : albumState.retry}
+          />
+          {isLibrary && playlistState.isFetchingNextPage ? (
+            <Loader2Icon
+              aria-label={isPlaylist ? '加载更多歌单' : '加载更多收藏专辑'}
+              className="text-muted-foreground mx-auto mt-3 size-5 animate-spin"
+            />
+          ) : isLibrary &&
+            (playlistState.isFetchNextPageError ||
+              (playlistState.hasNextPage && typeof IntersectionObserver === 'undefined')) ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="mx-auto mt-3 flex"
+              onClick={playlistState.loadMore}
+            >
+              {playlistState.isFetchNextPageError ? '重试加载' : '加载更多'}
+            </Button>
+          ) : isLibrary && playlistState.hasNextPage ? (
+            <div ref={playlistState.bottomRef} className="h-px" aria-hidden="true" />
+          ) : null}
         </div>
-        {showPagination ? (
+        {!isLibrary && albumState.showPagination ? (
           <Pagination
-            page={page}
-            pageSize={pageSize}
-            total={total}
-            totalPages={totalPages}
+            page={albumState.page}
+            pageSize={albumState.pageSize}
+            total={albumState.total}
+            totalPages={albumState.totalPages}
             itemUnit="张"
             itemName="专辑"
-            onPageChange={changePage}
-            onPageSizeChange={changePageSize}
+            onPageChange={albumState.changePage}
+            onPageSizeChange={albumState.changePageSize}
           />
         ) : null}
         <DialogFooter>

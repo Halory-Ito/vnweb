@@ -121,6 +121,64 @@ export async function getOstAlbumDetails(id: string): Promise<UnifiedAlbumDetail
   return response.data.data
 }
 
+export type OstPlaylistSearchPage = OstAlbumSearchPage & {
+  user: { id: string; nickname: string }
+}
+
+export async function listNeteaseSubscribedAlbumsPage(
+  params?: {
+    uid?: string
+    page?: number
+    pageSize?: number
+    service?: 'enhanced' | 'meting'
+  },
+  signal?: AbortSignal,
+): Promise<OstPlaylistSearchPage> {
+  const response = await api.request<{ data: OstPlaylistSearchPage }>({
+    method: 'GET',
+    url: '/ost/albums/subscribed',
+    params: {
+      uid: params?.uid ?? '',
+      service: params?.service,
+      ...(params?.page !== undefined ? { page: params.page } : {}),
+      ...(params?.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
+    },
+    signal,
+  })
+  return response.data.data
+}
+
+export async function listNeteaseUserPlaylistsPage(
+  params?: {
+    uid?: string
+    page?: number
+    pageSize?: number
+    service?: 'enhanced' | 'meting'
+  },
+  signal?: AbortSignal,
+): Promise<OstPlaylistSearchPage> {
+  const response = await api.request<{ data: OstPlaylistSearchPage }>({
+    method: 'GET',
+    url: '/ost/playlists',
+    params: {
+      uid: params?.uid ?? '',
+      service: params?.service,
+      ...(params?.page !== undefined ? { page: params.page } : {}),
+      ...(params?.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
+    },
+    signal,
+  })
+  return response.data.data
+}
+
+export async function getOstPlaylistDetails(id: string): Promise<UnifiedAlbumDetails> {
+  const response = await api.request<{ data: UnifiedAlbumDetails }>({
+    method: 'GET',
+    url: `/ost/playlists/${id}`,
+  })
+  return response.data.data
+}
+
 export async function fetchLyricTextApi(url: string, signal?: AbortSignal): Promise<string> {
   const legacy = getMetingMediaRef(url, 'lyric') || getMetingMediaRef(url, 'lrc')
   const path = legacy ? metingMediaPath(legacy.server, 'lyric', legacy.id) : url

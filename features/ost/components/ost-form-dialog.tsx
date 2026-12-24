@@ -65,12 +65,20 @@ export function OstFormDialog(props: OstFormDialogProps) {
                 {state.isBusy && !customTracks.isUploadingAudio && (
                   <p className="text-muted-foreground flex items-center gap-2 text-sm">
                     <Loader2Icon className="size-4 animate-spin" />
-                    <span className="sr-only">正在读取专辑...</span>
+                    <span className="sr-only">
+                      {state.mode === 'playlist'
+                        ? '正在读取歌单...'
+                        : state.mode === 'collection'
+                          ? '正在读取收藏专辑...'
+                          : '正在读取专辑...'}
+                    </span>
                   </p>
                 )}
                 {albums.length > 0 && (
                   <div className="flex flex-col gap-4 border-t pt-4">
-                    <p className="text-sm font-medium">待添加专辑（{albums.length}）</p>
+                    <p className="text-sm font-medium">
+                      {state.mode === 'playlist' ? '待添加歌单' : '待添加专辑'}（{albums.length}）
+                    </p>
                     {albums.map((album, index) => (
                       <OstAlbumFields
                         key={index}
@@ -129,7 +137,7 @@ export function OstFormDialog(props: OstFormDialogProps) {
           <Button onClick={() => void state.submit()} disabled={!state.isValid || isLocked}>
             <BusyLabel busy={isLocked}>
               {state.createTab === 'online' && albums.length > 1
-                ? `保存 ${albums.length} 张专辑`
+                ? `保存 ${albums.length} ${state.mode === 'playlist' ? '个歌单' : '张专辑'}`
                 : '保存'}
             </BusyLabel>
           </Button>

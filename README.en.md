@@ -69,7 +69,7 @@ Overview, characters, CGs, screenshots, trailers, soundtracks, journals, quotes,
 
 ### Soundtracks and videos
 
-- **Record shelf** · Import albums from NetEase Cloud Music or KHInsider, upload local audio with automatic `.lrc` matching, or build a custom album from tracks across albums. Albums don't have to be linked to a game.
+- **Record shelf** · Import albums from NetEase Cloud Music or KHInsider, or import a NetEase user's playlists. Upload local audio with automatic `.lrc` matching, or build a custom album from tracks across albums. Albums don't have to be linked to a game.
 - **Player** · Mini, floating, and full-screen immersive players with synchronized lyrics in the top bar and a play queue. Choose Meting or Enhanced API for NetEase playback.
 - **Trailers** · Find trailers by game title, Steam AppID, or store URL, or upload local videos. Organize them with custom categories and play them from a game's detail page.
 - **Video parsing** · After installing yt-dlp and FFmpeg on demand, parse Bilibili and YouTube links, pick a quality, download MP4, and load danmaku or live chat replay.

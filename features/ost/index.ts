@@ -27,5 +27,9 @@ export {
   searchOstAlbums,
   searchOstAlbumsPage,
   getOstAlbumDetails,
+  getOstPlaylistDetails,
+  listNeteaseUserPlaylistsPage,
+  listNeteaseSubscribedAlbumsPage,
   type OstAlbumSearchPage,
+  type OstPlaylistSearchPage,
 } from './ost-api'

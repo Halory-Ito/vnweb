@@ -1,7 +1,7 @@
 import dayjs from 'dayjs'
 
 import { parseMetingRef } from '../meting-types'
-import { getMetingDetails, getOstAlbumDetails } from '../ost-api'
+import { getMetingDetails, getOstAlbumDetails, getOstPlaylistDetails } from '../ost-api'
 
 import type { UnifiedAlbumDetails } from '../types'
 
@@ -18,9 +18,14 @@ export async function getAlbumDetails(
   ref: string | number,
 ): Promise<UnifiedAlbumDetails> {
   const input = parseMetingRef(String(ref))
-  if (input.type !== 'album') throw new Error('仅支持导入专辑，请选择专辑引用')
-  if (service === 'enhanced-api') {
-    return getOstAlbumDetails(input.id)
+  if (input.type !== 'album' && input.type !== 'playlist') {
+    throw new Error('仅支持导入专辑或歌单')
   }
-  return getMetingDetails(input)
+  const details =
+    service === 'enhanced-api'
+      ? input.type === 'playlist'
+        ? await getOstPlaylistDetails(input.id)
+        : await getOstAlbumDetails(input.id)
+      : await getMetingDetails(input)
+  return { ...details, sourceRef: `${input.server}:${input.type}:${input.id}` }
 }
