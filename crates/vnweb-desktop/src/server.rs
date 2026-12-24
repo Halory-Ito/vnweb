@@ -172,7 +172,8 @@ fn probe_health_endpoint(port: u16) -> bool {
     let _ = stream.set_read_timeout(Some(Duration::from_millis(800)));
     let _ = stream.set_write_timeout(Some(Duration::from_millis(800)));
 
-    let request = b"GET /api/settings/data HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n";
+    let request =
+        b"GET /api/settings/data HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n";
     if stream.write_all(request).is_err() {
         return false;
     }
@@ -242,6 +243,12 @@ impl ServerManager {
         }
 
         let mut cmd = Command::new(&paths.node_bin);
+        if env::var_os("NODE_COMPILE_CACHE").is_none() {
+            cmd.env(
+                "NODE_COMPILE_CACHE",
+                paths.data_dir.join("node-compile-cache"),
+            );
+        }
         cmd.arg(&server_js)
             .current_dir(&paths.app_dir)
             .env("VNWEB_APP_DIR", &paths.app_dir)
@@ -255,12 +262,9 @@ impl ServerManager {
         #[cfg(windows)]
         cmd.creation_flags(CREATE_NO_WINDOW);
 
-        let child = cmd.spawn().map_err(|e| {
-            format!(
-                "启动本地服务进程失败 ({}): {e}",
-                paths.node_bin.display()
-            )
-        })?;
+        let child = cmd
+            .spawn()
+            .map_err(|e| format!("启动本地服务进程失败 ({}): {e}", paths.node_bin.display()))?;
 
         #[cfg(windows)]
         let job = {

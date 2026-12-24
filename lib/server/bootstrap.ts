@@ -55,8 +55,7 @@ export async function ensureDataSettingsSeeded(): Promise<{
 export function ensureRuntimeInitialized(): Promise<void> {
   if (!globalForBootstrap.__vnwebRuntimeInitPromise) {
     globalForBootstrap.__vnwebRuntimeInitPromise = (async () => {
-      await ensureDataSettingsSeeded()
-      await ensureDatabaseMigrated()
+      await Promise.all([ensureDataSettingsSeeded(), ensureDatabaseMigrated()])
       await ensureGameTrackingSchema()
       await ensureScannerSchema()
     })().catch((error) => {
