@@ -5,6 +5,7 @@ import {
   HomeIcon,
   ImageIcon,
   MapIcon,
+  MonitorUpIcon,
   MusicIcon,
   ScanIcon,
   SettingsIcon,
@@ -23,6 +24,7 @@ export const primaryNavigation = [
   { title: 'CG', href: '/cg', icon: ImageIcon },
   { title: 'PV', href: '/pv', icon: VideoIcon },
   { title: 'OST', href: '/ost', icon: MusicIcon },
+  { title: '捕获', href: '/capture', icon: MonitorUpIcon },
   { title: '摘录', href: '/quote', icon: TextQuoteIcon },
 ]
 

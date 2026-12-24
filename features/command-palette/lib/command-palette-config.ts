@@ -10,6 +10,7 @@ import {
   InfoIcon,
   Link2Icon,
   MapIcon,
+  MonitorUpIcon,
   MusicIcon,
   PaletteIcon,
   ScanIcon,
@@ -103,6 +104,13 @@ export const NAVIGATION_COMMANDS: CommandNavItem[] = [
     href: '/ost',
     icon: MusicIcon,
     keywords: ['ost', 'music', '音乐'],
+  },
+  {
+    id: 'nav-capture',
+    label: '窗口捕获',
+    href: '/capture',
+    icon: MonitorUpIcon,
+    keywords: ['capture', 'screen', 'screenshot', '屏幕', '截图', '窗口'],
   },
   {
     id: 'nav-quote',
