@@ -19,15 +19,26 @@ export type ImageViewerViewState = {
   imageKey?: string
 }
 
-function fitImage(image: Size, viewport: Size, rotation: number) {
+type Viewport = Size & { cover?: boolean; contain?: boolean }
+
+function fitImage(image: Size, viewport: Viewport, rotation: number) {
+  if (
+    (viewport.cover || viewport.contain) &&
+    image.width > image.height &&
+    viewport.height > viewport.width
+  ) {
+    rotation += 90
+  }
   const sideways = rotation % 180 !== 0
   const width = sideways ? image.height : image.width
   const height = sideways ? image.width : image.height
-  const scale = Math.min(1, viewport.width / width, viewport.height / height)
-  return { scale, width: width * scale, height: height * scale }
+  const scale = viewport.cover
+    ? Math.max(viewport.width / width, viewport.height / height)
+    : Math.min(viewport.contain ? Infinity : 1, viewport.width / width, viewport.height / height)
+  return { rotation, scale, width: width * scale, height: height * scale }
 }
 
-function getPanLimits(image: Size, viewport: Size, view: View) {
+function getPanLimits(image: Size, viewport: Viewport, view: View) {
   const fit = fitImage(image, viewport, view.rotation)
   return {
     x: Math.max(0, (fit.width * view.zoom - viewport.width) / 2),
@@ -42,7 +53,7 @@ function clampOffset(offset: View['offset'], limits: View['offset']) {
   }
 }
 
-function changeZoom(view: View, amount: number, image: Size, viewport: Size): View {
+function changeZoom(view: View, amount: number, image: Size, viewport: Viewport): View {
   const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, view.zoom + amount))
   if (zoom === view.zoom) return view
   const next = { ...view, zoom }
@@ -69,10 +80,14 @@ export function useKeyedImageViewerView(imageKey: string): ImageViewerViewState 
   return { view, setView, imageKey }
 }
 
-export function useImageViewer({ view, setView, imageKey = '' }: ImageViewerViewState) {
+export function useImageViewer(
+  { view, setView, imageKey = '' }: ImageViewerViewState,
+  cover = false,
+  contain = false,
+) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ key: string; pointerId: number; x: number; y: number } | null>(null)
-  const [viewport, setViewport] = useState<Size>({ width: 0, height: 0 })
+  const [viewport, setViewport] = useState<Viewport>({ width: 0, height: 0 })
   const [loadedImage, setLoadedImage] = useState<(Size & { key: string }) | null>(null)
   const [draggingKey, setDraggingKey] = useState<string | null>(null)
   const [failedKey, setFailedKey] = useState<string | null>(null)
@@ -91,12 +106,12 @@ export function useImageViewer({ view, setView, imageKey = '' }: ImageViewerView
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return
       const { width, height } = entry.contentRect
-      setViewport({ width, height })
+      setViewport({ width, height, cover, contain })
       if (image && width && height) {
         setView((previous) => {
           const offset = clampOffset(
             previous.offset,
-            getPanLimits(image, { width, height }, previous),
+            getPanLimits(image, { width, height, cover, contain }, previous),
           )
           return offset.x === previous.offset.x && offset.y === previous.offset.y
             ? previous
@@ -106,7 +121,7 @@ export function useImageViewer({ view, setView, imageKey = '' }: ImageViewerView
     })
     observer.observe(element)
     return () => observer.disconnect()
-  }, [image, setView])
+  }, [image, setView, cover, contain])
 
   useEffect(() => {
     const element = viewportRef.current
@@ -166,11 +181,18 @@ export function useImageViewer({ view, setView, imageKey = '' }: ImageViewerView
   }
 
   return {
+    setPinchView(zoom: number, offset: View['offset']) {
+      if (!image || !ready) return
+      setView((previous) => {
+        const next = { ...previous, zoom: Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom)) }
+        return { ...next, offset: clampOffset(offset, getPanLimits(image, viewport, next)) }
+      })
+    },
     viewportRef,
     image,
     scale: fit?.scale ?? 0,
     zoom: view.zoom,
-    rotation: view.rotation,
+    rotation: fit?.rotation ?? view.rotation,
     offset,
     ready,
     canPan,
@@ -191,15 +213,21 @@ export function useImageViewer({ view, setView, imageKey = '' }: ImageViewerView
     handlePointerDown,
     handlePointerMove,
     handlePointerEnd,
-    handleLoad: (event: SyntheticEvent<HTMLImageElement>) => {
-      const { naturalWidth: width, naturalHeight: height } = event.currentTarget
-      if (width && height) {
-        setFailedKey((prev) => (prev === imageKey ? null : prev))
-        setLoadedImage({ key: imageKey, width, height })
-      } else {
-        setFailedKey(imageKey)
-      }
-    },
+    handleLoad: (event: SyntheticEvent<HTMLImageElement>) => measureImage(event.currentTarget),
+    measureImage,
     handleLoadError: () => setFailedKey(imageKey),
+  }
+
+  function measureImage({ naturalWidth: width, naturalHeight: height }: HTMLImageElement) {
+    if (width && height) {
+      setFailedKey((prev) => (prev === imageKey ? null : prev))
+      setLoadedImage((prev) =>
+        prev?.key === imageKey && prev.width === width && prev.height === height
+          ? prev
+          : { key: imageKey, width, height },
+      )
+    } else {
+      setFailedKey(imageKey)
+    }
   }
 }
