@@ -5,6 +5,7 @@ import path from 'node:path'
 import { readConfig } from '@/lib/server/config-rw'
 import { ensureDatabaseMigrated } from '@/lib/server/database-migrate'
 import { ensureGameTrackingSchema } from '@/lib/server/game-tracking-schema'
+import { ensureOstSchema } from '@/lib/server/ost-schema'
 import { getAssetsDir, getDataExampleDir, getDataSettingsDir } from '@/lib/server/runtime-paths.mjs'
 import { ensureScannerSchema } from '@/lib/server/scanner-schema'
 
@@ -58,6 +59,7 @@ export function ensureRuntimeInitialized(): Promise<void> {
       await Promise.all([ensureDataSettingsSeeded(), ensureDatabaseMigrated()])
       await ensureGameTrackingSchema()
       await ensureScannerSchema()
+      await ensureOstSchema()
     })().catch((error) => {
       globalForBootstrap.__vnwebRuntimeInitPromise = undefined
       throw error

@@ -71,6 +71,7 @@ export const GameOstTable = sqliteTable('game_ost', {
   name: text().notNull(), // ost名称
   cover: text().notNull(), // ost封面图片链接
   resource: text().default(''), // OST 曲目资源来源，如 khinsider、netease 等
+  sourceRef: text().default(''), // 在线导入引用，如 netease:album:123
   createdAt: text()
     .default('')
     .$defaultFn(() => dayjs().toString()), // 创建时间

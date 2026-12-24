@@ -1,11 +1,14 @@
-import { and, desc, eq, like, or } from 'drizzle-orm'
+import { and, desc, eq, like, or, sql } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 import fs from 'node:fs'
 import path from 'node:path'
 
 import { GameInfoTable, GameOstTable, GameOstSongsTable } from '@/db/schema'
 import { db } from '@/lib/drizzle'
+import { normalizeOstSourceRef } from '@/lib/ost-source-ref'
 import { api } from '@/lib/request-utils'
+import { findOstDuplicate } from '@/lib/server/ost-duplicate'
+import { ensureOstSchema } from '@/lib/server/ost-schema'
 import { cleanupUnusedOstAssets } from '@/lib/server/ost-storage'
 import { getAssetsDir, getLegacyPublicAssetsDir } from '@/lib/server/runtime-paths.mjs'
 
@@ -33,6 +36,7 @@ const parsePositiveNumber = (value: string | null) => {
 
 const getOstList = async (req: NextRequest) => {
   try {
+    await ensureOstSchema()
     const keyword = normalizeText(req.nextUrl.searchParams.get('keyword'))
     const gameId = parsePositiveNumber(req.nextUrl.searchParams.get('gameId'))
     const page = parsePositiveNumber(req.nextUrl.searchParams.get('page'))
@@ -75,9 +79,15 @@ const getOstList = async (req: NextRequest) => {
       .where(conditions.length > 0 ? and(...conditions) : undefined)
       .orderBy(desc(GameOstTable.id))
 
+    const sourceRows = await db.all<{ id: number; sourceRef?: string | null }>(
+      sql`SELECT id, sourceRef FROM game_ost`,
+    )
+    const sourceRefById = new Map(sourceRows.map((row) => [row.id, row.sourceRef ?? '']))
+
     const items = rows.map((row) => ({
       ...row,
       resource: row.resource ?? '',
+      sourceRef: sourceRefById.get(row.id) ?? '',
       gameName: row.gameName ?? '',
       gameNameCn: row.gameNameCn ?? '',
       gameCover: row.gameCover ?? '',
@@ -165,6 +175,7 @@ const downloadCoverToLocal = async (
 
 const createOst = async (req: NextRequest) => {
   try {
+    await ensureOstSchema()
     const payload = (await req.json().catch(() => null)) as
       | (Partial<OstCreateAlbum> & { gameId?: number })
       | { gameId?: number; albums: OstCreateAlbum[] }
@@ -198,21 +209,41 @@ const createOst = async (req: NextRequest) => {
       }
     }
 
+    const duplicateError = await findOstDuplicate(
+      albums.map((album) => ({
+        name: normalizeText(album.name),
+        sourceRef: album.sourceRef,
+        songs: album.songs,
+      })),
+    )
+    if (duplicateError) {
+      return NextResponse.json({ error: duplicateError }, { status: 409 })
+    }
+
     const now = new Date().toISOString()
     const items = await db.transaction(async (tx) => {
       const created = []
       for (const album of albums) {
-        const [item] = await tx
-          .insert(GameOstTable)
-          .values({
-            gameId,
-            name: normalizeText(album.name),
-            cover: normalizeText(album.cover),
-            resource: normalizeText(album.resource || 'khinsider'),
-            createdAt: now,
-            updatedAt: now,
-          })
-          .returning()
+        const albumName = normalizeText(album.name)
+        const albumCover = normalizeText(album.cover)
+        const albumResource = normalizeText(album.resource || 'khinsider')
+        const sourceRef = normalizeOstSourceRef(album.sourceRef)
+        await tx.run(
+          sql`INSERT INTO game_ost (gameId, name, cover, resource, sourceRef, createdAt, updatedAt)
+              VALUES (${gameId}, ${albumName}, ${albumCover}, ${albumResource}, ${sourceRef}, ${now}, ${now})`,
+        )
+        const inserted = await tx.all<{ id: number }>(sql`SELECT last_insert_rowid() AS id`)
+        const id = Number(inserted[0]?.id)
+        if (!Number.isInteger(id) || id <= 0) throw new Error('无法读取新建专辑 ID')
+        const item = {
+          id,
+          gameId,
+          name: albumName,
+          cover: albumCover,
+          resource: albumResource,
+          createdAt: now,
+          updatedAt: now,
+        }
 
         const validSongs = (album.songs ?? [])
           .map((song) => ({
@@ -231,7 +262,7 @@ const createOst = async (req: NextRequest) => {
         if (validSongs.length > 0) {
           await tx.insert(GameOstSongsTable).values(validSongs)
         }
-        created.push(item)
+        created.push({ ...item, sourceRef })
       }
       return created
     })

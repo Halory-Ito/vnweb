@@ -54,7 +54,7 @@ export interface UnifiedSearchResult {
   id: string | number
   name: string
   /** Khinsider 独有字段 */
-  type?: 'album' | 'soundtrack' | 'song'
+  type?: 'album' | 'soundtrack' | 'song' | 'playlist'
   /** Khinsider 独有字段 */
   year?: string
   /** Netease 独有字段 */
@@ -93,5 +93,6 @@ export interface UnifiedAlbumDetails {
   source: MusicSource
   name: string
   cover: string
+  sourceRef?: string
   songs: UnifiedSong[]
 }

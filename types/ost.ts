@@ -4,6 +4,7 @@ export type OstManageItem = {
   name: string
   cover: string
   resource: string
+  sourceRef?: string
   createdAt: string | null
   updatedAt: string | null
   gameName: string
@@ -38,6 +39,7 @@ export type OstCreateAlbum = {
   name: string
   cover: string
   resource?: string
+  sourceRef?: string
   songs?: OstSongInput[]
 }
 

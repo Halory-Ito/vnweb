@@ -27,7 +27,7 @@ export const fetchAlbumDetails = async (
       source === 'netease' ? 'enhanced-api' : 'meting-api',
       albumRef,
     )
-    return { ok: true, shortRef, details }
+    return { ok: true, shortRef, details: { ...details, sourceRef: albumRef } }
   } catch (error) {
     return {
       ok: false,
@@ -61,6 +61,7 @@ export const saveAlbumToGame = async (params: {
     name: params.details.name,
     cover: params.details.cover,
     resource: params.source,
+    sourceRef: params.details.sourceRef,
     songs,
   })
 
