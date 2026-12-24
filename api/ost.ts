@@ -9,14 +9,50 @@ import type {
   UploadedOstAudio,
 } from '@/types/ost'
 
-export const getOstManageList = async (params?: { keyword?: string; gameId?: number }) => {
+export type OstManageListPage = {
+  items: OstManageItem[]
+  total: number
+  page: number
+  pageSize: number
+  hasMore: boolean
+}
+
+export const getOstManageList = async (params?: {
+  keyword?: string
+  gameId?: number
+  page?: number
+  pageSize?: number
+}) => {
   const response = await api.get('/ost', {
     params: {
       keyword: params?.keyword ?? '',
       gameId: params?.gameId ?? undefined,
+      ...(params?.page !== undefined ? { page: params.page } : {}),
+      ...(params?.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
     },
   })
-  return (response.data as { data: { items: OstManageItem[] } }).data
+  return (response.data as { data: { items: OstManageItem[] } & Partial<OstManageListPage> }).data
+}
+
+export const getOstManageListPage = async (
+  params: {
+    keyword?: string
+    page: number
+    pageSize: number
+  },
+  signal?: AbortSignal,
+): Promise<OstManageListPage> => {
+  const response = await api.request<{ data: OstManageListPage }>({
+    method: 'GET',
+    url: '/ost',
+    signal,
+    params: {
+      keyword: params.keyword ?? '',
+      page: params.page,
+      pageSize: params.pageSize,
+    },
+  })
+  return response.data.data
 }
 
 export const getOstById = async (id: number) => {

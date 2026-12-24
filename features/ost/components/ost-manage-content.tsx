@@ -12,8 +12,6 @@ import type { OstItem } from '../types'
 
 type OstManageContentProps = {
   items: OstItem[]
-  page: number
-  pageDirection: number
   recordsPerTier: number
   tierCount: number
   selectedItem: OstItem | null
@@ -27,8 +25,6 @@ type OstManageContentProps = {
 
 export function OstManageContent({
   items,
-  page,
-  pageDirection,
   recordsPerTier,
   tierCount,
   selectedItem,
@@ -89,8 +85,8 @@ export function OstManageContent({
               key={index}
               tierIndex={index}
               count={recordsPerTier}
-              page={page}
-              pageDirection={pageDirection}
+              page={1}
+              pageDirection={0}
               items={tierItems}
               selectedId={selectedItem?.id ?? null}
               batchSelection={batchSelection}

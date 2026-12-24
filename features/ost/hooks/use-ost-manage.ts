@@ -1,17 +1,18 @@
 'use client'
 
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { useSetAtom } from 'jotai'
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 
 import {
   createOstManageAlbums,
   deleteOstManageItem,
-  getOstManageList,
+  getOstManageListPage,
   updateOstManageItem,
 } from '@/api'
 import { bgAtom } from '@/atom/global'
+import { useDebounce } from '@/hooks/use-debounce'
 import { api } from '@/lib/request-utils'
 import {
   getCurrentDeviceBackgroundImage,
@@ -44,21 +45,27 @@ const getDefaultSettingsBg = () => {
   return settings.lastGameBackgroundImage
 }
 
-const WIDE_RECORDS_PER_TIER = 10
-const NARROW_RECORDS_PER_TIER = 5
-const NARROW_SCREEN_QUERY = '(width < 768px)'
+const RECORDS_PER_TIER_QUERIES = [
+  ['(min-width: 1536px)', 10],
+  ['(min-width: 1280px)', 8],
+  ['(min-width: 1024px)', 7],
+  ['(min-width: 768px)', 6],
+  ['(min-width: 480px)', 5],
+] as const
+const DEFAULT_RECORDS_PER_TIER = 4
 
 function getDefaultRecordsPerTierSnapshot(): number {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return WIDE_RECORDS_PER_TIER
+    return DEFAULT_RECORDS_PER_TIER
   }
-  return window.matchMedia(NARROW_SCREEN_QUERY).matches
-    ? NARROW_RECORDS_PER_TIER
-    : WIDE_RECORDS_PER_TIER
+  for (const [query, count] of RECORDS_PER_TIER_QUERIES) {
+    if (window.matchMedia(query).matches) return count
+  }
+  return DEFAULT_RECORDS_PER_TIER
 }
 
 function getServerDefaultRecordsPerTierSnapshot(): number {
-  return WIDE_RECORDS_PER_TIER
+  return 8
 }
 
 function subscribeDefaultRecordsPerTier(onStoreChange: () => void): () => void {
@@ -66,9 +73,15 @@ function subscribeDefaultRecordsPerTier(onStoreChange: () => void): () => void {
     return () => {}
   }
 
-  const mql = window.matchMedia(NARROW_SCREEN_QUERY)
-  mql.addEventListener('change', onStoreChange)
-  return () => mql.removeEventListener('change', onStoreChange)
+  const mediaQueries = RECORDS_PER_TIER_QUERIES.map(([query]) => window.matchMedia(query))
+  for (const mql of mediaQueries) {
+    mql.addEventListener('change', onStoreChange)
+  }
+  return () => {
+    for (const mql of mediaQueries) {
+      mql.removeEventListener('change', onStoreChange)
+    }
+  }
 }
 
 export function useOstManage() {
@@ -87,26 +100,25 @@ export function useOstManage() {
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [keywordInput, setKeywordInputState] = useState('')
-  const [page, setPage] = useState(1)
-  const [pageDirection, setPageDirection] = useState(0)
+  const keyword = useDebounce(keywordInput.trim(), 300)
   const defaultRecordsPerTier = useSyncExternalStore(
     subscribeDefaultRecordsPerTier,
     getDefaultRecordsPerTierSnapshot,
     getServerDefaultRecordsPerTierSnapshot,
   )
-  const [customRecordsPerTier, setCustomRecordsPerTier] = useState<number | null>(null)
-  const recordsPerTier = customRecordsPerTier ?? defaultRecordsPerTier
-  const [tierCount, setTierCountState] = useState(2)
-  const pageSize = recordsPerTier * tierCount
+  const recordsPerTier = defaultRecordsPerTier
+  const pageSize = recordsPerTier * 2
+  const scrollRef = useRef<HTMLDivElement>(null)
 
-  const {
-    data: ostData,
-    isLoading,
-    isRefetching,
-  } = useQuery({
-    queryKey: ['ost-manage'],
-    queryFn: () => getOstManageList(),
+  const query = useInfiniteQuery({
+    queryKey: ['ost-manage', keyword, pageSize],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      getOstManageListPage({ keyword, page: pageParam, pageSize }, signal),
+    getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.page + 1 : undefined),
   })
+  const isLoading = query.isLoading
+  const isRefetching = query.isRefetching && !query.isFetchingNextPage
 
   useEffect(() => {
     const syncCovers = async () => {
@@ -119,26 +131,40 @@ export function useOstManage() {
     void syncCovers()
   }, [])
 
-  const allItems = useMemo(() => {
-    const raw = ostData?.items ?? []
-    const kw = keywordInput.trim().toLowerCase()
-    const filtered = kw
-      ? raw.filter(
-          (item) =>
-            item.name.toLowerCase().includes(kw) ||
-            item.gameName?.toLowerCase().includes(kw) ||
-            item.gameNameCn?.toLowerCase().includes(kw),
-        )
-      : raw
-    return transformItems(filtered)
-  }, [keywordInput, ostData?.items])
-
-  const total = allItems.length
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const currentPage = Math.min(page, totalPages)
   const items = useMemo(
-    () => allItems.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [allItems, currentPage, pageSize],
+    () => transformItems(query.data?.pages.flatMap((page) => page.items) ?? []),
+    [query.data],
+  )
+  const total = query.data?.pages[0]?.total ?? 0
+  const tierCount = Math.max(1, Math.ceil(items.length / recordsPerTier) || 1)
+  const { fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } = query
+
+  const loadMore = useCallback(() => {
+    if (hasNextPage && !isFetching) void fetchNextPage({ cancelRefetch: false })
+  }, [fetchNextPage, hasNextPage, isFetching])
+
+  const bottomRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (
+        !node ||
+        !hasNextPage ||
+        isFetching ||
+        isFetchNextPageError ||
+        typeof IntersectionObserver === 'undefined'
+      )
+        return
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting || !node.isConnected) return
+          observer.disconnect()
+          loadMore()
+        },
+        { root: scrollRef.current, rootMargin: '0px 0px 160px' },
+      )
+      observer.observe(node)
+      return () => observer.disconnect()
+    },
+    [hasNextPage, isFetchNextPageError, isFetching, loadMore],
   )
 
   const selectedItem = useMemo(
@@ -167,26 +193,7 @@ export function useOstManage() {
 
   const setKeywordInput = useCallback((value: string) => {
     setKeywordInputState(value)
-    setPageDirection(0)
-    setPage(1)
   }, [])
-
-  const setRecordsPerTier = useCallback((count: number) => {
-    setCustomRecordsPerTier(count)
-    setPageDirection(0)
-    setPage(1)
-  }, [])
-
-  const setTierCount = useCallback((count: number) => {
-    setTierCountState(count)
-    setPageDirection(0)
-    setPage(1)
-  }, [])
-
-  const changePage = (nextPage: number) => {
-    setPageDirection(Math.sign(nextPage - currentPage))
-    setPage(nextPage)
-  }
 
   const openCreateDialog = useCallback(() => {
     setEditingItem(null)
@@ -263,17 +270,16 @@ export function useOstManage() {
   return {
     keywordInput,
     setKeywordInput,
-    page: currentPage,
-    pageDirection: page === currentPage ? pageDirection : 0,
-    pageSize,
     recordsPerTier,
     tierCount,
     total,
-    totalPages,
-    setPage: changePage,
-    setRecordsPerTier,
-    setTierCount,
     items,
+    scrollRef,
+    bottomRef,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    loadMore,
     selectedItem,
     selectItem,
     isLoading,

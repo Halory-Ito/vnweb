@@ -35,6 +35,8 @@ const getOstList = async (req: NextRequest) => {
   try {
     const keyword = normalizeText(req.nextUrl.searchParams.get('keyword'))
     const gameId = parsePositiveNumber(req.nextUrl.searchParams.get('gameId'))
+    const page = parsePositiveNumber(req.nextUrl.searchParams.get('page'))
+    const pageSize = parsePositiveNumber(req.nextUrl.searchParams.get('pageSize'))
 
     const conditions = []
 
@@ -81,6 +83,20 @@ const getOstList = async (req: NextRequest) => {
       gameCover: row.gameCover ?? '',
       gameBg: row.gameBg ?? '',
     }))
+
+    if (page && pageSize) {
+      const size = Math.min(pageSize, 100)
+      const start = (page - 1) * size
+      return NextResponse.json({
+        data: {
+          items: items.slice(start, start + size),
+          total: items.length,
+          page,
+          pageSize: size,
+          hasMore: start + size < items.length,
+        },
+      })
+    }
 
     return NextResponse.json({
       data: {

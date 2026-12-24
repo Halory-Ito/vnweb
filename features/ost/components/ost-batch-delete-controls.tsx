@@ -26,7 +26,7 @@ export function OstBatchDeleteControls({
         已选 {batch.selectedIds.size} 张
       </span>
       <Button type="button" variant="outline" disabled={!hasItems} onClick={batch.togglePage}>
-        {batch.allOnPageSelected ? '取消本页全选' : '全选本页'}
+        {batch.allOnPageSelected ? '取消全选已加载' : '全选已加载'}
       </Button>
       <Button type="button" variant="outline" onClick={batch.exit}>
         退出多选
