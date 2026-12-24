@@ -60,12 +60,14 @@ export const getGameRuntimeById = async (id: number) => {
   return (response.data as { data: GameRuntime }).data
 }
 
-export const launchGameById = async (id: number, exePath?: string) => {
+export const launchGameById = async (id: number, exePath?: string, captureWindow = false) => {
   const response = await api.post(`/game/${id}/launch`, {
     exePath,
+    captureWindow,
   })
   return response.data as {
     data: {
+      captureKey?: string
       exePath: string
       iconPath: string
       magpie?: MagpieLaunchResult

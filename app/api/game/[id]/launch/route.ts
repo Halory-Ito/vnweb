@@ -12,6 +12,7 @@ import { isLocalGameRequest } from '@/lib/server/game-launch-security'
 import { tryLockGameSave } from '@/lib/server/game-save-lock'
 import { startTrackingGame } from '@/lib/server/game-tracker'
 import { ensureGameTrackingSchema } from '@/lib/server/game-tracking-schema'
+import { issueCaptureKey } from '@/lib/server/game-window-capture'
 import { launchMagpieIfEnabled } from '@/lib/server/magpie-launcher'
 import { getAssetsDir } from '@/lib/server/runtime-paths.mjs'
 import extractIconFromExe from '@/win/extract-icon'
@@ -201,6 +202,10 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
       data: {
         exePath: finalExePath,
         iconPath: iconPublicPath,
+        captureKey:
+          spawnedPid && 'captureWindow' in payload && payload.captureWindow === true
+            ? issueCaptureKey(spawnedPid)
+            : undefined,
         magpie,
       },
     })
