@@ -14,6 +14,7 @@ import {
   SelectItem,
   SelectValue,
 } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
 
 function PvVideo({
   children,
@@ -98,11 +99,13 @@ export function PvFilePlayer({
           ))}
           {!levels.length && (
             <SelectItem disabled value="empty">
-              {online.qualities.isError
-                ? '读取失败，请重新打开'
-                : online.qualities.isFetching
-                  ? '正在读取…'
-                  : '暂无其他清晰度'}
+              {online.qualities.isError ? (
+                '读取失败，请重新打开'
+              ) : online.qualities.isFetching ? (
+                <Spinner aria-label="正在读取清晰度" />
+              ) : (
+                '暂无其他清晰度'
+              )}
             </SelectItem>
           )}
         </SelectGroup>
@@ -115,12 +118,7 @@ export function PvFilePlayer({
         <div className="m-auto p-4 text-center text-sm" role="status">
           {online.error ||
             (online.loading ? (
-              <>
-                <span aria-hidden="true" className="inline-block text-xl motion-safe:animate-pulse">
-                  (｡•ᴗ•｡)っ …
-                </span>
-                <span className="mt-2 block">正在加载视频…</span>
-              </>
+              <Spinner className="size-6" aria-label="正在加载视频" />
             ) : (
               '此链接无法播放，请打开原始链接。'
             ))}

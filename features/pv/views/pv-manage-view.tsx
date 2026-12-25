@@ -9,6 +9,7 @@ import { PvSearchToolbar } from '../components/pv-search-toolbar'
 import { usePvManage } from '../hooks/use-pv-manage'
 import { Button } from '@/components/ui/button'
 import { SkeletonTransition } from '@/components/ui/skeleton-transition'
+import { Spinner } from '@/components/ui/spinner'
 
 import type { PvMetadata } from '@/types/pv'
 
@@ -80,9 +81,7 @@ export function PvManageView() {
           />
         </SkeletonTransition>
         {pv.query.isFetchingNextPage && (
-          <div role="status" className="py-3 text-center text-sm">
-            正在加载…
-          </div>
+          <Spinner className="mx-auto my-3 size-5" aria-label="正在加载" />
         )}
         {pv.hasMore &&
           !pv.query.isFetching &&

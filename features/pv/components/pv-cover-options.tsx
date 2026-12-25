@@ -5,17 +5,13 @@ import { usePvCoverOptions } from '../hooks/use-pv-cover-options'
 import { pvCoverOptions } from '../lib/pv-cover-options'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
 
 type Props = { url: string; original?: string; selected?: string; onSelect: (src: string) => void }
 
 function Choices({ url, original, selected, onSelect }: Props) {
   const options = usePvCoverOptions(url, original)
-  if (!options)
-    return (
-      <p role="status" className="p-2 text-sm">
-        正在读取封面尺寸…
-      </p>
-    )
+  if (!options) return <Spinner className="mx-auto my-3 size-5" aria-label="正在读取封面尺寸" />
   if (!options.length)
     return (
       <p role="status" className="p-2 text-sm">

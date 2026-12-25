@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectTrigger,
@@ -19,6 +20,7 @@ import {
   SelectValue,
   SelectItem,
 } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
 
 export function PvVideoSearch(props: SearchProps) {
   const {
@@ -57,7 +59,7 @@ export function PvVideoSearch(props: SearchProps) {
           <DialogTitle>搜索视频</DialogTitle>
         </DialogHeader>
         {isLoading ? (
-          <p role="status">正在加载平台…</p>
+          <Spinner className="mx-auto my-3 size-5" aria-label="正在加载平台" />
         ) : hasPlatformLoadError ? (
           <Button variant="outline" onClick={() => void retryPlatformLoad()}>
             重试加载平台
@@ -110,7 +112,7 @@ export function PvVideoSearch(props: SearchProps) {
                 className="h-9"
                 disabled={!input.trim() || (query.isFetching && input.trim() === keyword)}
               >
-                {query.isLoading ? '搜索中…' : '搜索'}
+                <BusyLabel busy={query.isLoading}>搜索</BusyLabel>
               </Button>
             </form>
             {error && !query.isFetchNextPageError && (
@@ -137,9 +139,7 @@ export function PvVideoSearch(props: SearchProps) {
                     className="col-span-full flex min-h-1 items-center justify-center gap-2 text-sm"
                   >
                     {query.isFetchingNextPage ? (
-                      <span role="status" className="py-3">
-                        加载中…
-                      </span>
+                      <Spinner className="mx-auto my-3 size-5" aria-label="加载中" />
                     ) : (
                       (query.isFetchNextPageError ||
                         typeof IntersectionObserver === 'undefined') && (

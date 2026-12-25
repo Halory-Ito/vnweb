@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { BusyLabel } from '@/components/ui/loading'
+import { Spinner } from '@/components/ui/spinner'
 
 export function PvCategoryManager({
   active,
@@ -57,7 +58,7 @@ export function PvCategoryManager({
             </Button>
           </DialogFooter>
         ) : c.options.isLoading ? (
-          <p role="status">正在加载分类…</p>
+          <Spinner className="mx-auto my-3 size-5" aria-label="正在加载分类" />
         ) : c.options.isError ? (
           <Button variant="outline" onClick={() => void c.options.refetch()}>
             重试加载分类

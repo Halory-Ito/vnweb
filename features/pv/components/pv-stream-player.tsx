@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
 
 import type { ReactNode } from 'react'
 
@@ -40,12 +41,7 @@ export function PvStreamPlayer({
         流媒体播放失败，请打开原始链接。
       </p>
     )
-  if (!stream.manifest)
-    return (
-      <p role="status" className="m-auto text-sm">
-        正在解析视频…
-      </p>
-    )
+  if (!stream.manifest) return <Spinner className="m-auto size-6" aria-label="正在解析视频" />
   return (
     <PvVideoPlayer setVideo={stream.setVideo} onDuration={onDuration}>
       {online && (

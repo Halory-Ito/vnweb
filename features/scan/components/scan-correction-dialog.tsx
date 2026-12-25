@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 
 import type { ScanCorrection, ScanErrorItem } from '../types'
 
@@ -95,7 +96,7 @@ export function ScanCorrectionDialog({ item, provider, disabled, onRetry }: Prop
               取消
             </Button>
             <Button type="submit" disabled={!canSubmit}>
-              {disabled ? '识别中…' : '修改后重试'}
+              <BusyLabel busy={disabled}>修改后重试</BusyLabel>
             </Button>
           </DialogFooter>
         </form>

@@ -10,6 +10,7 @@ import {
   AlertDialogAction,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { BusyLabel } from '@/components/ui/loading'
 
 export function VideoToolsUninstall({
   disabled,
@@ -29,7 +30,7 @@ export function VideoToolsUninstall({
           className="ml-auto h-9"
           disabled={disabled || removing}
         >
-          {removing ? '卸载中…' : '卸载'}
+          <BusyLabel busy={removing}>卸载</BusyLabel>
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>

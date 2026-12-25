@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BusyLabel } from '@/components/ui/loading'
 import {
   Select,
   SelectTrigger,
@@ -150,7 +151,7 @@ function DownloadForm({ input, close }: { input: DownloadSource; close: () => vo
                 </div>
               ) : (
                 <p role="status" className="text-sm">
-                  {d.loadingCover ? '正在读取封面…' : '暂无可用封面'}
+                  {d.loadingCover ? <Spinner aria-label="正在读取封面" /> : '暂无可用封面'}
                 </p>
               ))}
           </div>
@@ -167,8 +168,9 @@ function DownloadForm({ input, close }: { input: DownloadSource; close: () => vo
             </Button>
           </DialogClose>
           <Button type="submit" disabled={!d.valid}>
-            {d.pending ? <Spinner /> : <Download />}
-            {d.pending ? '正在准备…' : '开始下载'}
+            <BusyLabel busy={d.pending}>
+              <Download /> 开始下载
+            </BusyLabel>
           </Button>
         </DialogFooter>
       </form>

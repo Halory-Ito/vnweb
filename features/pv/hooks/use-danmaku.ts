@@ -18,10 +18,9 @@ export function useDanmaku(url: string) {
     refetchOnWindowFocus: false,
   })
   const status = isAxiosError(query.error) ? query.error.response?.status : 0
-  const message = !enabled
-    ? ''
-    : query.isLoading
-      ? '正在加载弹幕…'
+  const message =
+    !enabled || query.isLoading
+      ? ''
       : status === 413
         ? '弹幕文件超过 16 MB'
         : status === 409
@@ -38,6 +37,7 @@ export function useDanmaku(url: string) {
     toggle,
     options,
     setOptions,
+    loading: enabled && query.isLoading,
     message,
     items: enabled ? query.data : undefined,
     retry: query.isError ? () => void query.refetch() : undefined,

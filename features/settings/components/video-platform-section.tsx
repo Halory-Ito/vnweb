@@ -9,6 +9,7 @@ import { VideoProbeProgress } from './video-probe-progress'
 import { VideoToolsUninstall } from './video-tools-uninstall'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { BusyLabel } from '@/components/ui/loading'
 import { Progress } from '@/components/ui/progress'
 import {
   Select,
@@ -17,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
 
 export function VideoPlatformSection({
   bilibili,
@@ -96,7 +98,7 @@ export function VideoPlatformSection({
           重试检测
         </Button>
       ) : !status.data ? (
-        <p>检测中…</p>
+        <Spinner className="mx-auto my-3 size-5" aria-label="检测中" />
       ) : !status.data.supported ? (
         <p>目前仅支持 Windows x64</p>
       ) : progress || (install.isPending && !status.data.versions) ? (
@@ -172,7 +174,7 @@ export function VideoPlatformSection({
             className="h-9"
             disabled={!url.trim() || probe.isPending}
           >
-            {probe.isPending ? '解析中…' : '测试解析'}
+            <BusyLabel busy={probe.isPending}>测试解析</BusyLabel>
           </Button>
         </form>
       )}

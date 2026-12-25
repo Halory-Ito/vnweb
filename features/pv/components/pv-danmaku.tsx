@@ -6,6 +6,7 @@ import { usePlayerScreen } from '../hooks/use-pv-fullscreen'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { Slider } from '@/components/ui/slider'
+import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 
 const controls = [
@@ -56,6 +57,7 @@ export function DanmakuSettings() {
           显示弹幕
           <Switch checked={enabled} onCheckedChange={toggle} />
         </label>
+        {state.loading && <Spinner aria-label="正在加载弹幕" />}
         {message && (
           <div role="status" className="text-muted-foreground flex items-center justify-between">
             {message}
