@@ -1,6 +1,6 @@
 'use client'
 
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { useAtomValue } from 'jotai'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -13,6 +13,8 @@ import { useDebounce } from '@/hooks/use-debounce'
 
 import type { CharacterFoldersSort, CharacterGameFolder } from '@/types/character'
 
+const CHARACTER_FOLDERS_PAGE_SIZE = 24
+
 export function useCharacterFolders() {
   const queryClient = useQueryClient()
   const showNsfw = useAtomValue(showNsfwAtom)
@@ -20,60 +22,68 @@ export function useCharacterFolders() {
   const [keywordInput, setKeywordInput] = useState('')
   const debouncedKeyword = useDebounce(keywordInput.trim(), 250)
   const [sort, setSort] = useState<CharacterFoldersSort>('count_desc')
-  const [pageSize, setPageSize] = useState(12)
-
-  const currentFilterKey = `${showNsfw}:${debouncedKeyword}:${sort}`
-  const [pageState, setPageState] = useState<{ key: string; page: number }>({
-    key: currentFilterKey,
-    page: 1,
-  })
 
   const [syncTarget, setSyncTarget] = useState<CharacterGameFolder | null>(null)
   const [clearTarget, setClearTarget] = useState<CharacterGameFolder | null>(null)
   const [isClearing, setIsClearing] = useState(false)
   const [importDialogOpen, setImportDialogOpen] = useState(false)
 
-  const rawPage = pageState.key === currentFilterKey ? pageState.page : 1
-  const foldersQuery = useQuery({
-    queryKey: ['character-folders', showNsfw, debouncedKeyword, sort, rawPage, pageSize],
-    queryFn: ({ signal }) =>
+  const foldersQuery = useInfiniteQuery({
+    queryKey: ['character-folders', 'pages', showNsfw, debouncedKeyword, sort],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
       getCharacterFoldersApi({
-        page: rawPage,
-        pageSize,
+        page: pageParam,
+        pageSize: CHARACTER_FOLDERS_PAGE_SIZE,
         signal,
         includeNsfw: showNsfw,
         keyword: debouncedKeyword || undefined,
         sort,
       }),
+    getNextPageParam: (lastPage, pages) => {
+      const loaded = pages.reduce((sum, page) => sum + page.items.length, 0)
+      const total = lastPage.total ?? loaded
+      return loaded < total ? pages.length + 1 : undefined
+    },
   })
 
-  const pagedItems = useMemo(() => foldersQuery.data?.items ?? [], [foldersQuery.data])
-  const summary = foldersQuery.data?.summary ?? {
+  const items = useMemo(
+    () => foldersQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [foldersQuery.data],
+  )
+  const summary = foldersQuery.data?.pages[0]?.summary ?? {
     totalGames: 0,
     gamesWithCharacters: 0,
     totalCharacters: 0,
   }
+  const total = foldersQuery.data?.pages[0]?.total ?? items.length
 
-  const total = foldersQuery.data?.total ?? pagedItems.length
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const currentPage = Math.min(rawPage, totalPages)
+  const { fetchNextPage, hasNextPage, isFetching, isFetchNextPageError } = foldersQuery
 
-  const setPage = useCallback(
-    (nextPage: number) => {
-      setPageState({
-        key: currentFilterKey,
-        page: Math.max(1, Math.min(nextPage, totalPages)),
+  const loadMore = useCallback(() => {
+    if (hasNextPage && !isFetching) void fetchNextPage({ cancelRefetch: false })
+  }, [fetchNextPage, hasNextPage, isFetching])
+
+  const observeBottom = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (
+        !node ||
+        isFetching ||
+        isFetchNextPageError ||
+        typeof IntersectionObserver === 'undefined'
+      ) {
+        return
+      }
+      const observer = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting && node.isConnected) {
+          observer.disconnect()
+          loadMore()
+        }
       })
+      observer.observe(node)
+      return () => observer.disconnect()
     },
-    [currentFilterKey, totalPages],
-  )
-
-  const handlePageSizeChange = useCallback(
-    (nextSize: number) => {
-      setPageSize(nextSize)
-      setPageState({ key: currentFilterKey, page: 1 })
-    },
-    [currentFilterKey],
+    [isFetchNextPageError, isFetching, loadMore],
   )
 
   const invalidateFolders = useCallback(
@@ -111,26 +121,26 @@ export function useCharacterFolders() {
   }, [clearTarget, invalidateFolders])
 
   return {
-    items: pagedItems,
+    items,
     total,
     summary,
-    page: currentPage,
-    pageSize,
-    totalPages,
     keywordInput,
     setKeywordInput,
     sort,
     setSort,
-    setPage,
-    setPageSize: handlePageSizeChange,
     isLoading: foldersQuery.isLoading,
-    isRefetching: foldersQuery.isRefetching,
+    isRefetching: foldersQuery.isRefetching && !foldersQuery.isFetchingNextPage,
     isError: foldersQuery.isError,
     errorMessage: foldersQuery.error
       ? getCharacterErrorMessage(foldersQuery.error, '加载角色文件夹失败')
       : '',
     refetch: () => void foldersQuery.refetch(),
     hasActiveFilter: Boolean(debouncedKeyword),
+    hasNextPage,
+    isFetchingNextPage: foldersQuery.isFetchingNextPage,
+    isFetchNextPageError,
+    loadMore,
+    observeBottom,
     syncTarget,
     setSyncTarget,
     clearTarget,

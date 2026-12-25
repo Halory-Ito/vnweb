@@ -1,6 +1,8 @@
 'use client'
 
-import { Pagination } from '@/components/custom-pagination'
+import { Loader2Icon } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
 import { SkeletonTransition } from '@/components/ui/skeleton-transition'
 import { CharacterBatchImportDialog } from '@/features/character/components/character-batch-import-dialog'
 import { CharacterDeleteDialog } from '@/features/character/components/character-delete-dialog'
@@ -22,7 +24,7 @@ export function CharacterFoldersView() {
     : undefined
 
   return (
-    <div className="manage-content max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 pt-3 sm:p-5 sm:pt-4">
+    <div className="manage-content @container max-h-[100cqh] w-full space-y-5 overflow-x-hidden overflow-y-auto p-4 pt-3 sm:p-5 sm:pt-4">
       <CharacterFoldersToolbar
         keywordInput={folders.keywordInput}
         sort={folders.sort}
@@ -36,7 +38,7 @@ export function CharacterFoldersView() {
       <SkeletonTransition loading={folders.isLoading} hasEntrance>
         <CharacterFoldersGrid
           items={folders.items}
-          pageOffset={(folders.page - 1) * folders.pageSize}
+          pageOffset={0}
           isLoading={folders.isLoading}
           isRefetching={folders.isRefetching}
           isError={folders.isError}
@@ -49,18 +51,20 @@ export function CharacterFoldersView() {
         />
       </SkeletonTransition>
 
-      {folders.total > 0 ? (
-        <Pagination
-          page={folders.page}
-          pageSize={folders.pageSize}
-          total={folders.total}
-          totalPages={folders.totalPages}
-          itemUnit="个"
-          itemName="游戏文件夹"
-          pageSizeOptions={['8', '12', '16', '24', '48']}
-          onPageChange={folders.setPage}
-          onPageSizeChange={folders.setPageSize}
-        />
+      {folders.hasNextPage ? <div ref={folders.observeBottom} className="h-8" /> : null}
+
+      {folders.isFetchingNextPage ? (
+        <div role="status" className="flex justify-center py-2">
+          <Loader2Icon className="size-4 animate-spin" />
+          <span className="sr-only">正在加载更多角色文件夹</span>
+        </div>
+      ) : null}
+
+      {folders.hasNextPage &&
+      (folders.isFetchNextPageError || typeof IntersectionObserver === 'undefined') ? (
+        <Button variant="outline" className="mx-auto flex" onClick={folders.loadMore}>
+          {folders.isFetchNextPageError ? '重试加载' : '加载更多'}
+        </Button>
       ) : null}
 
       <CharacterSyncDialog

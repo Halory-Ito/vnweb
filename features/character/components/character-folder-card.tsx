@@ -36,6 +36,7 @@ import type { CharacterGameFolder } from '@/types/character'
 type CharacterFolderCardProps = {
   folder: CharacterGameFolder
   paletteColor?: string
+  eager?: boolean
   onSync: (folder: CharacterGameFolder) => void
   onClear: (folder: CharacterGameFolder) => void
 }
@@ -43,6 +44,7 @@ type CharacterFolderCardProps = {
 export function CharacterFolderCard({
   folder,
   paletteColor,
+  eager = false,
   onSync,
   onClear,
 }: CharacterFolderCardProps) {
@@ -78,6 +80,7 @@ export function CharacterFolderCard({
           <CharacterFolderCover
             gameCover={folder.gameCover}
             previewCharacters={folder.previewCharacters}
+            eager={eager}
           />
           <span className="flex min-w-0 items-center justify-between gap-1.5">
             <span className="truncate text-sm font-semibold" title={title}>

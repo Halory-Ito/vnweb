@@ -110,6 +110,7 @@ export function CharacterFoldersGrid({
           <CharacterFolderCard
             key={folder.gameId}
             folder={folder}
+            eager={index < 8}
             paletteColor={getFolderPaletteColor(
               palette,
               pageOffset + index,

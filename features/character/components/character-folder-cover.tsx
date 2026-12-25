@@ -3,14 +3,21 @@
 import { FolderIcon } from 'lucide-react'
 import { useCallback, useState } from 'react'
 
+import { LazyImage } from '@/components/lazy-image'
+
 import type { CharacterPreviewItem } from '@/types/character'
 
 type CharacterFolderCoverProps = {
   gameCover: string
   previewCharacters: CharacterPreviewItem[]
+  eager?: boolean
 }
 
-export function CharacterFolderCover({ gameCover, previewCharacters }: CharacterFolderCoverProps) {
+export function CharacterFolderCover({
+  gameCover,
+  previewCharacters,
+  eager = false,
+}: CharacterFolderCoverProps) {
   const [failedUrls, setFailedUrls] = useState<string[]>([])
 
   const markFailed = useCallback((url: string) => {
@@ -36,11 +43,10 @@ export function CharacterFolderCover({ gameCover, previewCharacters }: Character
             key={item.id}
             className="bg-muted relative aspect-3/4 min-w-0 overflow-hidden rounded-sm"
           >
-            <img
+            <LazyImage
               src={item.imageUrl}
               alt=""
-              loading="lazy"
-              referrerPolicy="no-referrer"
+              eager={eager}
               className="h-full w-full object-cover object-top"
               onError={() => markFailed(item.imageUrl)}
             />
@@ -48,11 +54,10 @@ export function CharacterFolderCover({ gameCover, previewCharacters }: Character
         ))
       ) : showGameCover ? (
         <span className="bg-muted relative aspect-3/4 min-w-0 overflow-hidden rounded-sm opacity-75">
-          <img
+          <LazyImage
             src={trimmedCover}
             alt=""
-            loading="lazy"
-            referrerPolicy="no-referrer"
+            eager={eager}
             className="h-full w-full object-cover"
             onError={() => markFailed(trimmedCover)}
           />

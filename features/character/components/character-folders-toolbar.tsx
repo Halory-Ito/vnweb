@@ -35,8 +35,8 @@ export function CharacterFoldersToolbar({
   onRefresh,
 }: CharacterFoldersToolbarProps) {
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div className="relative min-w-0 flex-1 lg:max-w-md">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="relative w-full min-w-0 sm:w-72">
         <Input
           className="pr-4 pl-10"
           placeholder="搜索游戏名 / 角色名..."
