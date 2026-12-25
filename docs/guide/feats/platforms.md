@@ -13,7 +13,7 @@ Metadata features write external platform data into the local library: release i
 | YMGal | Search entries, import collections, sync characters | Linking an account is required for collections |
 | Steam | Search entries, import Steam collection, sync playtime, read achievements | Steam credentials and account linking required |
 | SteamGridDB | Search covers, backgrounds, icons, logos | API credentials required |
-| Meting / Enhanced | NetEase Music and other audio sources for OST search and playback | Fill in fields as required by the source |
+| Meting / Enhanced | NetEase Music and other audio sources for OST search, playback, and track download | Fill in fields as required by the source |
 | Video parsing | PV parsing configuration on the platform settings page | Fill in fields as prompted |
 
 Public search and personal collection access may require different settings. If a collection is missing, confirm the account is linked and readable.
@@ -54,7 +54,7 @@ Updating metadata only changes metadata and keeps the existing executable path. 
 | Import Steam games or read playtime | Configure Steam credentials, link the account, then import collections or sync playtime from the corresponding entry |
 | Change cover, background, or icon | Configure SteamGridDB and use image selection or image search in game settings |
 | Sync characters | Under Related Characters in game details, choose Bangumi, VNDB, or YMGal and verify the game ID for that source |
-| Play NetEase Music tracks | Configure Meting or Enhanced in platform settings; test a playable album before batch import |
+| Play or download NetEase Music tracks | Configure Meting or Enhanced in platform settings. If Enhanced uses the local SDK, start the service first. Test a playable album before batch import |
 
 ## Image Search and External Source IDs
 

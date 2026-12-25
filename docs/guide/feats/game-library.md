@@ -13,10 +13,10 @@ The library manages games as entries: executable paths, play status, ratings, co
 3. Choose a metadata source. Sources must be enabled under **Settings → Platforms**.
 4. Select a scan mode based on the folder layout:
 
-| Mode | Use Case | Parameters |
-| --- | --- | --- |
-| Hierarchical Scan | Games are stored in subfolders at a fixed depth | Level `0`: each game is directly under the selected folder; level `1`: one extra publisher/series folder in between |
-| Executable Scan | Folder depths vary or install layouts are irregular | Finds executables inside the selected tree to identify games |
+| Mode              | Use Case                                            | Parameters                                                                                                          |
+| ----------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Hierarchical Scan | Games are stored in subfolders at a fixed depth     | Level `0`: each game is directly under the selected folder; level `1`: one extra publisher/series folder in between |
+| Executable Scan   | Folder depths vary or install layouts are irregular | Finds executables inside the selected tree to identify games                                                        |
 
 5. Add folders to exclude, such as caches, tool directories, or separately managed titles.
 6. Save and start the scan, then review new entries in the **Game Library**.
@@ -39,12 +39,12 @@ The library manages games as entries: executable paths, play status, ratings, co
 
 ## Organize and Filter
 
-- **Search**: use the toolbar search box to find games by name, alias, or developer.
-- **Filter**: filter by play status, developer, collection, and related fields.
+- **Search**: in grid layout, click the toolbar search icon, then find games by name, alias, or developer. The field collapses back to the icon when it loses focus with an empty keyword.
+- **Filter**: click the toolbar filter icon to filter by play status, developer, collection, and related fields.
 - **Collections**: right-click a game in the library sidebar to open the collection menu and pick an existing collection or create one (e.g. "Play This Year"). A game can belong to multiple collections.
 - **Layout**: switch among folders, list, grid, and mixed views. Lists suit browsing by name; grids highlight covers.
 - **Grouping**: group games by developer.
-- **Sorting**: sort by name, rating, playtime, last launch time, and more.
+- **Sorting**: click the toolbar sort icon to sort by name, rating, playtime, last launch time, and more.
 
 ## Play Status and Rating
 

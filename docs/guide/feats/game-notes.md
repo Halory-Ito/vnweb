@@ -21,6 +21,10 @@ Characters, quotes, and memories are stored per game and each has a global page 
 
 If the cast looks wrong, return to the game's character sync settings and check the source and game ID.
 
+### Browse Character Folders
+
+Open **Characters** in the sidebar to see game folders that already have characters. Search by game name or character name; scroll to the bottom to load more. The folder grid adjusts to the page width.
+
 ### Batch Import
 
 1. Open the global **Characters** page from the sidebar and start batch import.

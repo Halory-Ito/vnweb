@@ -40,8 +40,28 @@ PV playback uses the built-in player rather than the official Bilibili or YouTub
 
 - Open an album and click a track to play.
 - The global player supports the queue, playback modes, and lyrics.
-- Use **Add Song** in the album to add a track manually with a title, audio URL, and lyrics.
+- The album toolbar provides search, **Reset**, **Add from Other OST**, and **Add Song**. The last three are icon-only buttons; hover to see the name.
+- Use **Add Song** in the album to add a track manually with a title, audio URL or local audio file, and lyrics. For multiple files and matching lyrics by the same filename, use **Local Import** on the game details page.
+- The game details **OST** tab lists albums and tracks. Track rows also support play, lyrics, and download.
 - Batch import and track conversion are available.
+
+### Download a Track
+
+1. Open the album, or open the game's **OST** tab and enter an album.
+2. Hover a track row and click the download icon. Tracks without an audio URL do not show this button.
+3. The dialog first checks which qualities the track can actually provide and lists only those options. It defaults to the quality set in platform settings; if that quality is unavailable, it selects the highest remaining option.
+4. Change the filename if needed, choose a quality, and click **Start Download**.
+5. If quality detection fails, click **Reload Qualities** and try again.
+
+| Source | Available qualities |
+| --- | --- |
+| NetEase Enhanced | Qualities this track actually supports, such as Standard, Extra High, Lossless, Hi-Res, High-definition Audio, Surround, Master, and Immersive Surround |
+| Meting | Qualities this track can actually provide. NetEase tracks list Standard, Extra High, Lossless, and similar options when Enhanced is available; otherwise only distinct returned bitrates such as 128 / 192 / 320 kbps, plus lossless when the source actually provides it |
+| Local file or direct audio URL | Original quality |
+
+If Enhanced is unavailable, NetEase tracks fall back to Meting bitrates. If Meting is also unavailable, the original stream is saved. A quality that is silently downgraded to a lower one is omitted from the list.
+
+The saved file uses the actual audio format, for example `.flac` for lossless. Chinese titles are kept in the filename. MP3 files receive ID3 tags; FLAC files receive Vorbis comments and a cover image. Tags include title, artist, album, track number, lyrics, and album cover. Other formats are saved as the original audio. Lyrics come from the stored lyric text or file first, then from the audio source. The album cover is used first.
 
 ### Local Import
 
@@ -64,9 +84,10 @@ In the game's CG folder, click **Import CG** and choose a source:
 
 ### Browse and Manage
 
-1. Filter by category or change the sort order after importing.
-2. Click a thumbnail to open the gallery; use the arrows or start the slideshow.
-3. Use **Batch Management** to multi-select and organize images together.
+1. Open **CG** in the sidebar to see game folders that already have CG. Search by game name, CG name, or category; scroll to the bottom to load more. The folder grid adjusts to the page width.
+2. Filter by category or change the sort order after importing.
+3. Click a thumbnail to open the gallery; use the arrows or start the slideshow.
+4. Use **Batch Management** to multi-select and organize images together.
 
 ## Window Capture
 
@@ -105,3 +126,6 @@ While waiting for the first frame, select the open game window manually or use t
 | Window capture cannot start | Allow screen sharing, then pick a screen or window in the system picker |
 | Imported tracks do not play | Check audio source settings in platform settings and try a known-working track |
 | A manually added song does not play | Verify the audio URL; lyrics can come from an LRC file or pasted text |
+| A track download fails | Confirm the track has an audio URL, then check Meting or Enhanced in platform settings. Start the local SDK first if that mode is selected. If Enhanced is unavailable, download falls back to Meting or the original quality |
+| The download dialog has no higher qualities | The list shows only qualities this track can actually provide. If Meting downgrades a higher bitrate, that option is omitted. If Enhanced is unavailable, NetEase tracks usually keep only the bitrates that actually come back |
+| The downloaded file has no lyrics or cover | Confirm the track has saved lyrics and the album has a cover. Only MP3 and FLAC receive tags; other formats are saved as the original audio |

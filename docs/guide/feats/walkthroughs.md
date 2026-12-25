@@ -4,9 +4,13 @@
 
 Walkthroughs track progress as **walkthrough → route → ending → step**. Each step can be ticked, unticked, or reset, and pages compute completion percentages per route and ending.
 
+## Browse and Search
+
+Open **Walkthroughs** in the sidebar to see imported walkthroughs. Click the toolbar search icon, then type a keyword to filter by walkthrough name, game name, or route, ending, and step text. The field collapses back to the icon when it loses focus with an empty keyword. Scroll to the bottom of the list to load more entries.
+
 ## Import a Walkthrough
 
-Add the game to your library first, then open **Walkthroughs → Import Walkthrough**:
+Add the game to your library first, then click the **Import Walkthrough** icon in the toolbar:
 
 1. Select the target game.
 2. Import by one of the following:
@@ -38,4 +42,4 @@ Enable **Spoiler Protection** under **Settings → General** to hide unopened ro
 
 ## Export
 
-Select entries in the walkthrough list and use the export action in the interface to export them.
+Click the **Export Walkthrough** icon in the toolbar to save walkthroughs to a file or copy them to the clipboard. With no selection, export covers every walkthrough in the current search results. With a selection, only the selected entries are exported. After selecting entries in the list, the bottom toolbar can run the same export.

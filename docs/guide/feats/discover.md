@@ -8,29 +8,29 @@ The **Discover** page browses and searches external game databases. Entries can 
 
 Enable at least one external game database platform under **Settings → Platforms**:
 
-| Platform | Description |
-| --- | --- |
-| VNDB | Visual novel database |
-| Bangumi | Bangumi anime/game entry database |
-| Steam | Steam store entries |
-| YMGal | YMGal galgame database |
+| Platform | Description                       |
+| -------- | --------------------------------- |
+| VNDB     | Visual novel database             |
+| Bangumi  | Bangumi anime/game entry database |
+| Steam    | Steam store entries               |
+| YMGal    | YMGal galgame database            |
 
 When no platform is enabled, the page links to platform settings.
 
 ## Search and Filter
 
 1. Open **Discover** in the sidebar and choose a platform in the top-left of the toolbar.
-2. Enter a keyword or browse the rankings directly.
-3. Filter options differ by platform:
+2. Click the toolbar search icon, then enter a keyword, or browse the rankings directly. The field collapses back to the icon when it loses focus with an empty keyword.
+3. The toolbar **Filter** icon opens the filter panel. Options differ by platform:
 
-| Platform | Sort Options | Main Filters |
-| --- | --- | --- |
-| VNDB | Rating rank, popularity, recently released, title (plus relevance with a keyword) | Tags, release date range, rating range, minimum votes, language, original language, platform, length, development status |
-| Bangumi | Rank, score, popularity | Tags, meta tags, date range, rating range, rank range |
-| Steam | Top sellers, top rated, new releases | Tags, language, platform, minimum reviews, discounted, free only |
-| YMGal | Latest entries | Language |
+| Platform | Sort Options                                                                      | Main Filters                                                                                                             |
+| -------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| VNDB     | Rating rank, popularity, recently released, title (plus relevance with a keyword) | Tags, release date range, rating range, minimum votes, language, original language, platform, length, development status |
+| Bangumi  | Rank, score, popularity                                                           | Tags, meta tags, date range, rating range, rank range                                                                    |
+| Steam    | Top sellers, top rated, new releases                                              | Tags, language, platform, minimum reviews, discounted, free only                                                         |
+| YMGal    | Latest entries                                                                    | Language                                                                                                                 |
 
-4. The **No Image Mode** switch on the right hides covers and shows text only.
+4. The display-mode button on the right shows the current mode icon and toggles on click. Cover mode shows artwork; no-image mode hides covers and shows text only.
 5. Results load incrementally; scroll down to load more.
 
 ## Details and Import

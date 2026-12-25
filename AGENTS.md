@@ -75,6 +75,10 @@ export function actionObjectApi() {
 
 如果遇到修复错误的任务，优先查看 `errors.md`，每修复一个错误，就要将该错误从`errors.md`中删除
 
+# 文档风格
+
+采用工程文档的风格
+
 
 <!-- BEGIN:nextjs-agent-rules -->
 
