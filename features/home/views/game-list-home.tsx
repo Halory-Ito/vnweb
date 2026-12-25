@@ -4,10 +4,12 @@ import { useMemo } from 'react'
 import { GameHomeActions } from '../components/game-home-actions'
 import LibraryFolderContextMenu from '../components/library-folder-context-menu'
 import { useGameHome } from '../hooks/use-game-home'
-import { GameHeaderControls } from '@/features/game'
-import { GameSidebarContent } from '@/features/game'
-import { useGameSidebar } from '@/features/game'
-import { useLibraryScrollRestoration } from '@/features/game'
+import {
+  GameHeaderControls,
+  GameSidebarContent,
+  useGameSidebar,
+  useLibraryScrollRestoration,
+} from '@/features/game'
 import { gameLibraryGroupAtom } from '@/lib/settings/game-library-group'
 
 export default function GameListHome() {

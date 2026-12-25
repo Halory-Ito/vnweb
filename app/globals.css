@@ -229,38 +229,45 @@
   filter: blur(var(--app-glass-blur));
   scale: 1.08;
   transform-origin: center;
-  will-change: opacity, transform;
 }
 
 .app-bg-image-layer-enter-center-fade {
+  will-change: opacity, transform;
   animation: app-bg-center-fade-in 420ms ease-out;
 }
 
 .app-bg-image-layer-exit-center-fade {
+  will-change: opacity, transform;
   animation: app-bg-center-fade-out 420ms ease-out;
 }
 
 .app-bg-image-layer-enter-cross-fade {
+  will-change: opacity;
   animation: app-bg-cross-fade-in 420ms ease-out;
 }
 
 .app-bg-image-layer-exit-cross-fade {
+  will-change: opacity;
   animation: app-bg-cross-fade-out 420ms ease-out;
 }
 
 .app-bg-image-layer-enter-slide-up {
+  will-change: opacity, transform;
   animation: app-bg-slide-up-in 420ms ease-out;
 }
 
 .app-bg-image-layer-exit-slide-up {
+  will-change: opacity, transform;
   animation: app-bg-slide-up-out 420ms ease-out;
 }
 
 .app-bg-image-layer-enter-zoom-fade {
+  will-change: opacity, transform;
   animation: app-bg-zoom-fade-in 420ms ease-out;
 }
 
 .app-bg-image-layer-exit-zoom-fade {
+  will-change: opacity, transform;
   animation: app-bg-zoom-fade-out 420ms ease-out;
 }
 

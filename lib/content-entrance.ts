@@ -41,6 +41,7 @@ function animateCards(grid: HTMLElement | null, fadeOnly: boolean) {
       { duration: 180, delay: Math.min(index * 12, 72), easing, fill: 'backwards' },
     )
     animations.push(animation)
+    if (fadeOnly) return
     // 已缓存或在入场期间就绪的图片跟随卡片呈现，只有慢图单独淡入。
     for (const image of card.querySelectorAll('img')) {
       if (image.complete) continue

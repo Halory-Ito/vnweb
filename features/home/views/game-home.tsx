@@ -2,31 +2,38 @@
 
 import { useAtomValue } from 'jotai'
 import { AlertCircle, ArrowLeftIcon } from 'lucide-react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useDeferredValue } from 'react'
 
+import AllGame from '../components/all-game'
 import GameHomeEmptyState from '../components/empty-home'
-import { GameHomeActions } from '../components/game-home-actions'
-import LibraryFolders from '../components/library-folders'
+import GameHomeSkeleton, { GroupedSkeleton } from '../components/home-skeleton'
 import { useGameHome } from '../hooks/use-game-home'
 import { getLibraryFolderTitle, resolveLibraryRouteParams } from '../lib/library-grouping'
-import GameListHome from './game-list-home'
 import { getGameCardList } from '@/api'
 import { gameSearchAtom } from '@/atom/global'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty'
 import { BusyLabel } from '@/components/ui/loading'
 import { SkeletonTransition } from '@/components/ui/skeleton-transition'
-import { GameHeaderControls } from '@/features/game'
-import { useLibraryScrollRestoration } from '@/features/game'
-import AllGame from '@/features/home/components/all-game'
-import GameHomeSkeleton, { GroupedSkeleton } from '@/features/home/components/home-skeleton'
+import { GameHeaderControls, useLibraryScrollRestoration } from '@/features/game'
 import { useGameStatusNames } from '@/hooks/use-game-status-names'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { gameLibraryGridDisplayAtom } from '@/lib/settings/game-library-grid-display'
 import { gameLibraryGroupAtom } from '@/lib/settings/game-library-group'
 import { gameLibraryLayoutAtom } from '@/lib/settings/game-library-layout'
+
+const GameListHome = dynamic(() => import('./game-list-home'), {
+  loading: () => <GameHomeSkeleton />,
+})
+const LibraryFolders = dynamic(() => import('../components/library-folders'), {
+  loading: () => <GroupedSkeleton sections={false} />,
+})
+const GameHomeActions = dynamic(() =>
+  import('../components/game-home-actions').then((mod) => mod.GameHomeActions),
+)
 
 export type SelectableGameProps = {
   selectedGameIds: string[]
@@ -76,12 +83,15 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
     foldersOnly: showGroupedFolders && !showSections,
     showGameFilters: !showGroupedFolders,
     keyword,
+    needCollections: showGroupedFolders,
   })
   const loading =
     home.gameCardsQuery.isPending || (showGroupedFolders && home.collectionsQuery.isPending)
   const failed =
     home.gameCardsQuery.isLoadingError ||
     (showGroupedFolders && home.collectionsQuery.isLoadingError)
+  const refetching =
+    home.gameCardsQuery.isRefetching || (showGroupedFolders && home.collectionsQuery.isRefetching)
   const scrollKey = `grid:${hybrid ? 'hybrid' : 'grid'}:${gridDisplay}:${groupBy}:${activeFolder ?? ''}:${keyword}`
   const scrollContainerRef = useLibraryScrollRestoration({
     scrollKey,
@@ -98,15 +108,13 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
         <Button
           type="button"
           variant="outline"
-          disabled={home.gameCardsQuery.isRefetching || home.collectionsQuery.isRefetching}
+          disabled={refetching}
           onClick={() => {
             void home.gameCardsQuery.refetch()
             if (showGroupedFolders) void home.collectionsQuery.refetch()
           }}
         >
-          <BusyLabel busy={home.gameCardsQuery.isRefetching || home.collectionsQuery.isRefetching}>
-            重新加载
-          </BusyLabel>
+          <BusyLabel busy={refetching}>重新加载</BusyLabel>
         </Button>
         <Button asChild>
           <Link href="/scan">前往扫描游戏</Link>
@@ -186,7 +194,7 @@ function GameGridHome({ hybrid }: { hybrid: boolean }) {
         </Empty>
       )}
 
-      {!loading && <GameHomeActions home={home} />}
+      {!loading && home.hasActions ? <GameHomeActions home={home} /> : null}
     </div>
   )
 }

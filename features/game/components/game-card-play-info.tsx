@@ -1,4 +1,5 @@
 import { CalendarDaysIcon, Clock3Icon } from 'lucide-react'
+import { memo } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -12,7 +13,7 @@ function formatLastRunDate(value: string) {
   return `${year}-${month}-${day}`
 }
 
-export default function GameCardPlayInfo({
+export default memo(function GameCardPlayInfo({
   playTime,
   lastRunAt,
   selectionMode,
@@ -43,4 +44,4 @@ export default function GameCardPlayInfo({
       </div>
     </div>
   )
-}
+})

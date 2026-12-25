@@ -35,6 +35,7 @@ export function useGameHome({
   showGameFilters,
   listGameIds,
   keyword,
+  needCollections = true,
 }: {
   groupBy: LibraryGroup
   folderKey?: string
@@ -42,6 +43,7 @@ export function useGameHome({
   showGameFilters: boolean
   listGameIds?: string[]
   keyword: string
+  needCollections?: boolean
 }) {
   const queryClient = useQueryClient()
   const [storedSelectedGameIds, setSelectedGameIds] = useAtom(selectedGameIdsAtom)
@@ -61,7 +63,10 @@ export function useGameHome({
   const [newCollectionName, setNewCollectionName] = useState('')
 
   const gameCardsQuery = useQuery(gameLibraryCardsQuery(showNsfw))
-  const collectionsQuery = useQuery(gameLibraryCollectionsQuery)
+  const collectionsQuery = useQuery({
+    ...gameLibraryCollectionsQuery,
+    enabled: needCollections || storedSelectedGameIds.length > 0,
+  })
 
   const gameCards = gameCardsQuery.data ?? []
   const collections = collectionsQuery.data ?? []
@@ -273,6 +278,13 @@ export function useGameHome({
     selectedGameIds,
     selectionMode: selectedGameIds.length > 0,
     selectedCount: selectedGameIds.length,
+    hasActions:
+      selectedGameIds.length > 0 ||
+      deleteConfirmOpen ||
+      deleteCollectionsConfirmOpen ||
+      createCollectionOpen ||
+      metadataDialogOpen ||
+      mergeDialogOpen,
     selectedCollectionIds,
     isAddingToCollection,
     isDeletingGames,

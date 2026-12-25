@@ -1,5 +1,7 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,10 +23,13 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { BusyLabel } from '@/components/ui/loading'
-import { GameBulkUpdateMetadataDialog } from '@/features/game'
-import { GameMergeDialog } from '@/features/game'
 
 import type { GameCardsData } from '../views/game-home'
+
+const GameBulkUpdateMetadataDialog = dynamic(() =>
+  import('@/features/game').then((mod) => mod.GameBulkUpdateMetadataDialog),
+)
+const GameMergeDialog = dynamic(() => import('@/features/game').then((mod) => mod.GameMergeDialog))
 
 type HomeActionDialogsProps = {
   selectedGameIds: string[]
@@ -170,21 +175,25 @@ export function HomeActionDialogs({
         </DialogContent>
       </Dialog>
 
-      <GameBulkUpdateMetadataDialog
-        open={metadataDialogOpen}
-        onOpenChange={onMetadataDialogOpenChange}
-        gameIds={selectedGameIds}
-      />
+      {metadataDialogOpen ? (
+        <GameBulkUpdateMetadataDialog
+          open={metadataDialogOpen}
+          onOpenChange={onMetadataDialogOpenChange}
+          gameIds={selectedGameIds}
+        />
+      ) : null}
 
-      <GameMergeDialog
-        open={mergeDialogOpen}
-        onOpenChange={onMergeDialogOpenChange}
-        gameIds={selectedGameIds}
-        gameNames={Object.fromEntries(
-          selectedGameIds.map((id) => [id, gameCards.find((g) => g.id === id)?.title || id]),
-        )}
-        onMergeComplete={onClearSelection}
-      />
+      {mergeDialogOpen ? (
+        <GameMergeDialog
+          open={mergeDialogOpen}
+          onOpenChange={onMergeDialogOpenChange}
+          gameIds={selectedGameIds}
+          gameNames={Object.fromEntries(
+            selectedGameIds.map((id) => [id, gameCards.find((g) => g.id === id)?.title || id]),
+          )}
+          onMergeComplete={onClearSelection}
+        />
+      ) : null}
     </>
   )
 }

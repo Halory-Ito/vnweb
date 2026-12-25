@@ -3,7 +3,11 @@
 import { useReducedMotion } from 'motion/react'
 import { useCallback, useRef } from 'react'
 
-import { getGameCoverLayoutId, markGameCoverTransition } from '../lib/game-cover-transition'
+import {
+  getActiveGameCoverTransition,
+  getGameCoverLayoutId,
+  markGameCoverTransition,
+} from '../lib/game-cover-transition'
 import { armLibraryScrollRestore } from '../lib/library-scroll-restoration'
 import { useGameDetailPrefetch } from './use-game-detail-prefetch'
 
@@ -31,6 +35,8 @@ export function useGameCardTransition({
     useGameDetailPrefetch(id, gameHref, isDetailLink)
   const layoutId = isDetailLink ? getGameCoverLayoutId(id, layoutScope) : undefined
   const sharedLayoutId = reduceMotion ? undefined : layoutId
+  const isReturningTransition =
+    Boolean(sharedLayoutId) && getActiveGameCoverTransition(id)?.layoutId === sharedLayoutId
 
   function prefetchDetail() {
     if (!isDetailLink) return
@@ -59,6 +65,7 @@ export function useGameCardTransition({
 
   return {
     sharedLayoutId,
+    isReturningTransition,
     isDetailLink,
     prefetchDetail,
     scheduleDetail: () => schedulePrefetch(prefetchDetail),

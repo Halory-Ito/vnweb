@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 
 import { GAME_GRID_CLASS } from './game-home-grid'
 import { WindowedGrid } from '@/components/windowed-grid'
@@ -13,7 +13,7 @@ function SelectableGameGrid({
   onToggleSelect,
   layoutScope,
 }: SelectableGameProps & { games: GameCardsData; layoutScope?: string }) {
-  const selectedIds = new Set(selectedGameIds)
+  const selectedIds = useMemo(() => new Set(selectedGameIds), [selectedGameIds])
 
   return (
     <WindowedGrid items={games} className={GAME_GRID_CLASS} windowClassName="[&_h3]:min-h-10">
@@ -21,7 +21,7 @@ function SelectableGameGrid({
         <GameCard
           key={game.id}
           {...game}
-          coverPriority={layoutScope || index >= 4 ? undefined : index === 0 ? 'high' : 'eager'}
+          coverPriority={layoutScope || index >= 8 ? undefined : index < 2 ? 'high' : 'eager'}
           layoutScope={layoutScope}
           isSelected={selectedIds.has(game.id)}
           showSelection

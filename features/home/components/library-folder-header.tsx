@@ -18,7 +18,7 @@ export default function LibraryFolderHeader({
   className?: string
 }) {
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)}>
+    <div className={cn('flex items-center gap-2', className)}>
       <Button asChild variant="outline" size="icon" aria-label="返回游戏库">
         <Link href="/game/home">
           <ArrowLeftIcon />

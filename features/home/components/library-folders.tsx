@@ -61,6 +61,7 @@ export default function LibraryFolders({
                 <LibraryFolderCard
                   key={folder.href}
                   {...folder}
+                  eager={index < 6}
                   logo={folder.canSetLogo ? logos?.[folder.href] : undefined}
                   paletteColor={getFolderPaletteColor(palette, index, paletteMode, folder.href)}
                 />
@@ -121,6 +122,7 @@ export default function LibraryFolders({
                 {...folder}
                 canSetLogo
                 localLogoOnly
+                eager={groupedFolders.length + index < 6}
                 logo={logos?.[folder.href]}
                 paletteColor={getFolderPaletteColor(
                   palette,

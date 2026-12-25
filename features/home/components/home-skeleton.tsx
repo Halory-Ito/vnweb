@@ -46,12 +46,12 @@ export default function GameHomeSkeleton() {
           <Skeleton className="h-9 w-full sm:max-w-72" />
           <Skeleton className="h-6 w-24" />
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 [html[data-initial-view=folders]_&]:hidden [html[data-initial-view=grid]_&]:p-3 [html[data-initial-view=sections]_&]:hidden">
+        <div className="flex items-center justify-between gap-2 [html[data-initial-view=folders]_&]:hidden [html[data-initial-view=grid]_&]:p-3 [html[data-initial-view=sections]_&]:hidden">
           <Skeleton className="h-7 w-40" />
-          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-            <Skeleton className="h-9 min-w-44 flex-1 sm:w-56 sm:flex-none" />
-            <Skeleton className="h-9 w-20" />
-            <Skeleton className="h-9 w-20" />
+          <div className="flex items-center gap-2">
+            <Skeleton className="size-9" />
+            <Skeleton className="size-9" />
+            <Skeleton className="size-9" />
           </div>
         </div>
         <div className="hidden [html[data-initial-view=folders]_&]:block">

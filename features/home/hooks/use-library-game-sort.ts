@@ -2,37 +2,26 @@ import { useMemo, useState } from 'react'
 
 import type { GameCardListItem } from '@/types'
 
-type GameComparator = (a: GameCardListItem, b: GameCardListItem) => number
-
 function sortableDate(value: string) {
   const timestamp = Date.parse(value)
   return Number.isNaN(timestamp) ? Number.MIN_SAFE_INTEGER : timestamp
 }
 
-const sortFields = {
-  name: { label: '名称', compare: (a, b) => a.title.localeCompare(b.title) },
-  public_date: {
-    label: '发布日期',
-    compare: (a, b) => sortableDate(a.publishAt) - sortableDate(b.publishAt),
-  },
-  last_run: {
-    label: '最后运行日期',
-    compare: (a, b) => sortableDate(a.lastRunAt) - sortableDate(b.lastRunAt),
-  },
-  add_date: {
-    label: '添加日期',
-    compare: (a, b) => sortableDate(a.addedAt) - sortableDate(b.addedAt),
-  },
-  play_time: { label: '游玩时间', compare: (a, b) => a.playTime - b.playTime },
-  rating: { label: '评分', compare: (a, b) => a.rating - b.rating },
-} satisfies Record<string, { label: string; compare: GameComparator }>
+const sortLabels = {
+  name: '名称',
+  public_date: '发布日期',
+  last_run: '最后运行日期',
+  add_date: '添加日期',
+  play_time: '游玩时间',
+  rating: '评分',
+} as const
 
-type SortField = keyof typeof sortFields
+type SortField = keyof typeof sortLabels
 type SortOrder = 'asc' | 'desc'
 
-const sortOptions = (Object.keys(sortFields) as SortField[]).map((field) => ({
+const sortOptions = (Object.keys(sortLabels) as SortField[]).map((field) => ({
   field,
-  label: sortFields[field].label,
+  label: sortLabels[field],
 }))
 
 export function useLibraryGameSort<Game extends GameCardListItem>(
@@ -44,8 +33,21 @@ export function useLibraryGameSort<Game extends GameCardListItem>(
   const [order, setOrder] = useState(initialOrder)
 
   const items = useMemo(() => {
-    const { compare } = sortFields[field]
-    return [...games].sort(order === 'asc' ? compare : (a, b) => compare(b, a))
+    const dir = order === 'asc' ? 1 : -1
+    if (field === 'name') {
+      return [...games].sort((a, b) => a.title.localeCompare(b.title) * dir)
+    }
+    if (field === 'play_time' || field === 'rating') {
+      const key = field === 'play_time' ? 'playTime' : 'rating'
+      return [...games].sort((a, b) => (a[key] - b[key]) * dir)
+    }
+    const key =
+      field === 'public_date' ? 'publishAt' : field === 'last_run' ? 'lastRunAt' : 'addedAt'
+    const timestamps = new Map<Game, number>()
+    for (const game of games) {
+      timestamps.set(game, sortableDate(game[key]))
+    }
+    return [...games].sort((a, b) => ((timestamps.get(a) ?? 0) - (timestamps.get(b) ?? 0)) * dir)
   }, [field, games, order])
 
   const changeField = (value: string) => {

@@ -38,6 +38,7 @@ export default function LibraryFolderCard({
   canSetLogo,
   logo,
   localLogoOnly,
+  eager = false,
   onDelete,
 }: {
   title: string
@@ -47,6 +48,7 @@ export default function LibraryFolderCard({
   canSetLogo?: boolean
   logo?: string
   localLogoOnly?: boolean
+  eager?: boolean
   onDelete?: () => void
 }) {
   const [logoOpen, setLogoOpen] = useState(false)
@@ -78,7 +80,7 @@ export default function LibraryFolderCard({
               : undefined
           }
         >
-          <LibraryFolderCover key={logo} logo={logo} games={games} />
+          <LibraryFolderCover key={logo} logo={logo} games={games} eager={eager} />
           <span className="flex min-w-0 items-center justify-between gap-1">
             <span className="truncate text-sm font-semibold" title={title}>
               {title}

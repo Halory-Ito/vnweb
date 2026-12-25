@@ -36,7 +36,7 @@ export const initialAppearanceScript = `
     try {
       const url = new URL(pathFont,location.href);
       if(url.origin===location.origin && url.pathname.startsWith('/assets/fonts/')){
-        const face = new FontFace('VNWebCustomFont','url('+JSON.stringify(url.href)+')');
+        const face = new FontFace('VNWebCustomFont','url('+JSON.stringify(url.href)+')',{display:'swap'});
         document.fonts.add(face);
         window.__VNWEB_INITIAL_FONT__ = {path: pathFont, face};
         root.style.setProperty('--app-font-family', 'VNWebCustomFont, sans-serif');
@@ -62,15 +62,6 @@ export const initialAppearanceScript = `
     if (Number.isInteger(radius) && radius >= 0 && radius <= ${MAX_GAME_CARD_RADIUS}) root.style.setProperty('--game-card-radius', radius + 'px');
   }
   if (location.pathname.replace(/\\/$/, '') === '/game/home') {
-    // Match the initial React Query GETs on a fresh document only.
-    for (const href of ['/api/game/list?includeNsfw=true', '/api/collection']) {
-      const link = document.createElement('link');
-      link.rel = 'preload';
-      link.as = 'fetch';
-      link.crossOrigin = 'anonymous';
-      link.href = href;
-      document.head.appendChild(link);
-    }
     const layout = read('vnweb.layout.game-library');
     const display = read('vnweb.layout.game-library-grid-display');
     const params = new URLSearchParams(location.search);
@@ -81,6 +72,15 @@ export const initialAppearanceScript = `
     }
     const split = layout !== 'mixed' && layout !== 'grid';
     root.setAttribute('data-initial-library', split ? 'hybrid' : 'single');
+    // Match the initial React Query GET only when collections are needed on first paint.
+    if (split || (layout === 'grid' && root.dataset.initialView !== 'grid')) {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'fetch';
+      link.crossOrigin = 'use-credentials';
+      link.href = '/api/collection';
+      document.head.appendChild(link);
+    }
     const width = read('vnweb.layout.library-category-width');
     if (Number.isFinite(width) && width >= 0 && width <= 100) {
       root.style.setProperty('--initial-category-width', String(width));

@@ -12,10 +12,10 @@ type AreaHeader = {
 
 export default function AreaHeader({ icon: Icon, title, count }: AreaHeader) {
   return (
-    <div className="flex items-center gap-2">
-      <Icon size={24} />
-      <div className="flex items-center gap-2">
-        <div className="text-lg font-bold">{title}</div>
+    <div className="flex min-w-0 items-center gap-2">
+      <Icon size={24} className="shrink-0" />
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="truncate text-lg font-bold">{title}</div>
         <div>
           <SkeletonTransition loading={count === undefined}>
             {count === undefined ? (

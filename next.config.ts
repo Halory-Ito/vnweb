@@ -76,13 +76,23 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     // 自动按需引入第三方包，大幅缩小打包体积
-    optimizePackageImports: ['lucide-react', 'date-fns', '@radix-ui/react-icons', 'lodash-es'],
+    optimizePackageImports: [
+      'lucide-react',
+      'date-fns',
+      '@radix-ui/react-icons',
+      'lodash-es',
+      'motion',
+      'radix-ui',
+      '@base-ui/react',
+    ],
   },
   logging: {
     incomingRequests: false, // 关闭请求日志
   },
   allowedDevOrigins,
   images: {
+    formats: ['image/webp'],
+    minimumCacheTTL: 60 * 60 * 24 * 7,
     localPatterns: [{ pathname: '**', search: '' }, { pathname: '/api/proxy-image' }],
     remotePatterns: [
       {

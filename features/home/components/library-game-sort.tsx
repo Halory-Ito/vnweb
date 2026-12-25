@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 import type { useLibraryGameSort } from '../hooks/use-library-game-sort'
 
@@ -28,12 +29,22 @@ export default function LibraryGameSort({
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="outline" className="shrink-0">
-          <ListOrderedIcon />
-          排序
-        </Button>
-      </PopoverTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="shrink-0"
+              aria-label="排序"
+            >
+              <ListOrderedIcon aria-hidden="true" />
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent>排序</TooltipContent>
+      </Tooltip>
       <PopoverContent
         align="end"
         className="flex w-56 max-w-[calc(100vw-1.5rem)] items-center gap-2 p-2"
