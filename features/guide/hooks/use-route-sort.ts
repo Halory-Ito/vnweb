@@ -9,6 +9,7 @@ import {
   type GuideData,
   type GuideRouteWithProgress,
 } from '@/features/guide/guide-api'
+import { moveItem } from '@/lib/drag-sort'
 
 export function useRouteSort(gameId: number, initialRoutes: GuideRouteWithProgress[] | undefined) {
   const queryClient = useQueryClient()
@@ -82,9 +83,7 @@ export function useRouteSort(gameId: number, initialRoutes: GuideRouteWithProgre
         fromIndex < routes.length &&
         fromIndex !== targetIndex
       ) {
-        const newRoutes = [...routes]
-        const [draggedItem] = newRoutes.splice(fromIndex, 1)
-        newRoutes.splice(targetIndex, 0, draggedItem)
+        const newRoutes = moveItem(routes, fromIndex, targetIndex)
 
         setRoutes(newRoutes)
         queryClient.setQueryData<GuideData | null>(['guide', gameId], (old) =>

@@ -1,70 +1,10 @@
 import { useLayoutEffect, useRef } from 'react'
 
 import { type useGameTiers } from './use-game-tiers'
+import { lift } from '@/lib/lift-card'
 
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
-function lift(event: ReactPointerEvent<HTMLElement>, source: HTMLElement) {
-  const rect = source.getBoundingClientRect()
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const ghost = source.cloneNode(true) as HTMLElement
-  ghost.removeAttribute('data-tier-game')
-  ghost.setAttribute('aria-hidden', 'true')
-  ghost.inert = true
-  const offsetX = event.clientX - rect.left
-  const offsetY = event.clientY - rect.top
-  Object.assign(ghost.style, {
-    position: 'fixed',
-    left: '0',
-    top: '0',
-    width: rect.width + 'px',
-    height: rect.height + 'px',
-    pointerEvents: 'none',
-    zIndex: '100',
-    margin: '0',
-    transformOrigin: 'center',
-    transition: 'none',
-    animation: 'none',
-  })
-  let x = rect.left,
-    y = rect.top
-  let frame = 0
-  function paint() {
-    frame = 0
-    ghost.style.translate = x + 'px ' + y + 'px'
-  }
-  paint()
-  const move = (e: PointerEvent) => {
-    x = e.clientX - offsetX
-    y = e.clientY - offsetY
-    if (!frame) frame = requestAnimationFrame(paint)
-  }
-  document.body.append(ghost)
-  return {
-    move,
-    finish: (target?: HTMLElement) => {
-      if (frame) {
-        cancelAnimationFrame(frame)
-        paint()
-      }
-      if (!target || reduced || !target.isConnected) {
-        ghost.remove()
-        return
-      }
-      const dest = target.getBoundingClientRect()
-      const dx = dest.left + (dest.width - rect.width) / 2 - x
-      const dy = dest.top + (dest.height - rect.height) / 2 - y
-      const end = 'translate(' + dx + 'px,' + dy + 'px) scale(' + dest.width / rect.width + ')'
-      const timing = { duration: 200, easing: 'ease-out' }
-      target.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], timing)
-      const landing = ghost.animate(
-        [{ transform: 'none' }, { transform: end, opacity: 0.85 }],
-        timing,
-      )
-      landing.onfinish = landing.oncancel = () => ghost.remove()
-    },
-  }
-}
 export function useTierDragMotion({
   dragged,
   drag,
@@ -139,7 +79,7 @@ export function useTierDragMotion({
         if (e.pointerId !== event.pointerId) return
         if (!card) {
           if (Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 5) return
-          card = lift(event, source)
+          card = lift(event, source, 'data-tier-game')
           flight.current = { id, finish: card.finish }
           blockClick.current = true
           drag(id)
