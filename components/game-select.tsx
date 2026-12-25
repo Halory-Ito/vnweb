@@ -65,22 +65,15 @@ export const GameSelect = memo(function GameSelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          title={addButton ? placeholder : undefined}
-          size={addButton ? 'icon' : 'default'}
+          title={addButton || startButton ? placeholder : undefined}
+          size={addButton || startButton ? 'icon' : 'default'}
           className={cn(
-            addButton
-              ? 'size-9'
-              : startButton
-                ? 'h-9'
-                : 'h-9 w-full min-w-0 justify-between font-normal',
+            addButton || startButton ? 'size-9' : 'h-9 w-full min-w-0 justify-between font-normal',
             className,
           )}
         >
           {startButton ? (
-            <>
-              <MonitorUpIcon />
-              {placeholder}
-            </>
+            <MonitorUpIcon />
           ) : addButton ? (
             loading ? (
               <Spinner />

@@ -59,12 +59,12 @@ export function QuoteToolArea({
   const upload = useImportQuoteXlsx()
   return (
     <motion.div
-      className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+      className="flex flex-wrap items-center justify-between gap-3"
       variants={containerVariants}
       initial="hidden"
       animate="visible"
     >
-      <motion.div className="relative min-w-0 flex-1 lg:max-w-md" variants={itemVariants}>
+      <motion.div className="relative max-w-72 min-w-0 flex-[1_1_15rem]" variants={itemVariants}>
         <Input
           className="pr-4 pl-10"
           placeholder="搜一搜游戏名 / 台词 / 角色..."
@@ -80,14 +80,23 @@ export function QuoteToolArea({
       </motion.div>
 
       <motion.div className="flex flex-wrap items-center gap-2" variants={itemVariants}>
-        <Button type="button" onClick={onCreate} variant="outline">
+        <Button
+          type="button"
+          onClick={onCreate}
+          variant="outline"
+          size="icon"
+          aria-label="新增摘录"
+          title="新增摘录"
+        >
           <PlusIcon />
-          新增摘录
         </Button>
 
         <Button
           type="button"
           variant="outline"
+          size="icon"
+          aria-label={isManaging ? '完成管理' : '管理摘录'}
+          title={isManaging ? '完成管理' : '管理摘录'}
           aria-pressed={isManaging}
           disabled={!hasItems && !isManaging}
           onClick={onToggleManage}
@@ -97,26 +106,30 @@ export function QuoteToolArea({
           )}
         >
           {isManaging ? <CheckIcon /> : <SlidersHorizontalIcon />}
-          {isManaging ? '完成' : '管理'}
         </Button>
 
         <input type="file" hidden ref={upload.input} accept=".xlsx" onChange={upload.selectFile} />
         <Button
           type="button"
           variant="outline"
+          size="icon"
+          aria-label={upload.isPending ? '正在导入 XLSX' : '导入 XLSX'}
+          title="导入 XLSX"
           disabled={upload.isPending || isExporting}
           onClick={() => upload.input.current?.click()}
         >
-          {upload.isPending ? <Loader2Icon className="animate-spin" /> : <UploadIcon />}导入 XLSX
+          {upload.isPending ? <Loader2Icon className="animate-spin" /> : <UploadIcon />}
         </Button>
         <Button
           type="button"
+          size="icon"
+          aria-label={isExporting ? '正在导出 XLSX' : '导出 XLSX'}
+          title="导出 XLSX"
           onClick={onExport}
           variant="outline"
           disabled={isExporting || upload.isPending}
         >
           {isExporting ? <Loader2Icon className="animate-spin" /> : <FileSpreadsheetIcon />}
-          {'导出 XLSX'}
         </Button>
       </motion.div>
     </motion.div>

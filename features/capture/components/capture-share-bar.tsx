@@ -1,6 +1,14 @@
 'use client'
 
-import { Volume2, VolumeX, MousePointer2, Check, Copy, RadioIcon } from 'lucide-react'
+import {
+  CrosshairIcon,
+  Volume2,
+  VolumeX,
+  MousePointer2,
+  Check,
+  Copy,
+  RadioIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -51,51 +59,61 @@ export function CaptureShareBar({
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
-        {sharing ? (
-          <Button type="button" variant="outline" onClick={onStop}>
-            <RadioIcon />
-            停止共享
-          </Button>
-        ) : (
-          <Button type="button" variant="outline" disabled={disabled} onClick={onStart}>
-            <RadioIcon />
-            局域网共享
-          </Button>
-        )}
-        {sharing && (
+    <>
+      <Button
+        type="button"
+        size="icon"
+        variant={sharing ? 'default' : 'outline'}
+        title={sharing ? '停止共享' : '局域网共享'}
+        aria-label={sharing ? '停止共享' : '局域网共享'}
+        disabled={!sharing && disabled}
+        onClick={sharing ? onStop : onStart}
+      >
+        <RadioIcon />
+      </Button>
+      {sharing && (
+        <>
           <Button
             type="button"
-            className="h-9"
+            size="icon"
             variant={audio ? 'default' : 'outline'}
             aria-pressed={audio}
+            aria-label="共享系统声音"
+            title={audio ? '停止共享系统声音' : '共享系统声音'}
             onClick={onAudio}
             disabled={audioBusy}
           >
             {audio ? <Volume2 /> : <VolumeX />}
-            {audio ? '停止共享系统声音' : '共享系统声音'}
           </Button>
-        )}
-        {sharing && (
           <Button
-            className="h-9"
+            type="button"
+            size="icon"
             variant={mouse ? 'destructive' : 'outline'}
+            aria-pressed={mouse}
+            aria-label="允许鼠标控制"
+            title={mouse ? '禁止鼠标控制' : '允许鼠标控制'}
             disabled={busy}
             onClick={onMouse}
           >
             <MousePointer2 />
-            {mouse ? '禁止鼠标控制' : '允许鼠标控制'}
           </Button>
-        )}
-        {sharing && mouse && canAlign && (
-          <Button type="button" className="h-9" variant="outline" disabled={busy} onClick={onAlign}>
-            {windowMode ? '按桌面定位' : '按窗口定位'}
-          </Button>
-        )}
-      </div>
+          {mouse && canAlign && (
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              disabled={busy}
+              onClick={onAlign}
+              aria-label={windowMode ? '按桌面定位' : '按窗口定位'}
+              title={windowMode ? '按桌面定位' : '按窗口定位'}
+            >
+              <CrosshairIcon />
+            </Button>
+          )}
+        </>
+      )}{' '}
       {sharing && urls.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full min-w-0 flex-wrap gap-2">
           {urls.map((url) => (
             <Button
               key={url}
@@ -111,6 +129,6 @@ export function CaptureShareBar({
           ))}
         </div>
       ) : null}
-    </div>
+    </>
   )
 }

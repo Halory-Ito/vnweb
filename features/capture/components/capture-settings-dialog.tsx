@@ -67,9 +67,15 @@ export function CaptureSettingsDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" disabled={disabled} variant="outline" className="h-9">
+        <Button
+          type="button"
+          disabled={disabled}
+          variant="outline"
+          size="icon"
+          aria-label="捕获设置"
+          title="捕获设置"
+        >
           <SlidersHorizontal />
-          捕获设置
         </Button>
       </DialogTrigger>
       <DialogContent

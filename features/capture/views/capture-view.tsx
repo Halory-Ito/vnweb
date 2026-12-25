@@ -28,30 +28,32 @@ export function CaptureView() {
 
   return (
     <div className="flex h-[100cqh] max-h-[100cqh] w-full flex-col gap-4 overflow-hidden p-4 pt-3 sm:p-5 sm:pt-4">
-      <CaptureToolbar
-        shortcuts={shortcuts}
-        crop={crop}
-        isCapturing={capture.isCapturing || capture.waiting}
-        onStart={() => void capture.startCapture()}
-        preferences={preferences}
-        onStop={capture.stopCapture}
-      />
-      <CaptureShareBar
-        audio={share.audio}
-        audioBusy={share.sound.isPending}
-        onAudio={() => share.sound.mutate()}
-        mouse={share.mouse}
-        canAlign={share.canAlign}
-        windowMode={share.windowMode}
-        onAlign={share.toggleAlignment}
-        busy={share.permission.isPending}
-        onMouse={share.toggleMouse}
-        sharing={share.sharing}
-        urls={share.urls}
-        disabled={!capture.isCapturing}
-        onStart={() => void share.startShare()}
-        onStop={() => void share.stopShare()}
-      />
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <CaptureToolbar
+          shortcuts={shortcuts}
+          crop={crop}
+          isCapturing={capture.isCapturing || capture.waiting}
+          onStart={() => void capture.startCapture()}
+          preferences={preferences}
+          onStop={capture.stopCapture}
+        />
+        <CaptureShareBar
+          audio={share.audio}
+          audioBusy={share.sound.isPending}
+          onAudio={() => share.sound.mutate()}
+          mouse={share.mouse}
+          canAlign={share.canAlign}
+          windowMode={share.windowMode}
+          onAlign={share.toggleAlignment}
+          busy={share.permission.isPending}
+          onMouse={share.toggleMouse}
+          sharing={share.sharing}
+          urls={share.urls}
+          disabled={!capture.isCapturing}
+          onStart={() => void share.startShare()}
+          onStop={() => void share.stopShare()}
+        />
+      </div>
       <Dialog
         open={share.targets.length > 0}
         onOpenChange={(open) => {
