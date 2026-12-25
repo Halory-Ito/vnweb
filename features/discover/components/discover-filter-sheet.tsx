@@ -24,6 +24,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 import type { DiscoverFilters, DiscoverProvider, DiscoverSort } from '../types'
 
@@ -72,17 +73,32 @@ export function DiscoverFilterSheet({
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetTrigger asChild>
-        <Button type="button" variant="outline" className="gap-2">
-          <SlidersHorizontalIcon className="size-4" aria-hidden="true" />
-          <span>检索</span>
-          {activeFilterCount > 0 ? (
-            <Badge variant="outline" className="px-1.5 py-0 text-xs tabular-nums">
-              {activeFilterCount}
-            </Badge>
-          ) : null}
-        </Button>
-      </SheetTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <SheetTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="relative"
+              aria-label={
+                activeFilterCount > 0 ? `检索，已启用 ${activeFilterCount} 项条件` : '检索'
+              }
+            >
+              <SlidersHorizontalIcon aria-hidden="true" />
+              {activeFilterCount > 0 ? (
+                <Badge
+                  variant="outline"
+                  className="absolute -top-1.5 -right-1.5 h-4 min-w-4 px-1 py-0 text-[10px] tabular-nums"
+                >
+                  {activeFilterCount}
+                </Badge>
+              ) : null}
+            </Button>
+          </SheetTrigger>
+        </TooltipTrigger>
+        <TooltipContent>检索</TooltipContent>
+      </Tooltip>
 
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
         <SheetHeader className="border-b px-5 py-4">

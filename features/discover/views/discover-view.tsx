@@ -60,9 +60,13 @@ export function DiscoverView() {
       className="max-h-[100cqh] w-full space-y-4 overflow-x-hidden overflow-y-auto p-4 pt-3 sm:p-5 sm:pt-4"
     >
       {discover.isPlatformsLoading || !discover.provider ? (
-        <div className="flex flex-col gap-3 lg:flex-row lg:justify-between">
-          <Skeleton className="h-9 w-36" />
-          <Skeleton className="h-9 w-full lg:max-w-72" />
+        <div className="flex items-center justify-between gap-2">
+          <Skeleton className="h-9 w-32 sm:w-36" />
+          <div className="flex items-center gap-2">
+            <Skeleton className="size-9" />
+            <Skeleton className="size-9" />
+            <Skeleton className="size-9" />
+          </div>
         </div>
       ) : (
         <DiscoverToolbar
