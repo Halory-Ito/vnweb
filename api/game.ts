@@ -16,6 +16,7 @@ import type {
   GameTimerRecordItem,
   GameTrackingMode,
 } from '@/types/game'
+import type { LunaTranslatorLaunchResult } from '@/types/luna-translator'
 import type { GameMagpieConfig, MagpieLaunchResult, MagpieSyncSummary } from '@/types/magpie'
 
 export const getGameFilterOptions = async () => {
@@ -71,6 +72,8 @@ export const launchGameById = async (id: number, exePath?: string, captureWindow
       exePath: string
       iconPath: string
       magpie?: MagpieLaunchResult
+      lunaTranslator?: LunaTranslatorLaunchResult
+      toolWarnings?: string[]
     }
   }
 }

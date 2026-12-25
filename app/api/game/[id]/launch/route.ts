@@ -13,7 +13,7 @@ import { tryLockGameSave } from '@/lib/server/game-save-lock'
 import { startTrackingGame } from '@/lib/server/game-tracker'
 import { ensureGameTrackingSchema } from '@/lib/server/game-tracking-schema'
 import { issueCaptureKey } from '@/lib/server/game-window-capture'
-import { launchMagpieIfEnabled } from '@/lib/server/magpie-launcher'
+import { launchToolsInPriorityOrder } from '@/lib/server/launch-tools'
 import { getAssetsDir } from '@/lib/server/runtime-paths.mjs'
 import extractIconFromExe from '@/win/extract-icon'
 
@@ -140,7 +140,7 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
       })
       .where(eq(GameInfoTable.id, gameId))
 
-    const magpie = await launchMagpieIfEnabled({ gameId })
+    const { magpie, lunaTranslator, toolWarnings } = await launchToolsInPriorityOrder({ gameId })
 
     // 启动游戏
     const child = spawn(/*turbopackIgnore: true*/ finalExePath, [], {
@@ -207,6 +207,8 @@ const launchGame = async (req: NextRequest, context: { params: Promise<{ id: str
             ? issueCaptureKey(spawnedPid)
             : undefined,
         magpie,
+        lunaTranslator,
+        toolWarnings,
       },
     })
   } catch (error) {

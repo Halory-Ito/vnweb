@@ -30,6 +30,10 @@ export function useGameCardLaunch(id: string, href?: string) {
       if (result.data.magpie?.warning) {
         toast.warning(result.data.magpie.warning)
       }
+      for (const warning of result.data.toolWarnings ?? []) toast.warning(warning)
+      if (result.data.lunaTranslator?.warning) {
+        toast.warning(result.data.lunaTranslator.warning)
+      }
     },
     onError: (error) => {
       const detail = isAxiosError<{ error?: string; requireExePath?: boolean }>(error)

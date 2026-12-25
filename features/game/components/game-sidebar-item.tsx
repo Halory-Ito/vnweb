@@ -125,6 +125,10 @@ export const GameSidebarItem = memo(function GameSidebarItem({
       if (result.data.magpie?.warning) {
         toast.warning(result.data.magpie.warning)
       }
+      for (const warning of result.data.toolWarnings ?? []) toast.warning(warning)
+      if (result.data.lunaTranslator?.warning) {
+        toast.warning(result.data.lunaTranslator.warning)
+      }
     } catch (error) {
       const err = error as {
         response?: {

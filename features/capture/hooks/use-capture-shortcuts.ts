@@ -62,6 +62,8 @@ export function useCaptureShortcuts(captureGame: (key: string) => void) {
           void client.invalidateQueries({ queryKey: ['game-cards'] })
           void client.invalidateQueries({ queryKey: ['game', id] })
           if (data.magpie?.warning) toast.warning(data.magpie.warning)
+          for (const warning of data.toolWarnings ?? []) toast.warning(warning)
+          if (data.lunaTranslator?.warning) toast.warning(data.lunaTranslator.warning)
           if (data.captureKey) captureGame(data.captureKey)
           else toast.error('游戏已启动，请手动选择捕获窗口')
         },

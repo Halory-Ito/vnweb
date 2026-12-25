@@ -188,6 +188,19 @@ export async function updateConfigSection(keys: string[], value: unknown): Promi
   })
 }
 
+export function updateGeneralSettings<T>(
+  change: (settings: Record<string, unknown>) => Promise<T>,
+): Promise<T> {
+  return enqueue(async () => {
+    await ensureLegacyConfigMigrated()
+    const { generalFile } = getSettingsFiles()
+    const general = await readJsonObject(generalFile)
+    const result = await change(general)
+    await writeJsonObject(generalFile, general)
+    return result
+  })
+}
+
 export function updateAppConfig<T>(update: (current: unknown) => T): Promise<T> {
   return enqueue(async () => {
     await ensureLegacyConfigMigrated()
