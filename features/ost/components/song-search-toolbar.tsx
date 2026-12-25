@@ -1,9 +1,12 @@
 'use client'
 
-import { ListMusicIcon, PlusIcon, RotateCcwIcon, SearchIcon, UploadIcon } from 'lucide-react'
+import { ListMusicIcon, PlusIcon, RotateCcwIcon, SearchIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+
+import type { ReactNode } from 'react'
 
 type SongSearchToolbarProps = {
   keywordInput: string
@@ -12,7 +15,34 @@ type SongSearchToolbarProps = {
   onReset: () => void
   onCreate: () => void
   onImportFromOst: () => void
-  onUploadLocal: () => void
+}
+
+function ToolbarIconButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="rounded-full"
+          aria-label={label}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
 }
 
 export function SongSearchToolbar({
@@ -22,7 +52,6 @@ export function SongSearchToolbar({
   onReset,
   onCreate,
   onImportFromOst,
-  onUploadLocal,
 }: SongSearchToolbarProps) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -41,25 +70,18 @@ export function SongSearchToolbar({
           </InputGroupAddon>
         </InputGroup>
 
-        <Button type="button" variant="outline" className="rounded-full" onClick={onReset}>
+        <ToolbarIconButton label="重置" onClick={onReset}>
           <RotateCcwIcon />
-          重置
-        </Button>
+        </ToolbarIconButton>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" onClick={onImportFromOst} variant="outline" className="rounded-full">
+        <ToolbarIconButton label="从其他 OST 添加" onClick={onImportFromOst}>
           <ListMusicIcon />
-          <span>从其他 OST 添加</span>
-        </Button>
-        <Button type="button" onClick={onUploadLocal} variant="outline" className="rounded-full">
-          <UploadIcon />
-          <span>上传本地歌曲</span>
-        </Button>
-        <Button type="button" onClick={onCreate} variant="outline" className="rounded-full">
+        </ToolbarIconButton>
+        <ToolbarIconButton label="添加歌曲" onClick={onCreate}>
           <PlusIcon />
-          <span>添加歌曲</span>
-        </Button>
+        </ToolbarIconButton>
       </div>
     </div>
   )

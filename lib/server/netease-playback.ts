@@ -4,6 +4,49 @@ import { readMetingMedia } from './meting'
 import { readPlatformSettings, resolveEnhancedApiBase } from './platform-settings'
 import { isPlatformEnabledOnServer } from './platform-visibility'
 import { api } from '@/lib/request-utils'
+import { isEnhancedQuality, type EnhancedQuality } from '@/lib/settings/enhanced-quality'
+import { isMetingDownloadBitrate } from '@/lib/settings/meting-settings'
+
+export type NeteasePlaybackOverride = {
+  quality?: EnhancedQuality
+  bitrate?: number
+}
+
+const ENHANCED_DOWN_MS = 60_000
+const ENHANCED_UP_MS = 30_000
+let enhancedDownUntil = 0
+let enhancedUpUntil = 0
+
+function isEnhancedPlaybackDown() {
+  return Date.now() < enhancedDownUntil
+}
+
+function markEnhancedPlaybackDown() {
+  enhancedDownUntil = Date.now() + ENHANCED_DOWN_MS
+  enhancedUpUntil = 0
+}
+
+function markEnhancedPlaybackUp() {
+  enhancedDownUntil = 0
+  enhancedUpUntil = Date.now() + ENHANCED_UP_MS
+}
+
+function neteaseOuterUrl(id: string) {
+  return `https://music.163.com/song/media/outer/url?id=${id}.mp3`
+}
+
+async function readMetingPlaybackUrl(id: string, bitrate?: number) {
+  if (!(await isPlatformEnabledOnServer('meting', 'music-service'))) return null
+  try {
+    return (await readMetingMedia('netease', 'url', id, bitrate)) || null
+  } catch (error) {
+    console.warn('[netease-playback] Meting fallback failed', {
+      id,
+      message: error instanceof Error ? error.message : String(error),
+    })
+    return null
+  }
+}
 
 export async function getNeteaseEnhancedService() {
   const enabled = await isPlatformEnabledOnServer('enhanced', 'music-service')
@@ -18,60 +61,182 @@ export async function getNeteaseEnhancedService() {
   }
 }
 
-export async function getNeteasePlaybackUrl(id: string) {
+export async function isNeteaseEnhancedPlaybackReachable(id = '1') {
   const service = await getNeteaseEnhancedService()
-  if (service) {
-    const standard = service.quality === 'standard'
-    const endpoint = service.apiBase + (standard ? '/song/url' : '/song/url/v1')
+  if (!service) return false
+  if (isEnhancedPlaybackDown()) return false
+  if (Date.now() < enhancedUpUntil) return true
+
+  try {
+    await api.request({
+      method: 'GET',
+      url: service.apiBase + '/song/url',
+      params: { id, br: 128000, requestId: randomUUID() },
+      headers: { Cookie: service.cookie },
+      maxRedirects: 0,
+      timeout: 5000,
+    })
+    markEnhancedPlaybackUp()
+    return true
+  } catch {
+    markEnhancedPlaybackDown()
+    return false
+  }
+}
+
+type EnhancedSongPayload = {
+  url?: string | null
+  freeTrialInfo?: unknown
+  fee?: number
+  level?: string | null
+  br?: number
+  size?: number
+  type?: string | null
+}
+
+type EnhancedSongResponse = {
+  code?: number
+  data?: EnhancedSongPayload[] | EnhancedSongPayload | null
+}
+
+function readEnhancedSong(data: EnhancedSongResponse): EnhancedSongPayload | undefined {
+  if (Array.isArray(data.data)) return data.data[0]
+  if (data.data && typeof data.data === 'object') return data.data
+  return undefined
+}
+
+function readPlayableUrl(song: EnhancedSongPayload | undefined) {
+  if (!song?.url || song.freeTrialInfo) return null
+  try {
+    const { protocol } = new URL(song.url)
+    return protocol === 'https:' || protocol === 'http:' ? song.url : null
+  } catch {
+    return null
+  }
+}
+
+function bitrateForQuality(quality: EnhancedQuality) {
+  if (quality === 'standard') return 128000
+  if (quality === 'exhigh') return 320000
+  return 999000
+}
+
+async function requestEnhancedSongUrl(
+  service: NonNullable<Awaited<ReturnType<typeof getNeteaseEnhancedService>>>,
+  path: string,
+  params: Record<string, string | number>,
+) {
+  const { data } = await api.request<EnhancedSongResponse>({
+    method: 'GET',
+    url: service.apiBase + path,
+    params: { ...params, requestId: randomUUID() },
+    headers: { Cookie: service.cookie },
+    maxRedirects: 0,
+    timeout: 20000,
+  })
+  return { data, song: readEnhancedSong(data), url: readPlayableUrl(readEnhancedSong(data)) }
+}
+
+async function resolveEnhancedQualitySong(
+  service: NonNullable<Awaited<ReturnType<typeof getNeteaseEnhancedService>>>,
+  id: string,
+  quality: EnhancedQuality,
+) {
+  const attempts: Array<{ path: string; params: Record<string, string | number> }> =
+    quality === 'standard'
+      ? [{ path: '/song/url', params: { id, br: 128000 } }]
+      : [
+          { path: '/song/download/url/v1', params: { id, level: quality } },
+          { path: '/song/url/v1', params: { id, level: quality } },
+        ]
+
+  for (const attempt of attempts) {
     try {
-      // The standard bitrate also works on services whose v1 endpoint is unavailable.
-      const { data } = await api.request<{
-        code?: number
-        data?: Array<{ url?: string | null; freeTrialInfo?: unknown; fee?: number }>
-      }>({
-        method: 'GET',
-        url: endpoint,
-        params: {
-          id,
-          ...(standard ? { br: 128000 } : { level: service.quality }),
-          requestId: randomUUID(),
-        },
-        headers: { Cookie: service.cookie },
-        maxRedirects: 0,
-        timeout: 20000,
-      })
-      const song = data.data?.[0]
-      if (song?.url && !song.freeTrialInfo) {
-        const { protocol } = new URL(song.url)
-        if (protocol === 'https:' || protocol === 'http:') {
-          return song.url
-        }
-      }
-      console.warn('[netease-playback] Enhanced API returned no playable url', {
-        id,
-        endpoint,
-        quality: service.quality,
-        code: data.code,
-        hasUrl: Boolean(song?.url),
-        hasFreeTrial: Boolean(song?.freeTrialInfo),
-        fee: song?.fee,
-      })
+      const result = await requestEnhancedSongUrl(service, attempt.path, attempt.params)
+      if (result.url) return result.song ?? null
     } catch (error) {
-      const err = error as { message?: string; response?: { status?: number } }
-      console.warn('[netease-playback] Enhanced API request failed', {
-        id,
-        endpoint,
-        status: err.response?.status,
-        message: err.message,
-      })
-      // Enhanced API 不可达或异常时自动降级回退到本地 Meting SDK
+      const status = (error as { response?: { status?: number } }).response?.status
+      if (!status || status >= 500) markEnhancedPlaybackDown()
+      if (isEnhancedPlaybackDown()) return null
     }
-  } else {
-    console.warn('[netease-playback] Enhanced API unavailable or skipped', { id })
+  }
+  return null
+}
+
+export async function probeNeteaseDownloadQualities(id: string) {
+  const service = await getNeteaseEnhancedService()
+  if (!service || isEnhancedPlaybackDown()) return []
+
+  const probed = await Promise.all(
+    (
+      [
+        'standard',
+        'exhigh',
+        'lossless',
+        'hires',
+        'jyeffect',
+        'vivid',
+        'jymaster',
+        'sky',
+      ] as const satisfies readonly EnhancedQuality[]
+    ).map(async (quality) => ({
+      quality,
+      song: await resolveEnhancedQualitySong(service, id, quality),
+    })),
+  )
+
+  return probed.flatMap(({ quality, song }) => {
+    if (!song?.url || song.freeTrialInfo) return []
+    if (song.level && song.level !== quality) return []
+    return [quality]
+  })
+}
+
+export async function getNeteasePlaybackUrl(id: string, override?: NeteasePlaybackOverride) {
+  const service = await getNeteaseEnhancedService()
+  if (service && !isEnhancedPlaybackDown()) {
+    const quality = isEnhancedQuality(override?.quality) ? override.quality : service.quality
+    const attempts: Array<{ path: string; params: Record<string, string | number> }> =
+      quality === 'standard'
+        ? [{ path: '/song/url', params: { id, br: 128000 } }]
+        : [
+            { path: '/song/download/url/v1', params: { id, level: quality } },
+            { path: '/song/url/v1', params: { id, level: quality } },
+            { path: '/song/url', params: { id, br: bitrateForQuality(quality) } },
+          ]
+
+    for (const attempt of attempts) {
+      try {
+        const result = await requestEnhancedSongUrl(service, attempt.path, attempt.params)
+        markEnhancedPlaybackUp()
+        if (result.url) return result.url
+        console.warn('[netease-playback] Enhanced API returned no playable url', {
+          id,
+          endpoint: service.apiBase + attempt.path,
+          quality,
+          code: result.data.code,
+          hasUrl: Boolean(result.song?.url),
+          hasFreeTrial: Boolean(result.song?.freeTrialInfo),
+          fee: result.song?.fee,
+        })
+      } catch (error) {
+        const err = error as { message?: string; response?: { status?: number } }
+        if (!err.response?.status || err.response.status >= 500) markEnhancedPlaybackDown()
+        console.warn('[netease-playback] Enhanced API request failed', {
+          id,
+          endpoint: service.apiBase + attempt.path,
+          quality,
+          status: err.response?.status,
+          message: err.message,
+        })
+        if (isEnhancedPlaybackDown()) break
+      }
+    }
   }
 
-  if (!(await isPlatformEnabledOnServer('meting', 'music-service'))) return null
-  return (await readMetingMedia('netease', 'url', id)) || null
+  const requestedBitrate = override?.bitrate
+  const bitrate = isMetingDownloadBitrate(requestedBitrate) ? requestedBitrate : undefined
+  return (await readMetingPlaybackUrl(id, bitrate)) || neteaseOuterUrl(id)
 }
 
 type NeteaseLyricResponse = {

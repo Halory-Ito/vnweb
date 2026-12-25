@@ -1,10 +1,10 @@
 'use client'
 
-import { FileAudioIcon, FileTextIcon, Loader2Icon, SaveIcon, XIcon } from 'lucide-react'
-import { useRef } from 'react'
+import { FileAudioIcon, Loader2Icon, SaveIcon, XIcon } from 'lucide-react'
 
 import { useSongForm, type SongFormValues } from '../hooks/use-song-form'
 import { SongAudioField } from './song-audio-field'
+import { SongLyricsField } from './song-lyrics-field'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -22,7 +22,6 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 
 import type { OstSongItem } from '@/types'
 
@@ -42,7 +41,6 @@ export function SongFormDialog({
   onSubmit,
 }: SongFormDialogProps) {
   const isEditing = !!editingItem
-  const lyricInputRef = useRef<HTMLInputElement>(null)
   const { form, isUploadingAudio, handleAudioFileSelected, handleLyricFileSelected } = useSongForm(
     open,
     editingItem,
@@ -52,10 +50,10 @@ export function SongFormDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !isBusy && onOpenChange(next)}>
       <DialogContent
-        className="flex max-h-[85dvh] flex-col overflow-hidden sm:max-w-[600px]"
+        className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 **:data-[slot=dialog-close]:top-5 **:data-[slot=dialog-close]:right-5 sm:max-w-[600px] sm:**:data-[slot=dialog-close]:top-6 sm:**:data-[slot=dialog-close]:right-6"
         aria-describedby={undefined}
       >
-        <DialogHeader>
+        <DialogHeader className="px-5 pt-5 pr-12 text-left sm:px-6 sm:pt-6 sm:pr-14">
           <DialogTitle className="flex items-center gap-2">
             <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
               <FileAudioIcon className="size-4" />
@@ -67,9 +65,9 @@ export function SongFormDialog({
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="flex min-h-0 flex-1 flex-col gap-5 overflow-hidden"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <div className="-mx-1 min-h-0 space-y-4 overflow-y-auto p-1">
+            <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
               <FormField
                 control={form.control}
                 name="name"
@@ -139,46 +137,16 @@ export function SongFormDialog({
                 control={form.control}
                 name="lyricsText"
                 render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-center justify-between gap-2">
-                      <FormLabel>歌词文本</FormLabel>
-                      <input
-                        ref={lyricInputRef}
-                        type="file"
-                        accept=".lrc,.txt,text/plain"
-                        className="hidden"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0]
-                          event.target.value = ''
-                          void handleLyricFileSelected(file)
-                        }}
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="xs"
-                        disabled={isBusy}
-                        onClick={() => lyricInputRef.current?.click()}
-                      >
-                        <FileTextIcon className="size-3.5" />
-                        导入 .lrc
-                      </Button>
-                    </div>
-                    <FormControl>
-                      <Textarea
-                        className="min-h-24 resize-y"
-                        placeholder="粘贴 LRC 或纯文本歌词（可选）"
-                        disabled={isBusy}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  <SongLyricsField
+                    field={field}
+                    disabled={isBusy}
+                    onSelectFile={handleLyricFileSelected}
+                  />
                 )}
               />
             </div>
 
-            <DialogFooter className="flex-row justify-end gap-2">
+            <DialogFooter className="flex-row justify-end gap-2 px-5 pt-1 pb-5 sm:px-6 sm:pb-6">
               <Button
                 type="button"
                 variant="outline"

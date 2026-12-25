@@ -2,6 +2,7 @@ import Meting from '@meting/core'
 
 import { readPlatformSettings } from './platform-settings'
 import { METING_ID_PATTERN, metingMediaPath } from '@/features/ost/meting-types'
+import { isMetingDownloadBitrate } from '@/lib/settings/meting-settings'
 
 import type { MetingInput, MetingMediaType, MetingServer } from '@/features/ost/meting-types'
 import type { UnifiedAlbumDetails } from '@/features/ost/types'
@@ -123,7 +124,12 @@ function neteaseDiagnostics(sdk: Meting) {
   }
 }
 
-export async function readMetingMedia(server: MetingServer, type: MetingMediaType, id: string) {
+export async function readMetingMedia(
+  server: MetingServer,
+  type: MetingMediaType,
+  id: string,
+  bitrate?: number,
+) {
   const { sdk, settings } = await createMetingClient(server)
   if (type === 'lyric') {
     const data = JSON.parse(await sdk.lyric(id))
@@ -132,19 +138,21 @@ export async function readMetingMedia(server: MetingServer, type: MetingMediaTyp
       .join('\n')
   }
 
+  const playBitrate =
+    type === 'url' && isMetingDownloadBitrate(bitrate) ? bitrate : settings.bitrate
   const logFailure = (event: string) => {
     console.warn('[meting]', event, {
       server,
       type,
       id,
       httpStatus: sdk.info?.statusCode ?? null,
-      bitrate: type === 'url' ? settings.bitrate : undefined,
+      bitrate: type === 'url' ? playBitrate : undefined,
       ...(server === 'netease' && type === 'url' ? neteaseDiagnostics(sdk) : {}),
     })
   }
   try {
     const json =
-      type === 'pic' ? await sdk.pic(id, settings.coverSize) : await sdk.url(id, settings.bitrate)
+      type === 'pic' ? await sdk.pic(id, settings.coverSize) : await sdk.url(id, playBitrate)
     const data = JSON.parse(json)
     if (isHttpUrl(data?.url)) return data.url
     logFailure('No media URL')
@@ -152,6 +160,30 @@ export async function readMetingMedia(server: MetingServer, type: MetingMediaTyp
   } catch (error) {
     logFailure('Media request failed')
     throw error
+  }
+}
+
+export async function readMetingMediaInfo(
+  server: MetingServer,
+  id: string,
+  bitrate?: number,
+): Promise<{ url: string; br?: number; size?: number } | null> {
+  const { sdk, settings } = await createMetingClient(server)
+  const playBitrate = isMetingDownloadBitrate(bitrate) ? bitrate : settings.bitrate
+  try {
+    const data = JSON.parse(await sdk.url(id, playBitrate)) as {
+      url?: unknown
+      br?: unknown
+      size?: unknown
+    }
+    if (!isHttpUrl(data?.url)) return null
+    return {
+      url: data.url,
+      br: typeof data.br === 'number' ? data.br : undefined,
+      size: typeof data.size === 'number' ? data.size : undefined,
+    }
+  } catch {
+    return null
   }
 }
 

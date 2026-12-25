@@ -37,7 +37,6 @@ export function useSongManage(ostId: number) {
   const setBg = useSetAtom(bgAtom)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [trackPickerOpen, setTrackPickerOpen] = useState(false)
-  const [localUploadOpen, setLocalUploadOpen] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<OstSongItem | null>(null)
   const [editingItem, setEditingItem] = useState<OstSongItem | null>(null)
   const [lyricPreviewItem, setLyricPreviewItem] = useState<OstSongItem | null>(null)
@@ -208,7 +207,6 @@ export function useSongManage(ostId: number) {
         })
         toast.success(`已添加 ${songs.length} 首歌曲`)
         setTrackPickerOpen(false)
-        setLocalUploadOpen(false)
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ['ost-songs', ostId] }),
           queryClient.invalidateQueries({ queryKey: ['ost-song-catalog'] }),
@@ -254,8 +252,6 @@ export function useSongManage(ostId: number) {
     dialogOpen,
     trackPickerOpen,
     setTrackPickerOpen,
-    localUploadOpen,
-    setLocalUploadOpen,
     pendingDelete,
     setPendingDelete,
     editingItem,

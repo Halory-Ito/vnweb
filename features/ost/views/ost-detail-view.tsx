@@ -1,7 +1,6 @@
 'use client'
 
 import { OstAlbumHero } from '../components/ost-album-hero'
-import { OstLocalAudioDialog } from '../components/ost-local-audio-dialog'
 import { OstTrackPickerDialog } from '../components/ost-track-picker-dialog'
 import { SongDeleteDialog } from '../components/song-delete-dialog'
 import { SongFormDialog } from '../components/song-form-dialog'
@@ -38,7 +37,6 @@ export function OstDetailView({ ostId }: { ostId: number }) {
           onReset={() => manage.setKeywordInput('')}
           onCreate={manage.openCreateDialog}
           onImportFromOst={() => manage.setTrackPickerOpen(true)}
-          onUploadLocal={() => manage.setLocalUploadOpen(true)}
         />
 
         <SkeletonTransition loading={manage.isLoading} hasEntrance>
@@ -71,13 +69,6 @@ export function OstDetailView({ ostId }: { ostId: number }) {
         isSubmitting={manage.isSubmitting}
         onOpenChange={manage.setTrackPickerOpen}
         onConfirm={manage.handleAddSongsBatch}
-      />
-
-      <OstLocalAudioDialog
-        open={manage.localUploadOpen}
-        isSubmitting={manage.isSubmitting}
-        onOpenChange={manage.setLocalUploadOpen}
-        onUploaded={manage.handleAddSongsBatch}
       />
 
       <SongDeleteDialog

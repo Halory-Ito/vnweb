@@ -154,6 +154,8 @@ export async function resumeNeteaseSdk() {
   await startNeteaseSdk()
 }
 
+const SDK_START_TIMEOUT_MS = 25_000
+
 function canConnect(port: number) {
   return new Promise<boolean>((resolve) => {
     const socket = createConnection(port, '127.0.0.1')
@@ -163,8 +165,13 @@ function canConnect(port: number) {
     }
     socket.once('connect', () => finish(true))
     socket.once('error', () => finish(false))
-    socket.setTimeout(300, () => finish(false))
+    socket.setTimeout(1000, () => finish(false))
   })
+}
+
+function resolveNodeExecutable() {
+  const execPath = process.execPath
+  return /(^|[\\/])node(\.exe)?$/i.test(execPath) ? execPath : 'node'
 }
 
 export async function startNeteaseSdk(port?: number): Promise<NeteaseSdkStatus> {
@@ -203,20 +210,22 @@ Promise.resolve(api.serveNcmApi({ port, host: '127.0.0.1' })).catch((err) => {
 });
 `
 
-  const child = spawn(process.execPath, ['-e', bootstrapScript], {
+  const child = spawn(resolveNodeExecutable(), ['-e', bootstrapScript], {
     cwd: getSdkDir(),
     env: { ...process.env, PORT: String(targetPort), HOST: '127.0.0.1' },
-    stdio: ['ignore', 'ignore', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   })
 
   let stderrBuffer = ''
-  child.stderr?.on('data', (chunk: Buffer) => {
+  const appendLog = (chunk: Buffer) => {
     const text = chunk.toString('utf-8')
-    stderrBuffer = (stderrBuffer + text).slice(-500)
+    stderrBuffer = (stderrBuffer + text).slice(-800)
     const trimmed = text.trim()
     if (trimmed) console.warn('[netease-sdk]', trimmed)
-  })
+  }
+  child.stdout?.on('data', appendLog)
+  child.stderr?.on('data', appendLog)
 
   child.once('error', (error) => {
     if (runtime.process !== child) return
@@ -236,7 +245,7 @@ Promise.resolve(api.serveNcmApi({ port, host: '127.0.0.1' })).catch((err) => {
   runtime.process = child
 
   try {
-    const deadline = Date.now() + 10_000
+    const deadline = Date.now() + SDK_START_TIMEOUT_MS
     while (runtime.process === child && isProcessAlive(child)) {
       if (await canConnect(targetPort)) {
         if (runtime.process !== child) break
@@ -245,7 +254,10 @@ Promise.resolve(api.serveNcmApi({ port, host: '127.0.0.1' })).catch((err) => {
         }
         return getNeteaseSdkStatus()
       }
-      if (Date.now() >= deadline) throw new Error('SDK 启动超时，端口未就绪')
+      if (Date.now() >= deadline) {
+        const detail = stderrBuffer.trim()
+        throw new Error(detail ? `SDK 启动超时，端口未就绪：${detail}` : 'SDK 启动超时，端口未就绪')
+      }
       await new Promise((resolve) => setTimeout(resolve, 150))
     }
     throw new Error(runtime.lastError || 'SDK 启动期间已退出')

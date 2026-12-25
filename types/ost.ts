@@ -63,3 +63,12 @@ export type UploadedOstAudio = {
   mediaType: string
   name: string
 }
+
+export type OstSongDownloadKind = 'enhanced' | 'meting' | 'original'
+
+export type OstSongDownloadMeta = {
+  name: string
+  kind: OstSongDownloadKind
+  defaultValue: string
+  options: Array<{ value: string; label: string }>
+}

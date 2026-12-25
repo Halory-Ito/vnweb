@@ -1,9 +1,11 @@
+import { resolveDownloadFileName } from '@/lib/download-file-name'
 import { api } from '@/lib/request-utils'
 
 import type {
   OstCreateAlbum,
   OstManageItem,
   OstSongCatalog,
+  OstSongDownloadMeta,
   OstSongInput,
   OstSongItem,
   UploadedOstAudio,
@@ -225,4 +227,50 @@ export async function uploadOstAudioApi(file: File): Promise<UploadedOstAudio> {
     data: formData,
   })
   return response.data.data
+}
+
+export async function getOstSongDownloadMetaApi(
+  id: number,
+  signal?: AbortSignal,
+): Promise<OstSongDownloadMeta> {
+  const response = await api.request<{ data: OstSongDownloadMeta }>({
+    method: 'GET',
+    url: '/ost/songs/download',
+    signal,
+    params: { id, meta: 1 },
+  })
+  return response.data.data
+}
+
+export async function downloadOstSongApi(
+  params: {
+    id: number
+    filename: string
+    quality?: string
+    bitrate?: number
+  },
+  signal?: AbortSignal,
+): Promise<{ blob: Blob; fileName: string }> {
+  const response = await api.request<Blob>({
+    method: 'GET',
+    url: '/ost/songs/download',
+    signal,
+    responseType: 'blob',
+    params: {
+      id: params.id,
+      filename: params.filename,
+      ...(params.quality ? { quality: params.quality } : {}),
+      ...(params.bitrate !== undefined ? { bitrate: params.bitrate } : {}),
+    },
+  })
+  const blob = response.data
+  if (blob.type.includes('json')) {
+    const payload = JSON.parse(await blob.text()) as { error?: string }
+    throw new Error(payload.error || '下载歌曲失败')
+  }
+  const fallback = params.filename.includes('.') ? params.filename : `${params.filename}.mp3`
+  return {
+    blob,
+    fileName: resolveDownloadFileName(response.headers as Record<string, unknown>, fallback),
+  }
 }

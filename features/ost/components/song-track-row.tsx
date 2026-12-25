@@ -1,20 +1,11 @@
 'use client'
 
-import {
-  ExternalLinkIcon,
-  FileTextIcon,
-  Loader2Icon,
-  PauseIcon,
-  PencilIcon,
-  PlayIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { Loader2Icon, PauseIcon, PlayIcon } from 'lucide-react'
 import { memo } from 'react'
 
 import { resolveSongLyricsPath } from '../ost-api'
+import { SongTrackActions } from './song-track-actions'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 import type { OstSongItem } from '@/types'
@@ -29,6 +20,7 @@ type SongTrackRowProps = {
   onEdit?: (item: OstSongItem) => void
   onDelete?: (item: OstSongItem) => void
   onPreviewLyric?: (item: OstSongItem) => void
+  onDownload?: (item: OstSongItem) => void
 }
 
 export const SongTrackRow = memo(function SongTrackRow({
@@ -41,10 +33,16 @@ export const SongTrackRow = memo(function SongTrackRow({
   onEdit,
   onDelete,
   onPreviewLyric,
+  onDownload,
 }: SongTrackRowProps) {
   const hasLyric = Boolean(item.lyricsText || resolveSongLyricsPath(item))
   const showLyricAction = hasLyric && Boolean(onPreviewLyric)
-  const hasActions = showLyricAction || Boolean(item.url) || Boolean(onEdit) || Boolean(onDelete)
+  const hasActions =
+    showLyricAction ||
+    Boolean(item.url) ||
+    Boolean(onEdit) ||
+    Boolean(onDelete) ||
+    Boolean(onDownload)
 
   return (
     <div
@@ -55,7 +53,6 @@ export const SongTrackRow = memo(function SongTrackRow({
           : 'border-border/60 bg-background/40 hover:border-border hover:bg-muted/35',
       )}
     >
-      {/* 音轨序号 / 播放按钮 */}
       <button
         type="button"
         onClick={() => onPlay(item)}
@@ -79,7 +76,6 @@ export const SongTrackRow = memo(function SongTrackRow({
         )}
       </button>
 
-      {/* 曲目名称与格式 */}
       <button
         type="button"
         onClick={() => onPlay(item)}
@@ -100,87 +96,15 @@ export const SongTrackRow = memo(function SongTrackRow({
         </div>
       </button>
 
-      {/* 右侧悬浮操作 */}
       {hasActions ? (
-        <div className="flex shrink-0 items-center gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-within:opacity-100">
-          {hasLyric && onPreviewLyric ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  className="rounded-full"
-                  onClick={() => onPreviewLyric(item)}
-                  aria-label="查看歌词"
-                >
-                  <FileTextIcon className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>查看歌词</TooltipContent>
-            </Tooltip>
-          ) : null}
-
-          {item.url ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  className="rounded-full"
-                  asChild
-                >
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="打开音频源链接"
-                  >
-                    <ExternalLinkIcon className="size-3.5" />
-                  </a>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>音频源链接</TooltipContent>
-            </Tooltip>
-          ) : null}
-
-          {onEdit ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  className="rounded-full"
-                  onClick={() => onEdit(item)}
-                  aria-label="编辑曲目"
-                >
-                  <PencilIcon className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>编辑</TooltipContent>
-            </Tooltip>
-          ) : null}
-
-          {onDelete ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  className="text-destructive hover:text-destructive rounded-full"
-                  onClick={() => onDelete(item)}
-                  aria-label="删除曲目"
-                >
-                  <Trash2Icon className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>删除</TooltipContent>
-            </Tooltip>
-          ) : null}
-        </div>
+        <SongTrackActions
+          item={item}
+          showLyricAction={showLyricAction}
+          onPreviewLyric={onPreviewLyric}
+          onDownload={onDownload}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
       ) : null}
     </div>
   )
