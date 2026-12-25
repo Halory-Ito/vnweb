@@ -18,7 +18,7 @@ export async function saveExport(blob: Blob, fileName: string): Promise<{ path?:
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
-  URL.revokeObjectURL(url)
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
   return {}
 }
 

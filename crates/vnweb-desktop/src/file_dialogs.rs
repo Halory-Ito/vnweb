@@ -36,11 +36,22 @@ pub async fn save_export(
         })
         .ok_or("无效的导出文件名")?
         .into_owned();
-    let (filter, extension) = match file_name.rsplit_once('.').map(|(_, ext)| ext) {
-        Some("xlsx") => ("Excel 工作簿", "xlsx"),
-        Some("json") => ("JSON 攻略", "json"),
-        Some("zip") => ("ZIP 压缩文件", "zip"),
-        Some("png") => ("PNG 图像", "png"),
+    let extension = file_name
+        .rsplit_once('.')
+        .map(|(_, ext)| ext.to_ascii_lowercase())
+        .unwrap_or_default();
+    let (filter, extension) = match extension.as_str() {
+        "xlsx" => ("Excel 工作簿", "xlsx"),
+        "json" => ("JSON 攻略", "json"),
+        "zip" => ("ZIP 压缩文件", "zip"),
+        "png" => ("PNG 图像", "png"),
+        "mp3" => ("MP3 音频", "mp3"),
+        "flac" => ("FLAC 音频", "flac"),
+        "wav" => ("WAV 音频", "wav"),
+        "ogg" => ("OGG 音频", "ogg"),
+        "m4a" => ("M4A 音频", "m4a"),
+        "aac" => ("AAC 音频", "aac"),
+        "opus" => ("Opus 音频", "opus"),
         _ => return Err("不支持的导出文件类型".into()),
     };
 
