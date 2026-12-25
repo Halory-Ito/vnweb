@@ -17,7 +17,7 @@ export function useAddRouteDialog() {
   // 路线必须挂在某篇攻略下，这里复用列表页的查询缓存
   const { data: guides = [] } = useQuery({
     queryKey: ['guide-list'],
-    queryFn: getGuideListApi,
+    queryFn: () => getGuideListApi(),
     enabled: open,
   })
 

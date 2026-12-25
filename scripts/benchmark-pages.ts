@@ -77,7 +77,7 @@ async function main() {
     console.log(label, 'median', times.sort((a, b) => a - b)[2].toFixed(1), 'ms')
     return value
   }
-  const list = await measure('100 guides', async () => (await guides()).json())
+  const list = await measure('100 guides', async () => (await guides(request())).json())
   assert.equal(list.length, 100)
   assert.equal(list[0].totalSteps, 150)
   assert.equal(list[0].percentage, 50)

@@ -102,6 +102,14 @@ export type GuideListItem = {
   percentage: number
 }
 
+export type GuideListPage = {
+  items: GuideListItem[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
+}
+
 // 下拉用：路线选项（带所属攻略名）
 export type GuideRouteOption = {
   id: string
@@ -186,10 +194,32 @@ export async function updateGuideProgressApi(
 }
 
 // 获取攻略列表
-export async function getGuideListApi(): Promise<GuideListItem[]> {
+export async function getGuideListApi(keyword?: string): Promise<GuideListItem[]> {
   const res = await api.request({
     method: 'GET',
     url: '/guide/list',
+    params: keyword ? { keyword } : undefined,
+  })
+  return res.data
+}
+
+export async function getGuideListPageApi(
+  params: {
+    keyword?: string
+    page: number
+    pageSize: number
+  },
+  signal?: AbortSignal,
+): Promise<GuideListPage> {
+  const res = await api.request<{ data?: GuideListPage } & GuideListPage>({
+    method: 'GET',
+    url: '/guide/list',
+    signal,
+    params: {
+      page: params.page,
+      pageSize: params.pageSize,
+      ...(params.keyword ? { keyword: params.keyword } : {}),
+    },
   })
   return res.data
 }

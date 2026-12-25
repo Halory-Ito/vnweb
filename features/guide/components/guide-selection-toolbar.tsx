@@ -4,7 +4,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ClipboardCopyIcon,
-  DownloadIcon,
+  UploadIcon,
   Trash2Icon,
   XIcon,
 } from 'lucide-react'
@@ -78,7 +78,7 @@ export default function GuideSelectionToolbar({
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" disabled={isDeleting || isExporting}>
                 <BusyLabel busy={isExporting}>
-                  <DownloadIcon />
+                  <UploadIcon />
                   导出
                   <ChevronDownIcon />
                 </BusyLabel>
@@ -86,7 +86,7 @@ export default function GuideSelectionToolbar({
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top" align="center">
               <DropdownMenuItem onSelect={() => onExport('file')}>
-                <DownloadIcon />
+                <UploadIcon />
                 导出到文件
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onExport('clipboard')}>

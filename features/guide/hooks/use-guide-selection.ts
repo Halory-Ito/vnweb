@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 
-import { deleteGuidesApi, exportGuidesApi } from '@/features/guide/guide-api'
+import { deleteGuidesApi, exportGuidesApi, getGuideListApi } from '@/features/guide/guide-api'
 import { saveExport } from '@/lib/save-export'
 
 export function useGuideSelection() {
@@ -82,6 +82,21 @@ export function useGuideSelection() {
     isDeleting,
     isExporting,
     exportSelected: (target: 'file' | 'clipboard') => exportSelected({ ids: selectedIds, target }),
+    exportGuides: async (target: 'file' | 'clipboard', keyword?: string) => {
+      try {
+        const ids =
+          selectedIds.length > 0
+            ? selectedIds
+            : (await getGuideListApi(keyword?.trim() || undefined)).map((item) => item.id)
+        if (ids.length === 0) {
+          toast.error('暂无攻略可导出')
+          return
+        }
+        exportSelected({ ids, target })
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : '导出攻略失败')
+      }
+    },
     // 已有选中项时，点击卡片本身即视为切换选择
     isSelectionMode: selectedIds.length > 0,
     toggleSelect,

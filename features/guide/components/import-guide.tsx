@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { BusyLabel } from '@/components/ui/loading'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import ImportJsonTab from '@/features/guide/components/import-json-tab'
 import OverwriteGuideAlert from '@/features/guide/components/overwrite-guide-alert'
 import { useImportGuide } from '@/features/guide/hooks/use-import-guide'
@@ -40,12 +41,16 @@ export default function ImportGuide() {
   return (
     <>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild>
-          <Button type="button" variant="outline">
-            <ImportIcon className="h-4 w-4" />
-            导入攻略
-          </Button>
-        </DialogTrigger>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DialogTrigger asChild>
+              <Button type="button" variant="outline" size="icon" aria-label="导入攻略">
+                <ImportIcon aria-hidden="true" />
+              </Button>
+            </DialogTrigger>
+          </TooltipTrigger>
+          <TooltipContent>导入攻略</TooltipContent>
+        </Tooltip>
 
         <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-2xl">
           <DialogHeader>

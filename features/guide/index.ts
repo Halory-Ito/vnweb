@@ -38,6 +38,7 @@ export {
 }
 export { getGuideProgressColor, GUIDE_PROGRESS_BAR_CLASS } from './lib/guide-progress'
 export { useGuideGameBackground } from './hooks/use-guide-game-background'
+export { useGuideSelection } from './hooks/use-guide-selection'
 export {
   type GuideEndingOption,
   type GuideEndingWithProgress,
