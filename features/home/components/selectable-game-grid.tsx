@@ -12,11 +12,31 @@ function SelectableGameGrid({
   selectionMode,
   onToggleSelect,
   layoutScope,
-}: SelectableGameProps & { games: GameCardsData; layoutScope?: string }) {
+  hasNextPage,
+  isFetchingNextPage,
+  isFetchNextPageError,
+  onEndReached,
+}: SelectableGameProps & {
+  games: GameCardsData
+  layoutScope?: string
+  hasNextPage?: boolean
+  isFetchingNextPage?: boolean
+  isFetchNextPageError?: boolean
+  onEndReached?: () => void
+}) {
   const selectedIds = useMemo(() => new Set(selectedGameIds), [selectedGameIds])
 
   return (
-    <WindowedGrid items={games} className={GAME_GRID_CLASS} windowClassName="[&_h3]:min-h-10">
+    <WindowedGrid
+      items={games}
+      className={GAME_GRID_CLASS}
+      windowClassName="[&_h3]:min-h-10"
+      estimateRowHeight={276}
+      hasNextPage={hasNextPage}
+      isFetchingNextPage={isFetchingNextPage}
+      isFetchNextPageError={isFetchNextPageError}
+      onEndReached={onEndReached}
+    >
       {(game, index) => (
         <GameCard
           key={game.id}

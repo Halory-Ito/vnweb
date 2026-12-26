@@ -16,7 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 import type { useLibraryGameSort } from '../hooks/use-library-game-sort'
 
-type LibraryGameSortProps = Omit<ReturnType<typeof useLibraryGameSort>, 'items'>
+export type LibraryGameSortProps = Omit<ReturnType<typeof useLibraryGameSort>, 'items'>
 
 export default function LibraryGameSort({
   field,

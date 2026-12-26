@@ -5,7 +5,7 @@ import { memo, useEffect, useState } from 'react'
 
 import { useGameSidebar } from '../hooks/use-game-sidebar'
 import GameHeaderControls from './game-header-controls'
-import { GameSidebarItem } from './game-sidebar-item'
+import { GameSidebarVirtualList } from './game-sidebar-virtual-list'
 import {
   Accordion,
   AccordionContent,
@@ -116,15 +116,12 @@ const GameSidebarGroups = memo(function GameSidebarGroups({
             ) : (
               trigger
             )}
-            <AccordionContent className="min-w-0 space-y-2 p-2">
-              {item.items.map((subItem) => (
-                <GameSidebarItem
-                  key={subItem.id}
-                  {...subItem}
-                  isActive={subItem.id === activeGameId}
-                  ctrlPressed={ctrlPressed}
-                />
-              ))}
+            <AccordionContent className="min-w-0 p-2">
+              <GameSidebarVirtualList
+                items={item.items}
+                activeGameId={activeGameId}
+                ctrlPressed={ctrlPressed}
+              />
             </AccordionContent>
           </AccordionItem>
         )

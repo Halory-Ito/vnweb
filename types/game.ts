@@ -79,6 +79,33 @@ export type GameCardListItem = {
   publisher?: string
 }
 
+export type GameLibrarySortField =
+  | 'name'
+  | 'public_date'
+  | 'last_run'
+  | 'add_date'
+  | 'play_time'
+  | 'rating'
+
+export type GameLibrarySortOrder = 'asc' | 'desc'
+
+export type GameCardFilterOption = {
+  value: string
+  label: string
+}
+
+export type GameCardListPage = {
+  items: GameCardListItem[]
+  total: number
+  page: number
+  pageSize: number
+  hasMore: boolean
+  filterOptions?: {
+    status: GameCardFilterOption[]
+    developer: GameCardFilterOption[]
+  }
+}
+
 /** 「按名称或 vndb_id 匹配本地游戏」的结果条目 */
 export type GameResolveItem = {
   id: number

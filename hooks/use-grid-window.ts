@@ -1,85 +1,153 @@
-import { useRef, useState, useLayoutEffect } from 'react'
+'use client'
 
-const BUFFER_ROWS = 4
-const THRESHOLD = 120
-// Measure a small first batch before expanding to the actual viewport and buffer.
-const INITIAL_BATCH = 24
+import { useVirtualizer } from '@tanstack/react-virtual'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-function scrollParent(node: HTMLElement) {
-  for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+export function findVerticalScrollParent(node: HTMLElement | null): HTMLElement | null {
+  for (let parent = node?.parentElement ?? null; parent; parent = parent.parentElement) {
     if (/auto|scroll/.test(getComputedStyle(parent).overflowY)) return parent
   }
   return null
 }
 
-// 让 CSS 决定响应式列数。等高网格只挂载视口及前后缓冲行。
-export function useGridWindow(count: number) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [windowed, setWindow] = useState({ start: 0, end: INITIAL_BATCH, top: 0, bottom: 0 })
-  const active = count > THRESHOLD
+type GridMetrics = {
+  columns: number
+  rowGap: number
+  scrollMargin: number
+  scrollElement: HTMLElement | null
+}
+
+export type UseGridVirtualizerOptions = {
+  count: number
+  estimateRowHeight?: number
+  overscan?: number
+  hasNextPage?: boolean
+  isFetchingNextPage?: boolean
+  isFetchNextPageError?: boolean
+  onEndReached?: () => void
+}
+
+export function useGridVirtualizer({
+  count,
+  estimateRowHeight = 260,
+  overscan = 3,
+  hasNextPage = false,
+  isFetchingNextPage = false,
+  isFetchNextPageError = false,
+  onEndReached,
+}: UseGridVirtualizerOptions) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const probeRef = useRef<HTMLDivElement>(null)
+  const [metrics, setMetrics] = useState<GridMetrics>({
+    columns: 0,
+    rowGap: 0,
+    scrollMargin: 0,
+    scrollElement: null,
+  })
+
   useLayoutEffect(() => {
-    const grid = ref.current
-    if (!grid || !active) return
-    const viewport = scrollParent(grid)
-    const target = viewport ?? window
-    let frame = 0
-    let columns = 1
-    let stride = 0
-    const update = () => {
-      frame = 0
-      if (!stride) return
-      const offset = (viewport?.getBoundingClientRect().top ?? 0) - grid.getBoundingClientRect().top
-      const height = viewport?.clientHeight ?? window.innerHeight
-      const rows = Math.ceil(count / columns)
-      const first = Math.min(rows - 1, Math.max(0, Math.floor(offset / stride) - BUFFER_ROWS))
-      const last = Math.min(
-        rows,
-        Math.max(first + 1, Math.ceil((offset + height) / stride) + BUFFER_ROWS),
-      )
-      const start = first * columns
-      const end = Math.min(count, last * columns)
-      const top = first * stride
-      const bottom = (rows - last) * stride
-      setWindow((prev) =>
-        prev.start === start && prev.end === end && prev.top === top && prev.bottom === bottom
-          ? prev
-          : { start, end, top, bottom },
-      )
-    }
+    const container = containerRef.current
+    const probe = probeRef.current
+    if (!container || !probe) return
+
+    const scrollElement = findVerticalScrollParent(container)
+
     const measure = () => {
-      const item = grid.firstElementChild
-      if (!item || !grid.clientWidth) return
-      const style = getComputedStyle(grid)
-      columns = style.gridTemplateColumns.split(' ').length
-      // 使用布局高度，避免入场缩放改变虚拟滚动的行距。
-      const height =
-        parseFloat(getComputedStyle(item).height) || item.getBoundingClientRect().height
-      stride = height + (parseFloat(style.rowGap) || 0)
-      update()
+      const style = getComputedStyle(probe)
+      const template = style.gridTemplateColumns.trim()
+      const columns =
+        template && template !== 'none'
+          ? Math.max(1, template.split(/\s+/).filter(Boolean).length)
+          : 1
+      const rowGap = parseFloat(style.rowGap) || 0
+      const scrollMargin = scrollElement
+        ? Math.max(
+            0,
+            Math.round(
+              container.getBoundingClientRect().top -
+                scrollElement.getBoundingClientRect().top +
+                scrollElement.scrollTop,
+            ),
+          )
+        : 0
+
+      setMetrics((prev) =>
+        prev.columns === columns &&
+        prev.rowGap === rowGap &&
+        prev.scrollMargin === scrollMargin &&
+        prev.scrollElement === scrollElement
+          ? prev
+          : { columns, rowGap, scrollMargin, scrollElement },
+      )
     }
-    function onScroll() {
-      if (!frame) frame = requestAnimationFrame(update)
-    }
+
     measure()
     const observer = new ResizeObserver(measure)
-    observer.observe(grid)
-    if (viewport) observer.observe(viewport)
-    target.addEventListener('scroll', onScroll, { passive: true })
+    observer.observe(container)
+    if (scrollElement) {
+      observer.observe(scrollElement)
+      if (scrollElement.firstElementChild && scrollElement.firstElementChild !== container) {
+        observer.observe(scrollElement.firstElementChild)
+      }
+    }
     window.addEventListener('resize', measure)
     return () => {
-      cancelAnimationFrame(frame)
       observer.disconnect()
-      target.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', measure)
     }
-  }, [active, count])
-  if (!active || windowed.start >= count)
-    return { ref, active, start: 0, end: active ? INITIAL_BATCH : count, style: undefined }
+  }, [])
+
+  const ready = metrics.columns > 0 && metrics.scrollElement !== null
+  const columns = Math.max(1, metrics.columns)
+  const rowCount = ready ? Math.ceil(count / columns) : 0
+
+  const virtualizer = useVirtualizer({
+    count: rowCount,
+    getScrollElement: () => metrics.scrollElement,
+    estimateSize: () => estimateRowHeight,
+    overscan,
+    scrollMargin: metrics.scrollMargin,
+    gap: metrics.rowGap,
+  })
+
+  useEffect(() => {
+    if (!ready) return
+    virtualizer.measure()
+  }, [metrics.columns, metrics.rowGap, ready, virtualizer])
+
+  const virtualRows = ready ? virtualizer.getVirtualItems() : []
+  const lastVirtualRowIndex = virtualRows.at(-1)?.index ?? -1
+
+  useEffect(() => {
+    if (
+      !ready ||
+      !onEndReached ||
+      !hasNextPage ||
+      isFetchingNextPage ||
+      isFetchNextPageError ||
+      rowCount === 0
+    ) {
+      return
+    }
+    if (lastVirtualRowIndex >= rowCount - 2) {
+      onEndReached()
+    }
+  }, [
+    hasNextPage,
+    isFetchNextPageError,
+    isFetchingNextPage,
+    lastVirtualRowIndex,
+    onEndReached,
+    ready,
+    rowCount,
+  ])
+
   return {
-    ref,
-    active,
-    start: windowed.start,
-    end: windowed.end,
-    style: { paddingTop: windowed.top, paddingBottom: windowed.bottom },
+    containerRef,
+    probeRef,
+    ready,
+    columns,
+    virtualizer,
+    virtualRows,
   }
 }

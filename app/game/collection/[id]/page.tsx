@@ -62,10 +62,11 @@ import { Input } from '@/components/ui/input'
 import { BusyLabel } from '@/components/ui/loading'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SkeletonTransition } from '@/components/ui/skeleton-transition'
+import { WindowedGrid } from '@/components/windowed-grid'
 import { GameBulkUpdateMetadataDialog } from '@/features/game'
 import { GameCard } from '@/features/game'
 import { useLibraryScrollRestoration } from '@/features/game'
-import { GameHomeGrid, GameGridSkeleton } from '@/features/home'
+import { GAME_GRID_CLASS, GameGridSkeleton } from '@/features/home'
 import { LibraryFolderHeader } from '@/features/home'
 import { LibraryGameFilter } from '@/features/home'
 import { LibraryGameSort } from '@/features/home'
@@ -377,8 +378,13 @@ export default function CollectionDetailPage() {
             <p>{hasGames ? '没有符合条件的游戏' : '收藏夹内暂无游戏'}</p>
           </div>
         ) : (
-          <GameHomeGrid>
-            {sortedGames.map(({ game, title }) => (
+          <WindowedGrid
+            items={sortedGames}
+            className={GAME_GRID_CLASS}
+            windowClassName="[&_h3]:min-h-10"
+            estimateRowHeight={276}
+          >
+            {({ game, title }) => (
               <ContextMenu key={game.linkId}>
                 <ContextMenuTrigger asChild>
                   <div>
@@ -430,8 +436,8 @@ export default function CollectionDetailPage() {
                   </ContextMenuItem>
                 </ContextMenuContent>
               </ContextMenu>
-            ))}
-          </GameHomeGrid>
+            )}
+          </WindowedGrid>
         )}
 
         {selectionMode ? (

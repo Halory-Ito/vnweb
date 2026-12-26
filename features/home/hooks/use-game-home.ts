@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { getLibraryFolderKeys } from '../lib/library-grouping'
+import { useGameLibraryInfinite } from './use-game-library-infinite'
 import { useLibraryGameFilters } from './use-library-game-filters'
 import {
   addGamesToCollection,
@@ -36,6 +37,7 @@ export function useGameHome({
   listGameIds,
   keyword,
   needCollections = true,
+  useInfinite = false,
 }: {
   groupBy: LibraryGroup
   folderKey?: string
@@ -44,6 +46,7 @@ export function useGameHome({
   listGameIds?: string[]
   keyword: string
   needCollections?: boolean
+  useInfinite?: boolean
 }) {
   const queryClient = useQueryClient()
   const [storedSelectedGameIds, setSelectedGameIds] = useAtom(selectedGameIdsAtom)
@@ -62,23 +65,38 @@ export function useGameHome({
   const [createCollectionOpen, setCreateCollectionOpen] = useState(false)
   const [newCollectionName, setNewCollectionName] = useState('')
 
-  const gameCardsQuery = useQuery(gameLibraryCardsQuery(showNsfw))
+  const gameCardsQuery = useQuery({
+    ...gameLibraryCardsQuery(showNsfw),
+    enabled: !useInfinite,
+  })
+  const infinite = useGameLibraryInfinite({
+    enabled: useInfinite,
+    includeNsfw: showNsfw,
+    groupBy,
+    folderKey,
+    keyword,
+  })
   const collectionsQuery = useQuery({
     ...gameLibraryCollectionsQuery,
     enabled: needCollections || storedSelectedGameIds.length > 0,
   })
 
-  const gameCards = gameCardsQuery.data ?? []
+  const fullGameCards = gameCardsQuery.data ?? []
+  const gameCards = useInfinite ? infinite.items : fullGameCards
   const collections = collectionsQuery.data ?? []
   const visibleGames = useMemo(() => {
-    const games = gameCardsQuery.data ?? []
+    if (useInfinite) return infinite.items
     if (foldersOnly) return []
     return folderKey === undefined
-      ? games
-      : games.filter((game) => getLibraryFolderKeys(game, groupBy, statusNames).includes(folderKey))
-  }, [groupBy, folderKey, foldersOnly, gameCardsQuery.data, statusNames])
-  const gameFilters = useLibraryGameFilters(visibleGames, keyword, statusNames)
-  const selectableGames = showGameFilters ? gameFilters.filteredGames : visibleGames
+      ? fullGameCards
+      : fullGameCards.filter((game) =>
+          getLibraryFolderKeys(game, groupBy, statusNames).includes(folderKey),
+        )
+  }, [useInfinite, infinite.items, foldersOnly, folderKey, fullGameCards, groupBy, statusNames])
+
+  const localFilters = useLibraryGameFilters(useInfinite ? [] : visibleGames, keyword, statusNames)
+  const displayGames = useInfinite ? infinite.items : localFilters.filteredGames
+  const selectableGames = showGameFilters ? displayGames : visibleGames
   const allGameIds = useMemo(
     () => listGameIds ?? selectableGames.map(({ id }) => id),
     [listGameIds, selectableGames],
@@ -88,14 +106,15 @@ export function useGameHome({
     () => storedSelectedGameIds.filter((id) => visibleIds.has(id)),
     [storedSelectedGameIds, visibleIds],
   )
+  const hasGamesData = useInfinite ? Boolean(infinite.query.data) : Boolean(gameCardsQuery.data)
 
   useEffect(() => {
-    if (!gameCardsQuery.data) return
+    if (!hasGamesData) return
     setSelectedGameIds((prev) => {
       const next = prev.filter((id) => visibleIds.has(id))
       return next.length === prev.length ? prev : next
     })
-  }, [gameCardsQuery.data, setSelectedGameIds, visibleIds])
+  }, [hasGamesData, setSelectedGameIds, visibleIds])
 
   useEffect(() => {
     const allCollectionIdSet = new Set(collections.map((item) => `collection-${item.id}`))
@@ -270,9 +289,23 @@ export function useGameHome({
   return {
     gameCardsQuery,
     collectionsQuery,
+    gamesPending: useInfinite ? infinite.query.isPending : gameCardsQuery.isPending,
+    gamesError: useInfinite ? infinite.query.isLoadingError : gameCardsQuery.isLoadingError,
+    gamesRefetching: useInfinite
+      ? infinite.query.isRefetching && !infinite.query.isFetchingNextPage
+      : gameCardsQuery.isRefetching,
+    refetchGames: () => (useInfinite ? infinite.query.refetch() : gameCardsQuery.refetch()),
     gameCards,
     visibleGames,
-    gameFilters,
+    displayGames,
+    totalGames: useInfinite ? infinite.total : displayGames.length,
+    gameFilters: useInfinite ? infinite.filters : localFilters,
+    sortControls: useInfinite ? infinite.sortControls : undefined,
+    hasNextPage: useInfinite ? infinite.hasNextPage : false,
+    isFetchingNextPage: useInfinite ? infinite.isFetchingNextPage : false,
+    isFetchNextPageError: useInfinite ? infinite.isFetchNextPageError : false,
+    loadMore: infinite.loadMore,
+    observeBottom: infinite.observeBottom,
     collections,
     allGameIds,
     selectedGameIds,

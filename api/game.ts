@@ -5,8 +5,11 @@ import type { LayoutLibraryGroup } from '@/lib/settings/layout-settings'
 import type { MetadataProvider } from '@/lib/settings/platform-visibility'
 import type {
   GameCardListItem,
+  GameCardListPage,
   GameDetail,
   GameFilterState,
+  GameLibrarySortField,
+  GameLibrarySortOrder,
   GameResolveItem,
   GameRuntime,
   GameImageSearchPage,
@@ -281,6 +284,45 @@ export const getGameCardList = async (payload?: { includeNsfw?: boolean }) => {
     },
   })
   return (response.data as { data: GameCardListItem[] }).data
+}
+
+export async function getGameCardPage(
+  payload: {
+    includeNsfw?: boolean
+    page?: number
+    pageSize?: number
+    keyword?: string
+    groupBy?: LayoutLibraryGroup
+    folderKey?: string
+    status?: string
+    developer?: string
+    sort?: GameLibrarySortField
+    order?: GameLibrarySortOrder
+  },
+  signal?: AbortSignal,
+): Promise<GameCardListPage> {
+  const params: Record<string, string | number | boolean> = {
+    includeNsfw: payload.includeNsfw ?? true,
+    page: payload.page ?? 1,
+    pageSize: payload.pageSize ?? 36,
+  }
+  if (payload.keyword) params.keyword = payload.keyword
+  if (payload.folderKey !== undefined) {
+    if (payload.groupBy) params.groupBy = payload.groupBy
+    params.folderKey = payload.folderKey
+  }
+  if (payload.status) params.status = payload.status
+  if (payload.developer) params.developer = payload.developer
+  if (payload.sort) params.sort = payload.sort
+  if (payload.order) params.order = payload.order
+
+  const response = await api.request<{ data: GameCardListPage }>({
+    method: 'GET',
+    url: '/game/list',
+    params,
+    signal,
+  })
+  return response.data.data
 }
 
 export const batchUpdateGameMetadata = async (payload: {

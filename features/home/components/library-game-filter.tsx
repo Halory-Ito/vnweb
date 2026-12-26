@@ -8,12 +8,17 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { GameHeaderSelectFilter } from '@/features/game'
 
-import type { useLibraryGameFilters } from '../hooks/use-library-game-filters'
+export type LibraryGameFilterField = {
+  label: string
+  value: string
+  options: Array<{ value: string; label: string }>
+  onChange: (value: string) => void
+}
 
-export type LibraryGameFilterProps = Pick<
-  ReturnType<typeof useLibraryGameFilters>,
-  'activeCount' | 'fields'
->
+export type LibraryGameFilterProps = {
+  activeCount: number
+  fields: LibraryGameFilterField[]
+}
 
 export default function LibraryGameFilter({ activeCount, fields }: LibraryGameFilterProps) {
   const label = activeCount ? `筛选游戏（已选 ${activeCount} 项）` : '筛选游戏'
