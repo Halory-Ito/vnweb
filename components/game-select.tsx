@@ -99,7 +99,9 @@ export const GameSelect = memo(function GameSelect({
       <PopoverContent
         align={addButton || startButton ? 'end' : 'start'}
         className={
-          addButton ? 'w-80 max-w-[calc(100vw-2rem)] p-0' : 'w-(--radix-popover-trigger-width) p-0'
+          addButton || startButton
+            ? 'w-80 max-w-[calc(100vw-2rem)] p-0'
+            : 'w-(--radix-popover-trigger-width) p-0'
         }
       >
         <Command>
